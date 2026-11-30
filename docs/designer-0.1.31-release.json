@@ -1,0 +1,42 @@
+{
+  "designerVersion": "0.1.31",
+  "designerMR": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/262",
+  "remoteAssets": "pending deployment",
+  "cleanDslCommit": "deaebf8cf2f9b36248d3ee2f7944cbe52d41952e",
+  "managedCliVersion": "0.1.27",
+  "runtimePin": "8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9",
+  "designerHashes": {
+    "designer.js": "1a26c10266cada93d4de11574eb10ca18ccdbba8ecef89700d5b4cd29b823a83",
+    "designer.css": "e84d0397c04773f4a73f2b7240758c88888b67bf077881e877ecbeba65706bb3"
+  },
+  "artifacts": {
+    "jetbrains": {
+      "path": "service-architect-jetbrains-0.1.42.zip",
+      "sha256": "f9112bb9b922275df4b47146c096ca82db17de4846372cf02aa3069fa8323798",
+      "published": true
+    },
+    "vscode": {
+      "path": "service-architect-vscode-0.1.34.vsix",
+      "sha256": "a209f242a6018240b5e5ea819486c480c681896fd4e74a53dcf5df840f856bbd",
+      "published": true
+    },
+    "claude": {
+      "path": "service-architect-claude-0.1.42.zip",
+      "sha256": "a84b4a16f8b0bc7dd07f3ab54f57d50f81ca3d4b938081a4a1cc3a3631054d10",
+      "published": false
+    },
+    "codex": {
+      "path": "service-architect-codex-0.1.42.zip",
+      "sha256": "a84b4a16f8b0bc7dd07f3ab54f57d50f81ca3d4b938081a4a1cc3a3631054d10",
+      "published": false
+    }
+  },
+  "checks": [
+    "Focused routing, cache and geometry tests reused",
+    "Hotcore 3222 and OpenAdFlow 682 connections: zero routing failures",
+    "Both-renderer Chromium and SVG acceptance reused",
+    "Both standard Docker builds passed",
+    "IDE asset and clean DSL source parity verified",
+    "Four shared plugin release contract tests passed"
+  ]
+}

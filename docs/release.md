@@ -1,3 +1,16 @@
+# Designer 0.1.31 plugin release
+
+Published JetBrains 0.1.42 and VS Code 0.1.34. Claude/Codex 0.1.42 are prepared
+and wait for Designer MR !262 to be merged into beta and its assets deployed.
+External and possible-call routes avoid foreign pipeline frames, including
+empty interiors and nested component headers. Cached routes are revalidated.
+Overlapping frames that prevent routing report an error and recover after rearrangement.
+Hotcore (3222 connections), OpenAdFlow (682 connections), focused routing/cache
+checks and Chromium tests for both renderers and SVG passed.
+Managed CLI 0.1.27 and runtime pin `8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9`
+remain unchanged. IDE Docker builds use clean DSL commit
+`deaebf8cf2f9b36248d3ee2f7944cbe52d41952e`.
+
 # Designer 0.1.30 plugin release
 
 Published JetBrains 0.1.41, VS Code 0.1.33 and Claude/Codex 0.1.41.
