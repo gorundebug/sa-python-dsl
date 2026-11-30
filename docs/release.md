@@ -1,7 +1,7 @@
 # Designer 0.1.34 plugin release
 
-Published JetBrains 0.1.45 and VS Code 0.1.37; Claude/Codex 0.1.45 await
-Designer MR !271 deployment.
+Published JetBrains 0.1.45, VS Code 0.1.37 and Claude/Codex 0.1.45.
+Designer MR !271 is merged; beta and production asset hashes are verified.
 Foreign pipeline clearance increases to 24 graph units. Routing first avoids
 shared collinear segments and rechecks old merged routes, preserving connections
 in constrained corridors. 64 focused tests and two Chromium checks passed.

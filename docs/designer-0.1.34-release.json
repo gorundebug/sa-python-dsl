@@ -25,12 +25,14 @@
     "claude": {
       "path": "service-architect-claude-0.1.45.zip",
       "sha256": "8d34e8964550ef782685ea7303ee8ad5ed9964d089273b5503a19dbe3dbbe4e5",
-      "published": false
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.45"
     },
     "codex": {
       "path": "service-architect-codex-0.1.45.zip",
       "sha256": "8d34e8964550ef782685ea7303ee8ad5ed9964d089273b5503a19dbe3dbbe4e5",
-      "published": false
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.45"
     }
   },
   "checks": [
