@@ -1,3 +1,15 @@
+# Designer 0.1.32 plugin release
+
+Published JetBrains 0.1.43 and VS Code 0.1.35. Claude/Codex 0.1.43 are prepared
+and await the deployment of Designer MR !265 into beta.
+VisNetwork no longer paints or hit-tests rejected cached routes. SVG shares the
+same rule; native line suppression and routing rejection remain distinct.
+Routes restore after successful rerouting. Reuses 24 focused tests and the
+embedded build; no heavy regression repeated.
+Managed CLI 0.1.27 and runtime pin `8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9`
+are unchanged. IDE Docker builds use clean DSL commit
+`deaebf8cf2f9b36248d3ee2f7944cbe52d41952e`.
+
 # Designer 0.1.31 plugin release
 
 Published JetBrains 0.1.42, VS Code 0.1.34 and Claude/Codex 0.1.42.

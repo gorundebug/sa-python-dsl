@@ -1,0 +1,41 @@
+{
+  "designerVersion": "0.1.32",
+  "designerMR": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/265",
+  "remoteAssets": "pending deployment",
+  "cleanDslCommit": "deaebf8cf2f9b36248d3ee2f7944cbe52d41952e",
+  "managedCliVersion": "0.1.27",
+  "runtimePin": "8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9",
+  "designerHashes": {
+    "designer.js": "f58b716d885a0a551da9dede73a15f613fad906f002f3a3b6311aa03cb7dd92c",
+    "designer.css": "e84d0397c04773f4a73f2b7240758c88888b67bf077881e877ecbeba65706bb3"
+  },
+  "artifacts": {
+    "jetbrains": {
+      "path": "service-architect-jetbrains-0.1.43.zip",
+      "sha256": "dc6eff17d254b5ab0bc5c7ed0ef50a096a923f6c3f6a9dbcfb9eddeb2a638024",
+      "published": true
+    },
+    "vscode": {
+      "path": "service-architect-vscode-0.1.35.vsix",
+      "sha256": "9340d239be512a5557fedd4e43d8544e36b7e3fec1f18173d3dd9eee4349e3a9",
+      "published": true
+    },
+    "claude": {
+      "path": "service-architect-claude-0.1.43.zip",
+      "sha256": "49ef7a53074f31c82be88a00817f55d0652ce6d0f4686b6c21bd028b11eb02f3",
+      "published": false
+    },
+    "codex": {
+      "path": "service-architect-codex-0.1.43.zip",
+      "sha256": "49ef7a53074f31c82be88a00817f55d0652ce6d0f4686b6c21bd028b11eb02f3",
+      "published": false
+    }
+  },
+  "checks": [
+    "24 focused render, SVG and routing tests reused",
+    "Embedded production build passed",
+    "Both standard Docker builds passed",
+    "IDE asset and clean DSL source parity verified",
+    "Four shared plugin release contract tests passed"
+  ]
+}
