@@ -1,7 +1,7 @@
 # Designer 0.1.33 plugin release
 
-Published JetBrains 0.1.44 and VS Code 0.1.36. Claude/Codex 0.1.44 are prepared
-and await Designer MR !268 deployment to beta.
+Published JetBrains 0.1.44, VS Code 0.1.36 and Claude/Codex 0.1.44.
+Designer MR !268 is merged; beta and production asset hashes are verified.
 Drawing and routing share normalized VisNetwork frame lookup. Numeric DataSet
 keys now resolve string frame member IDs rather than yielding empty obstacles.
 Real DataSet-to-routing regression, 24 focused tests, embedded build and two
