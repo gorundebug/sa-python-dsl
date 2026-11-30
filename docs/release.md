@@ -1,3 +1,18 @@
+# Designer 0.1.29 plugin release
+
+Published JetBrains 0.1.40 and VS Code 0.1.32. Claude/Codex 0.1.40
+are packaged, awaiting deployment of the immutable Designer assets.
+Designer adds compact WHEN/ERROR labels and an option to hide error paths.
+All display toggles rearrange the visible graph without changing the model;
+shared normal-flow nodes remain visible and SVG uses the same projection.
+Functional acceptance reuses 23 focused tests and Chromium checks for both renderers.
+Immutable assets are published through Designer MR !257 into beta.
+Managed CLI 0.1.27 and runtime pin
+`8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9` remain unchanged.
+IDE packages use clean committed DSL source `deaebf8`; unrelated uncommitted
+DSL guidance/validation changes are excluded. Publication status is recorded
+in `designer-0.1.29-release.json` once packages are verified.
+
 # Designer 0.1.28 plugin release
 
 JetBrains 0.1.39, VS Code 0.1.31 and Claude/Codex 0.1.39 use Designer

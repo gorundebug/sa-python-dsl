@@ -1,0 +1,37 @@
+{
+  "designerVersion": "0.1.29",
+  "designerMR": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/257",
+  "remoteAssets": "pending deployment; HTTP 404 at release preparation",
+  "cleanDslCommit": "deaebf8cf2f9b36248d3ee2f7944cbe52d41952e",
+  "managedCliVersion": "0.1.27",
+  "runtimePin": "8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9",
+  "artifacts": {
+    "jetbrains": {
+      "path": "service-architect-jetbrains-0.1.40.zip",
+      "sha256": "50f5f837156a96765d95a4bb255da96e39fd7a87eeb67e10959ff4fe0602fd81",
+      "published": true
+    },
+    "vscode": {
+      "path": "service-architect-vscode-0.1.32.vsix",
+      "sha256": "522fb6e260bb0080c72f67ea99540d07249bc8f065b4fab66fd507e3e96c2000",
+      "published": true
+    },
+    "claude": {
+      "path": "service-architect-claude-0.1.40.zip",
+      "sha256": "9d8fd92bdda217d36273348c941711988346b07e8b89014471859938675e2ee2",
+      "published": false
+    },
+    "codex": {
+      "path": "service-architect-codex-0.1.40.zip",
+      "sha256": "9d8fd92bdda217d36273348c941711988346b07e8b89014471859938675e2ee2",
+      "published": false
+    }
+  },
+  "checks": [
+    "23 graph tests and Chromium both-renderer acceptance reused",
+    "VS Code standard Docker build: 32 checks passed",
+    "JetBrains standard Docker test/buildPlugin passed",
+    "IDE asset hashes and clean committed DSL sources verified",
+    "4 shared-plugin release contract tests passed"
+  ]
+}
