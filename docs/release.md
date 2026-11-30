@@ -1,7 +1,7 @@
 # Designer 0.1.31 plugin release
 
-Published JetBrains 0.1.42 and VS Code 0.1.34. Claude/Codex 0.1.42 are prepared
-and wait for Designer MR !262 to be merged into beta and its assets deployed.
+Published JetBrains 0.1.42, VS Code 0.1.34 and Claude/Codex 0.1.42.
+Designer MR !262 is merged; beta and production assets match the packages byte-for-byte.
 External and possible-call routes avoid foreign pipeline frames, including
 empty interiors and nested component headers. Cached routes are revalidated.
 Overlapping frames that prevent routing report an error and recover after rearrangement.
