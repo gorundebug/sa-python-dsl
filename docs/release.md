@@ -1,7 +1,7 @@
 # Designer 0.1.29 plugin release
 
-Published JetBrains 0.1.40 and VS Code 0.1.32. Claude/Codex 0.1.40
-are packaged, awaiting deployment of the immutable Designer assets.
+Published JetBrains 0.1.40, VS Code 0.1.32 and Claude/Codex 0.1.40.
+MR !257 is merged; remote Designer JS/CSS match the packaged assets byte-for-byte.
 Designer adds compact WHEN/ERROR labels and an option to hide error paths.
 All display toggles rearrange the visible graph without changing the model;
 shared normal-flow nodes remain visible and SVG uses the same projection.

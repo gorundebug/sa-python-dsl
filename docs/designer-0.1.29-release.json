@@ -1,7 +1,7 @@
 {
   "designerVersion": "0.1.29",
   "designerMR": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/257",
-  "remoteAssets": "pending deployment; HTTP 404 at release preparation",
+  "remoteAssets": "verified byte-for-byte against published beta assets",
   "cleanDslCommit": "deaebf8cf2f9b36248d3ee2f7944cbe52d41952e",
   "managedCliVersion": "0.1.27",
   "runtimePin": "8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9",
@@ -19,12 +19,12 @@
     "claude": {
       "path": "service-architect-claude-0.1.40.zip",
       "sha256": "9d8fd92bdda217d36273348c941711988346b07e8b89014471859938675e2ee2",
-      "published": false
+      "published": true
     },
     "codex": {
       "path": "service-architect-codex-0.1.40.zip",
       "sha256": "9d8fd92bdda217d36273348c941711988346b07e8b89014471859938675e2ee2",
-      "published": false
+      "published": true
     }
   },
   "checks": [
@@ -33,5 +33,10 @@
     "JetBrains standard Docker test/buildPlugin passed",
     "IDE asset hashes and clean committed DSL sources verified",
     "4 shared-plugin release contract tests passed"
-  ]
+  ],
+  "designerHashes": {
+    "designer.js": "7d30fed2d59035cdae94a99b7502ed8d9e899dc1887c121436f4a742f77de195",
+    "designer.css": "bca0ee5f2319783175ff06d636857ffb1eaf225e95baa55942afb12a19e8131a"
+  },
+  "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.40"
 }
