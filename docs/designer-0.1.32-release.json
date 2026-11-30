@@ -1,7 +1,7 @@
 {
   "designerVersion": "0.1.32",
   "designerMR": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/265",
-  "remoteAssets": "verified byte-for-byte against published beta assets",
+  "remoteAssets": "verified byte-for-byte against published beta and production assets",
   "cleanDslCommit": "deaebf8cf2f9b36248d3ee2f7944cbe52d41952e",
   "managedCliVersion": "0.1.27",
   "runtimePin": "8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9",
@@ -23,12 +23,12 @@
     "claude": {
       "path": "service-architect-claude-0.1.43.zip",
       "sha256": "49ef7a53074f31c82be88a00817f55d0652ce6d0f4686b6c21bd028b11eb02f3",
-      "published": false
+      "published": true
     },
     "codex": {
       "path": "service-architect-codex-0.1.43.zip",
       "sha256": "49ef7a53074f31c82be88a00817f55d0652ce6d0f4686b6c21bd028b11eb02f3",
-      "published": false
+      "published": true
     }
   },
   "checks": [
@@ -37,5 +37,6 @@
     "Both standard Docker builds passed",
     "IDE asset and clean DSL source parity verified",
     "Four shared plugin release contract tests passed"
-  ]
+  ],
+  "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.43"
 }
