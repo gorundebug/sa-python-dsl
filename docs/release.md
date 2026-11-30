@@ -1,3 +1,12 @@
+# Designer 0.1.34 plugin release
+
+Published JetBrains 0.1.45 and VS Code 0.1.37; Claude/Codex 0.1.45 await
+Designer MR !271 deployment.
+Foreign pipeline clearance increases to 24 graph units. Routing first avoids
+shared collinear segments and rechecks old merged routes, preserving connections
+in constrained corridors. 64 focused tests and two Chromium checks passed.
+Managed CLI 0.1.27 and the runtime pin remain unchanged.
+
 # Designer 0.1.33 plugin release
 
 Published JetBrains 0.1.44, VS Code 0.1.36 and Claude/Codex 0.1.44.

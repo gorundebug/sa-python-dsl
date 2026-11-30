@@ -1,0 +1,43 @@
+{
+  "designerVersion": "0.1.34",
+  "designerMR": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/271",
+  "remoteAssets": "pending deployment",
+  "cleanDslCommit": "deaebf8cf2f9b36248d3ee2f7944cbe52d41952e",
+  "managedCliVersion": "0.1.27",
+  "runtimePin": "8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9",
+  "designerHashes": {
+    "designer.js": "8ddb1336e41f91d2f540f9e502758ef7b7078658ccedba7958f8dc951084d6c6",
+    "designer.css": "8a039d487529babecb017d73f25abbb5af9923245fae5ea69fed2b59cd894408"
+  },
+  "artifacts": {
+    "jetbrains": {
+      "path": "service-architect-jetbrains-0.1.45.zip",
+      "sha256": "cfb471557ce319c4da05ee7b105a8ddcab26338ea539a60bbc85dbc438302bfe",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.45"
+    },
+    "vscode": {
+      "path": "service-architect-vscode-0.1.37.vsix",
+      "sha256": "2f1a43b4132a35ee25db71887b992a07de8a75a8afb47ab0d7d7bcbadc0bd556",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.37"
+    },
+    "claude": {
+      "path": "service-architect-claude-0.1.45.zip",
+      "sha256": "8d34e8964550ef782685ea7303ee8ad5ed9964d089273b5503a19dbe3dbbe4e5",
+      "published": false
+    },
+    "codex": {
+      "path": "service-architect-codex-0.1.45.zip",
+      "sha256": "8d34e8964550ef782685ea7303ee8ad5ed9964d089273b5503a19dbe3dbbe4e5",
+      "published": false
+    }
+  },
+  "checks": [
+    "64 routing, clearance, cache and SVG tests passed; two Chromium tests passed",
+    "Embedded production build passed",
+    "Both standard Docker builds passed",
+    "IDE asset and clean DSL source parity verified",
+    "Four shared plugin release contract tests passed"
+  ]
+}
