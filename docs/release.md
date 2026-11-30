@@ -1,3 +1,16 @@
+# Designer 0.1.30 plugin release
+
+Prepared JetBrains 0.1.41, VS Code 0.1.33 and Claude/Codex 0.1.41.
+Designer MR !260 targets beta; Claude/Codex publication waits for its assets.
+Pipeline entry roles and endpoint-result roles survive view-only rebuilds.
+Entries remain top-left when folding components or hiding WHEN/ERROR paths;
+non-orthogonal ELK stubs are rerouted during entry alignment.
+Both renderers passed on Hotcore and OpenAdFlow in four display modes.
+25 focused tests, Chromium acceptance and the embedded build passed.
+Managed CLI 0.1.27 and runtime pin
+`8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9` remain unchanged.
+IDE Docker packages use clean DSL commit `deaebf8cf2f9b36248d3ee2f7944cbe52d41952e`.
+
 # Designer 0.1.29 plugin release
 
 Published JetBrains 0.1.40, VS Code 0.1.32 and Claude/Codex 0.1.40.
