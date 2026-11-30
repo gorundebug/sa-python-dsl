@@ -1,7 +1,7 @@
 # Designer 0.1.30 plugin release
 
 Prepared JetBrains 0.1.41, VS Code 0.1.33 and Claude/Codex 0.1.41.
-Designer MR !260 targets beta; Claude/Codex publication waits for its assets.
+Designer MR !260 is merged; published beta JS/CSS match packaged assets byte-for-byte.
 Pipeline entry roles and endpoint-result roles survive view-only rebuilds.
 Entries remain top-left when folding components or hiding WHEN/ERROR paths;
 non-orthogonal ELK stubs are rerouted during entry alignment.

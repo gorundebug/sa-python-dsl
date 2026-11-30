@@ -1,7 +1,7 @@
 {
   "designerVersion": "0.1.30",
   "designerMR": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/260",
-  "remoteAssets": "pending deployment",
+  "remoteAssets": "verified byte-for-byte against published beta assets",
   "cleanDslCommit": "deaebf8cf2f9b36248d3ee2f7944cbe52d41952e",
   "managedCliVersion": "0.1.27",
   "runtimePin": "8ab58165ac69d90e686c5ea5fc15d2aad78cf3f9",
