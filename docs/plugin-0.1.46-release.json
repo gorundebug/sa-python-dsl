@@ -1,0 +1,49 @@
+{
+  "designerVersion": "0.1.34",
+  "runtimePin": "97e03eb678702e7ecc5e9478746dda09f4b63bf6",
+  "managedCliVersion": "0.1.28",
+  "designerHashes": {
+    "designer.js": "8ddb1336e41f91d2f540f9e502758ef7b7078658ccedba7958f8dc951084d6c6",
+    "designer.css": "8a039d487529babecb017d73f25abbb5af9923245fae5ea69fed2b59cd894408"
+  },
+  "artifacts": {
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.46.zip",
+      "sha256": "9d87d73408b01147155a24a9ea98889906c82c3d1c292bf5e0adba450c0c7d97",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.46"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.38.vsix",
+      "sha256": "2b328fe02fbb33920c934e6519ff627126751f424fcbead24b94a30c7d95a3bb",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.38"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.46.zip",
+      "sha256": "0f1c9352999925986b1af4c26de04f5adeef4fe5144c8b53d00fce46abd8060b",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.46"
+    },
+    "codex": {
+      "file": "service-architect-codex-0.1.46.zip",
+      "sha256": "0f1c9352999925986b1af4c26de04f5adeef4fe5144c8b53d00fce46abd8060b",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.46"
+    },
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "efd336c80590592e009e979992ceb1d2ce99334eb59c7b859ab58e4d3da24988",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.46"
+    }
+  },
+  "remoteAssets": "beta and production verified",
+  "checks": [
+    "9 targeted Python tests passed",
+    "Go call analyzer tests passed",
+    "Pinned CLI and MCP conformance passed: 21 tools, 8 resources",
+    "Both Docker builds passed",
+    "Packaged runtime and Designer asset parity verified"
+  ]
+}

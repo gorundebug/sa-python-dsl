@@ -1,6 +1,8 @@
 # Plugin 0.1.46 / VS Code 0.1.38 release
 
-Prepared JetBrains 0.1.46, VS Code 0.1.38 and Claude/Codex 0.1.46.
+Published JetBrains 0.1.46, VS Code 0.1.38 and Claude/Codex 0.1.46.
+The standalone DSL wheel is included in the shared GitHub release.
+Runtime parity verified across all 64 source files in both IDEs and the wheel.
 Release the maker-instance-aware SubStream call analyzer in all plugins. Shared Go implementations, aliases, embedded types and generics are attributed to the model function whose maker injects the SubStream. Incomplete injection analysis remains conservative and reports gaps.
 
 Designer 0.1.34 unchanged. Managed CLI 0.1.28. MCP runtime pinned to 97e03eb678702e7ecc5e9478746dda09f4b63bf6. Focused Python and Go tests passed; no heavy regression repeated.
