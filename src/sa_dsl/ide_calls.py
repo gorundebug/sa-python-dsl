@@ -1,7 +1,9 @@
 """Optional, read-only code overlay. No relationships are added to the model.
 
 The first implementation uses Go's SSA/VTA analysis, shared by both IDE hosts.
-It resolves possible interface callees across makers/helpers, not executions.
+It resolves possible interface callees across makers/helpers, not executions,
+and narrows them to the SubStreams each function instance is actually injected
+with, so one Go implementation shared by several model functions stays apart.
 """
 from __future__ import annotations
 
@@ -29,6 +31,16 @@ def _pascal_identifier(name: str) -> str:
     words = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", words)
     return "".join(part[:1].upper() + part[1:].lower()
                    for part in re.split(r"[^\w]+|_", words) if part)
+
+
+def _maker_fields(package: str, symbols: list[str]) -> list[str]:
+    """The generated maker field of one function instance, as the Go templates spell it."""
+    prefixes = {""}
+    for owner in filter(None, (package, _pascal_identifier(package))):
+        prefixes.add(owner[:1].lower() + owner[1:])
+    exported = [symbol for symbol in symbols if symbol[:1].isupper()]
+    return list(dict.fromkeys(prefix + symbol + "Maker"
+                              for prefix in sorted(prefixes) for symbol in exported))
 
 
 def _directory(root: Path, name: str) -> Path:
@@ -67,7 +79,8 @@ def analysis_request(document: dict[str, Any], root: Path, service_key: str) -> 
                 raise ValueError("Function package escapes its owner")
             owners.add(owner)
             symbols = list(dict.fromkeys([*target["symbols"], *map(_pascal_identifier, target["symbols"])]))
-            business.append({"key": key, "directory": str(location), "symbols": symbols})
+            business.append({"key": key, "directory": str(location), "symbols": symbols,
+                             "makers": _maker_fields(target["package"], symbols)})
     substreams = []
     for pipeline in service.get("pipelines", {}).values():
         for key, node in pipeline.items():
@@ -130,7 +143,7 @@ def substream_calls(manifest: ProjectManifest, *, service: str | None = None, re
             if value.get("programmingLanguage") == "GoLang" and any(
                 node.get("type") == "SubStream" for pipeline in value.get("pipelines", {}).values()
                 for node in pipeline.values())]
-        result: dict[str, Any] = {"links": [], "unresolved": [], "errors": []}
+        result: dict[str, Any] = {"links": [], "unresolved": [], "excluded": [], "gaps": [], "errors": []}
         analyzer = None
         for key in selected:
             try:
@@ -147,6 +160,9 @@ def substream_calls(manifest: ProjectManifest, *, service: str | None = None, re
                 found = json.loads(run.stdout)
                 result["links"].extend({**link, "service": key} for link in found["links"])
                 result["unresolved"].extend({"service": key, "key": name} for name in found["unresolved"])
+                # Refuted calls and lost precision are reported, never silently dropped.
+                result["excluded"].extend({**link, "service": key} for link in found.get("excluded", []))
+                result["gaps"].extend({**gap, "service": key} for gap in found.get("gaps", []))
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 if service:
                     raise
