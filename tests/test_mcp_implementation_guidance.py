@@ -7,6 +7,9 @@ import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from sa_dsl.architecture_guidance import IMPLEMENTATION_GUIDE
+from sa_dsl.architecture_patterns import REVIEW_CHECKLIST
+
 
 def test_guidance_is_discoverable_from_handshake_project_and_object(tmp_path):
     marker = tmp_path / 'executed'
@@ -59,6 +62,11 @@ generation:
                     implementation = documents[project['guidance']['implementation']]
                     assert implementation['modelingResource'] in documents
                     assert implementation['reviewResource'] in documents
+                    # Check actual MCP publication, not just local skill text.
+                    assert implementation['functionImplementations'] == IMPLEMENTATION_GUIDE['functionImplementations']
+                    assert implementation['makerDependencies'] == IMPLEMENTATION_GUIDE['makerDependencies']
+                    review = documents[implementation['reviewResource']]
+                    assert review['lifecycleAndModules'] == REVIEW_CHECKLIST['lifecycleAndModules']
                     assert not marker.exists()
 
     asyncio.run(run())

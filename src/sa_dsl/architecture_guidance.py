@@ -43,12 +43,26 @@ IMPLEMENTATION_GUIDE = {
         "Business-specific batching, policy and state remain in application capabilities and supported endpoint properties/configuration. Do not add application-specific fields to the DSL, API or SDK.",
     ],
     "handlerOwnership": [
+        "Each callable SubStream body owns a separate named pipeline. Return through its own entry, not directly to a transport Input or another callable entry. The caller owns its transport reply; do not duplicate delivery to a transport and a callable collector through Split. Internal business branching and modeled Sink operations remain valid.",
         "Every independent handler has its own named pipeline and fresh processing, error and reply nodes. A reader must be able to change this handler's flow without changing another handler's topology.",
         "Reuse the same function identity/package across distinct nodes. Model factories may create similar flows but must return fresh nodes per handler. Shared libraries or state do not imply shared graph nodes.",
         "Do not merge unrelated inputs just because their types or implementations match, or add a reply-routing Case/Split solely to undo that merge. Preserve each endpoint's SDK request/reply lifecycle.",
         "A deliberate single endpoint with one request/response contract may use a bounded event discriminator. Use Case when processing differs; do not create identical branches for every enum value. Different contracts stay separate.",
         "Real business joins, fan-out, callable SubStreams and shared transport/service boundaries remain valid when they have an explicit process purpose. Reducing node count alone is not that purpose.",
     ],
+    "functionImplementations": [
+        "Preserve each generated business-function type with its own execution method and maker. Do not replace that type with an alias to another business function or a shared implementation, or erase its boundary through inherited/embedded execution methods.",
+        "Extract reusable implementation logic into a separate non-generated package/module. Each business function delegates explicitly; its maker injects that stage's own dependencies. If multiple nodes intentionally use the same modeled function identity, reuse that identity directly rather than declaring distinct functions and aliasing them afterwards.",
+        "Generated transport and type-contract aliases are not business-function substitutions. Audit actual declarations and fresh generator output before attributing an alias to generation. After correcting a substitution, inspect sibling functions, constructor return types and maker wiring; verify each affected generated path independently.",
+    ],
+    "makerDependencies": {
+        "contract": "Every generated business function owns an initially empty, user-editable FunctionNameDependencies type. Its own maker accepts a typed nullable dependency parameter; the default generated wrapper supplies null. The registered maker callback's standard signature stays unchanged; an application-owned closure passes populated dependencies to the same maker.",
+        "construction": "Move existing dependency validation and construction into the function's own maker, not a separate constructor beside an unconditional-error maker stub. Required null/missing dependencies fail initialization with a clear error; a function requiring no extra dependencies accepts null. Preserve user-owned dependency fields and test fakes during regeneration.",
+        "naming": "Name callable dependency fields after the corresponding modeled SubStream, not generic graph or recovery. Keep stage-specific typed capabilities rather than service locators or untyped bags.",
+        "languages": "Use a typed pointer in Go and C++ (default nil/nullptr), an optional/nullable typed object in Python and TypeScript, and Option of the dependency type in Rust. Keep required dependency validation at maker initialization. Asynchronous makers must retain valid dependency lifetimes; do not capture dangling pointers or borrowed stack temporaries.",
+        "goExample": "func MakeAwaitManualAnalysis(ctx context.Context, env environment.ServiceEnvironment, deps *AwaitManualAnalysisDependencies) (*AwaitManualAnalysis, error)",
+        "goDefaultCall": "MakeAwaitManualAnalysis(ctx, env, nil)",
+    },
     "messagesAndMakers": [
         "Pass each stage only the interfaces or restricted capabilities it needs through its maker. A service can own shared state and initialize it, but do not inject a global service scope or service locator into every function.",
         "Carry actual business input, intermediate plans and results as typed messages. An ID is appropriate for a real domain reference; it must not hide the current payload, a prepared result or executable continuation in a private context/global registry.",
@@ -89,6 +103,7 @@ IMPLEMENTATION_GUIDE = {
         "When retiring an authorized obsolete feature, trace callers first and remove it from model, code, registration, configuration and relevant deployment/docs/tests. Do not leave old/ copies or compatibility aliases without a requirement. Remove only resulting source directories, never user data or runtime volumes.",
     ],
     "examples": [
+        {"situation": "Distinct modeled business functions share an algorithm", "decision": "Keep each concrete generated function, execution method and maker. Delegate explicitly to a separate non-generated package/module; do not alias one business-function type to another or inherit its execution method."},
         {"situation": "Two independent HTTP handlers reuse pricing logic", "decision": "Two named pipelines with distinct pricing nodes referencing the same function; each has its own reply/error path."},
         {"situation": "A background refresh consumes Kafka and updates an in-memory index", "decision": "Native Kafka endpoint/Input, meaningful apply-state stage, typed results and error path; index internals stay in code and a narrow maker capability exposes state access."},
         {"situation": "A stage builds a file with many conversions and SQL statements", "decision": "Keep cohesive encoding/query algorithms in the stage; expose separately meaningful ingestion, publication or completion boundaries, not every statement."},

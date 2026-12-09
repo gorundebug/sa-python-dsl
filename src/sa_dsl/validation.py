@@ -1469,10 +1469,16 @@ class Validator:
                         substream=entry.key,
                     )
                     continue
-                # An Input's incoming source is a result binding, not an
-                # execution entry. Do not follow its outgoing request body.
+                # A transport reply is outside the callable scope even though
+                # Input.source does not execute the Input's request body.
                 if stream.type == "Input":
                     reachable.remove(stream.key)
+                    self.add(
+                        TYPE_MISMATCH, "semantic",
+                        "SubStream results must return through its own entry to the calling function, not escape into another execution scope",
+                        self.stream_path(stream) + ".source", "stream", stream.name,
+                        substream=entry.key,
+                    )
                     continue
                 pending.extend(self.normal_consumers[stream.key])
                 pending.extend(self.error_consumers[stream.key])

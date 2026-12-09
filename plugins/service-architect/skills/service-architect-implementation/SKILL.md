@@ -36,6 +36,19 @@ are not. Carry actual business inputs, plans and results in typed messages, not
 private context/global registries hidden behind IDs. Records use `struct_type`;
 interfaces and genuinely opaque types use `custom_type`.
 
+Use the function's generated, user-owned `FunctionNameDependencies` type for
+additional dependencies. Its own maker accepts a typed nullable dependency
+parameter; the generated default wrapper supplies null (`nil` in Go). Keep the
+registered callback signature unchanged: an application-owned closure passes
+the populated dependencies to that same maker. Put validation and construction
+there, not in parallel constructors beside an unconditional-error maker stub.
+Reject null or missing fields at initialization when dependencies are required;
+accept null when no extra dependency is needed. Preserve dependency fields during
+regeneration. Name callable dependency fields after the actual SubStreams in the
+model, not generic `graph`/`recovery`. Apply the same explicit typed contract to
+every backend using its nullable pointer/optional representation; preserve
+borrowed dependency lifetimes through asynchronous construction and service use.
+
 Propagate the received context. Respect the actual consumer/result/error and
 SubStream invocation contracts; they are not interchangeable. For potentially
 missing results, inspect the canonical Process Order work/Delay/result-merge
@@ -48,6 +61,21 @@ narrow application-owned readiness/checkpoint coordination through makers.
 Temporal is for durable orchestration, not every periodic or low-latency operation.
 
 ## Keep extensions and ownership explicit
+
+Preserve each generated business-function type, its own execution method and
+maker. Do not replace it with a type alias to another function or to a shared
+implementation, or rely on embedded/inherited execution methods to erase that
+boundary. Extract reusable logic into a separate non-generated package/module;
+each function delegates explicitly and its maker injects its own dependencies.
+If the model intentionally reuses one function identity on several nodes, reuse
+that identity instead of inventing new functions and aliasing them afterwards.
+This is not a ban on generated transport/type-contract aliases. When correcting
+a business-function alias, audit sibling functions, constructor return types and
+maker wiring, then test each affected generated path independently.
+
+For example, `AwaitManualAnalysis` and `AwaitReprocessingAnalysis` remain distinct
+concrete functions with their own methods and makers; both may call a helper in
+`staginglogic`. Neither is `type AwaitManualAnalysis = AwaitPreparedAnalysis`.
 
 An SDK change requires a demonstrated reusable gap after considering standard
 contracts and a simpler application design. Application policy and batching belong

@@ -113,6 +113,9 @@ REVIEW_CHECKLIST = {
         "SDK changes have a demonstrated reusable gap and an explicit implementation/verification matrix across applicable backends",
     ],
     "lifecycleAndModules": [
+        "Each generated business-function type retains its own execution method and maker; shared logic lives in a separate non-generated package/module and is explicitly delegated to, not substituted through aliases or inherited execution methods",
+        "The own maker validates and constructs using its typed nullable Dependencies parameter; generated defaults pass null, application closures pass populated dependencies, and callable fields use actual modeled SubStream names",
+        "Sibling functions, typed constructors and maker wiring were checked after extracting shared logic; actual generated output distinguishes legitimate contract aliases from manual business-function substitutions",
         "Every pipeline has a known endpoint, schedule, SubStream or startup/CLI trigger",
         "Startup coordination respects actual SDK concurrency and cancellation instead of assuming new phases are required",
         "Service API modules own their contracts independently of service implementations",

@@ -19,7 +19,7 @@ def fixture():
 
 
 class SubStreamTest(unittest.TestCase):
-    def test_input_result_binding_terminates_body_traversal(self):
+    def test_input_result_binding_cannot_escape_callable_body(self):
         project, pipeline, entry, result, text = fixture()
         endpoint = project.custom_connector("Transport").endpoint("Receive", function=Function("Receive"))
         reply = pipeline.split("Reply", source=result)
@@ -28,9 +28,20 @@ class SubStreamTest(unittest.TestCase):
         completed >> entry
         # This independent request body must not become part of the callable.
         unrelated = pipeline.map("Unrelated", source=received, value_type=text, function=Function("Unrelated"))
-        self.assertEqual([], project.validate())
+        self.assertTrue(any("not escape into another execution scope" in item.message for item in project.validate()))
         unrelated >> entry
         self.assertTrue(any("reachable" in item.message for item in project.validate()))
+
+    def test_error_branch_cannot_escape_to_transport_input(self):
+        project, pipeline, entry, result, text = fixture()
+        endpoint = project.custom_connector("Transport").endpoint("Receive", function=Function("Receive"))
+        error_type = project.error_type("Failure", use_alias=True)
+        stage = pipeline.process("Work", source=entry, value_type=text, function=Function("Work"))
+        result.source = stage
+        failure = pipeline.error("Failed", source=stage, value_type=error_type)
+        stage.on_error(failure)
+        pipeline.input("Received", endpoint=endpoint, value_type=text, source=failure)
+        self.assertTrue(any("not escape into another execution scope" in item.message for item in project.validate()))
 
     def test_input_result_binding_cannot_cross_services(self):
         project, pipeline, _, result, text = fixture()
