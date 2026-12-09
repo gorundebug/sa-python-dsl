@@ -1,0 +1,48 @@
+{
+  "designerVersion": "0.1.34",
+  "runtimePin": "744522eb726aaa9bc8c634713f9e25c5b1075008",
+  "managedCliVersion": "0.1.29",
+  "designerHashes": {
+    "designer.js": "8ddb1336e41f91d2f540f9e502758ef7b7078658ccedba7958f8dc951084d6c6",
+    "designer.css": "8a039d487529babecb017d73f25abbb5af9923245fae5ea69fed2b59cd894408"
+  },
+  "artifacts": {
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.47.zip",
+      "sha256": "7c4b343763f9791260b90fff785928bfcd154c5a5d7e3b694c73483ebbd5130f",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.47"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.39.vsix",
+      "sha256": "fad3d2cefdbf10d21de826e4ebe358de9941a03b166689df1e0905fae3ba7745",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.39"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.47.zip",
+      "sha256": "8cbb6392eb85baf90cea90a66ef37e0f8205a837b974403b359caed156c3da22",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.47"
+    },
+    "codex": {
+      "file": "service-architect-codex-0.1.47.zip",
+      "sha256": "8cbb6392eb85baf90cea90a66ef37e0f8205a837b974403b359caed156c3da22",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.47"
+    },
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "efc30fd256c63b86be8892b564a09dd75012723121bc9e5ebd5e3bd799000aa4",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.47"
+    }
+  },
+  "remoteAssets": "beta and production verified",
+  "checks": [
+    "14 targeted Python tests and 6 subtests passed",
+    "Pinned CLI and MCP conformance passed: 21 tools, 8 resources",
+    "Both Docker builds passed",
+    "Packaged runtime and Designer asset parity verified"
+  ]
+}

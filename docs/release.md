@@ -1,3 +1,12 @@
+# Plugin 0.1.47 / VS Code 0.1.39 release
+
+Published JetBrains 0.1.47, VS Code 0.1.39, Claude/Codex 0.1.47 and DSL wheel.
+Managed CLI 0.1.29; runtime pin 744522eb726aaa9bc8c634713f9e25c5b1075008.
+Typed maker dependency guidance and callable result ownership are included.
+All 64 runtime source files match across IDE packages and wheel.
+Designer embedded assets remain 0.1.34; homepage wording is in MR !274.
+The full cross-language conformance run follows the coordinated workspace release.
+
 # Plugin 0.1.46 / VS Code 0.1.38 release
 
 Published JetBrains 0.1.46, VS Code 0.1.38 and Claude/Codex 0.1.46.
