@@ -1,5 +1,8 @@
 # Claude/Codex plugin 0.1.48 release
 
+Published both plugin archives and the DSL wheel; downloaded hashes verified.
+All 777 Python tests and the pinned MCP handshake passed.
+
 Updated implementation skills and MCP guidance for configuration-driven behavior,
 maker lifecycle, inherited contexts and full contract consistency. Both plugins
 pin runtime 56a4a94116b81d4929ac74630920dbeb339a8c51.

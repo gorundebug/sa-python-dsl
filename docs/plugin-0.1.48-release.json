@@ -7,17 +7,20 @@
     "codex": {
       "file": "service-architect-codex-0.1.48.zip",
       "sha256": "0b3eeaeb14892e766faafd3d7579592d98c6113388e5b0fefd771a364a09c589",
-      "published": false
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.48"
     },
     "claude": {
       "file": "service-architect-claude-0.1.48.zip",
       "sha256": "0b3eeaeb14892e766faafd3d7579592d98c6113388e5b0fefd771a364a09c589",
-      "published": false
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.48"
     },
     "dsl": {
       "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
       "sha256": "a95961d1bf230c8926299892bfcbafc27867bced5ee8c74638a34df1e7cd4a20",
-      "published": false
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.48"
     }
   },
   "checks": {
@@ -34,6 +37,7 @@
       "status": "pass",
       "passed": 777,
       "log": "/tmp/sa-plugin-048-final-suite.log"
-    }
+    },
+    "downloadedReleaseHashes": "pass"
   }
 }
