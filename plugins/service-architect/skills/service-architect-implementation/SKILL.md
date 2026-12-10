@@ -49,6 +49,31 @@ model, not generic `graph`/`recovery`. Apply the same explicit typed contract to
 every backend using its nullable pointer/optional representation; preserve
 borrowed dependency lifetimes through asynchronous construction and service use.
 
+In Go, write non-empty struct literals with named fields, one field per line and
+a trailing comma. Apply this to Dependencies and other structs, not only long
+literals. Do not use positional struct construction or single-line capability
+bags: each dependency change should occupy its own reviewable diff line.
+
+Review full contract consistency, not only maker versus Process: model/types and
+signatures, configuration, dependencies, initialization, execution/callbacks and
+shutdown must agree on required/optional behavior, ownership and failure handling.
+Reject missing construction requirements before activation; optional capabilities
+must actually support absence. Keep future request validation at its boundary.
+
+Configuration hooks register factories; construct business objects in the actual
+runtime maker phase after required infrastructure is ready, not eagerly in a
+configuration hook or lazily in execution. Forward the callback's real context and
+environment in every maker kind, nested call and test. Nullable Dependencies is
+not permission for null context/environment or a Background/TODO substitute.
+The runtime already supplies the root context. Application code only inherits
+the appropriate received context or derives a child from it; it does not create
+a replacement root, including at a service initialization entrypoint.
+Select one effective application registration explicitly; distinguish supported
+generated-default overrides from silent application overwrites that change mode,
+authorization or ownership. Inspect backend-specific lifecycle order and verify
+supported variants through startup, execution and resource release. See
+`makerLifecycle` and `contractConsistency` in the implementation resource.
+
 Propagate the received context. Respect the actual consumer/result/error and
 SubStream invocation contracts; they are not interchangeable. For potentially
 missing results, inspect the canonical Process Order work/Delay/result-merge
@@ -59,6 +84,27 @@ Identify each pipeline's endpoint, scheduled, SubStream or startup/CLI trigger.
 Before changing SDK startup, inspect concurrency and cancellation and consider
 narrow application-owned readiness/checkpoint coordination through makers.
 Temporal is for durable orchestration, not every periodic or low-latency operation.
+
+## Select configured behavior in makers
+
+When configuration changes an existing stage's behavior but preserves its
+input/output and process contract, keep the pipeline and inject a narrow behavior
+interface. The registered maker validates configuration, constructs the selected
+implementation and passes it through the function's typed Dependencies. The
+working function uses the interface, not deployment-mode switches or a service
+locator. Validate the selected implementation's mandatory dependencies at startup;
+nil/null is not a mode selector. Unknown modes or incomplete implementations fail.
+
+A restrictive or observation-only implementation is an explicit policy, not a
+dummy to silence validation: define its permitted operations and outcomes, reject
+unsupported operations, and never fabricate completion or authority. Test actual
+configuration selection and execution for each supported implementation.
+
+Do not introduce alternate graphs, disabled maker callbacks, nodes without
+implementations or generator/SDK extensions merely to select behavior that fits
+the existing contract. Topology changes remain appropriate for genuinely different
+process responsibilities or execution contracts. Apply this pattern across
+languages using their normal interface/trait/protocol and maker mechanisms.
 
 ## Keep extensions and ownership explicit
 

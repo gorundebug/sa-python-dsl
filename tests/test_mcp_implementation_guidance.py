@@ -65,8 +65,12 @@ generation:
                     # Check actual MCP publication, not just local skill text.
                     assert implementation['functionImplementations'] == IMPLEMENTATION_GUIDE['functionImplementations']
                     assert implementation['makerDependencies'] == IMPLEMENTATION_GUIDE['makerDependencies']
+                    assert implementation['makerLifecycle'] == IMPLEMENTATION_GUIDE['makerLifecycle']
+                    assert implementation['configurationDrivenBehavior'] == IMPLEMENTATION_GUIDE['configurationDrivenBehavior']
+                    assert implementation['contractConsistency'] == IMPLEMENTATION_GUIDE['contractConsistency']
                     review = documents[implementation['reviewResource']]
                     assert review['lifecycleAndModules'] == REVIEW_CHECKLIST['lifecycleAndModules']
+                    assert review['contractConsistency'] == REVIEW_CHECKLIST['contractConsistency']
                     assert not marker.exists()
 
     asyncio.run(run())
