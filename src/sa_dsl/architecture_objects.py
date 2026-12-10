@@ -168,7 +168,7 @@ _ENDPOINTS = {
     "custom": ("CustomConnector", ("endpoint",)),
 }
 for _transport, (_owner, _methods) in _ENDPOINTS.items():
-    OBJECT_GUIDES[f"{_transport}-endpoint"] = _guide(
+    OBJECT_GUIDES[f"{_transport.replace('_', '-')}-endpoint"] = _guide(
         f"Declare a {_transport} endpoint on a connector, then reference it from Input/Sink as supported.",
         "The architecture needs an explicit external interaction or trigger.",
         "Only an internal graph edge is needed. Endpoint declaration alone does not wire a pipeline.",

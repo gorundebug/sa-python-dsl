@@ -186,7 +186,8 @@ def test_core_has_no_jetstream_or_request_reply_factory_options():
 
 def test_mcp_connector_capabilities_are_authoring_only():
     document = json.loads(catalog_resource("authoring", "connector-capabilities"))
-    assert "Authoring factory parameters only" in document["scope"]
+    assert "selected template packs remain generation authority" in document["scope"]
+    assert "directionCapabilities" in document
     for factory in ("nats_connector", "jetstream_connector"):
         assert set(document["connectors"][factory]) == {"selection", "requiredParameters"}
 

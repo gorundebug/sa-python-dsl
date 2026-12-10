@@ -28,8 +28,15 @@ def test_recipe_builds_a_valid_typed_python_model(tmp_path: Path, name: str):
 
 def test_every_published_pattern_has_a_runnable_recipe():
     index = json.loads(catalog_resource("patterns", "index"))
-    assert set(index["topics"]) == set(PATTERN_RECIPES)
-    assert len(index["topics"]) == 10
+    assert set(index["topics"]) == set(PATTERN_RECIPES) | {"storage-query"}
+    # Query publishes separate PostgreSQL and S3 examples instead of one inline
+    # recipe; their model validation/export is covered by test_query_mcp_examples.
+    query = json.loads(catalog_resource("patterns", "storage-query"))
+    assert set(query["exampleResources"]) == {
+        "servicegen://examples/query-postgresql", "servicegen://examples/query-s3",
+    }
+    for uri in query["exampleResources"]:
+        assert json.loads(catalog_resource("examples", uri.rsplit("/", 1)[1]))["python"]
 
 
 def test_scheduled_and_on_demand_workflows_are_distinct():
