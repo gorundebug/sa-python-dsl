@@ -1,3 +1,10 @@
+# Claude/Codex plugin 0.1.48 release
+
+Updated implementation skills and MCP guidance for configuration-driven behavior,
+maker lifecycle, inherited contexts and full contract consistency. Both plugins
+pin runtime 56a4a94116b81d4929ac74630920dbeb339a8c51.
+Designer assets remain 0.1.34; IDE plugins and managed CLI are unchanged.
+
 # Plugin 0.1.47 / VS Code 0.1.39 release
 
 Published JetBrains 0.1.47, VS Code 0.1.39, Claude/Codex 0.1.47 and DSL wheel.

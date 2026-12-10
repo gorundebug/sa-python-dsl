@@ -6,6 +6,7 @@ import sys
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from sa_dsl.pattern_recipes import PATTERN_RECIPES
 
 
 def test_catalogues_are_readable_without_executing_project_python(tmp_path):
@@ -38,9 +39,17 @@ def test_catalogues_are_readable_without_executing_project_python(tmp_path):
                         assert guide["purpose"] == item["purpose"]
 
                     index = await resource("servicegen://patterns/index")
-                    assert len(index["topics"]) == 10
+                    assert set(index["topics"]) == set(PATTERN_RECIPES) | {"storage-query"}
                     for name in index["topics"]:
                         recipe = await resource("servicegen://patterns/" + name)
+                        if name == "storage-query":
+                            assert recipe["semanticsResource"] == "servicegen://semantics/query"
+                            assert set(recipe["exampleResources"]) == {
+                                "servicegen://examples/query-postgresql", "servicegen://examples/query-s3",
+                            }
+                            for uri in recipe["exampleResources"]:
+                                assert (await resource(uri))["python"]
+                            continue
                         assert recipe["example"]["language"] == "python"
                         assert recipe["example"]["entrypoint"] == "architecture:project"
                         assert recipe["example"]["code"]
