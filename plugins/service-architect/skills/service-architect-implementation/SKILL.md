@@ -49,6 +49,15 @@ model, not generic `graph`/`recovery`. Apply the same explicit typed contract to
 every backend using its nullable pointer/optional representation; preserve
 borrowed dependency lifetimes through asynchronous construction and service use.
 
+Dependencies are not an alternative configuration channel. Read a node's
+adjustable scalar settings from its owning stream/endpoint configuration and
+supported Properties, validating them at initialization. Distinguish stream
+properties from endpoint properties. Private implementation constructors may
+receive validated typed options, but do not duplicate settings such as endpoint
+timeouts in Dependencies merely for convenience. Inspect the actual context
+contract; report a missing native lifecycle/configuration capability instead of
+concealing it behind a service locator or an unnecessary callable wrapper.
+
 In Go, write non-empty struct literals with named fields, one field per line and
 a trailing comma. Apply this to Dependencies and other structs, not only long
 literals. Do not use positional struct construction or single-line capability

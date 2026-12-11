@@ -65,6 +65,10 @@ generation:
                     # Check actual MCP publication, not just local skill text.
                     assert implementation['functionImplementations'] == IMPLEMENTATION_GUIDE['functionImplementations']
                     assert implementation['makerDependencies'] == IMPLEMENTATION_GUIDE['makerDependencies']
+                    config_rule = implementation['makerDependencies']['configuration']
+                    for requirement in ('Properties', 'stream properties', 'endpoint properties',
+                                        'SDK contract gap'):
+                        assert requirement in config_rule
                     assert implementation['makerLifecycle'] == IMPLEMENTATION_GUIDE['makerLifecycle']
                     assert implementation['configurationDrivenBehavior'] == IMPLEMENTATION_GUIDE['configurationDrivenBehavior']
                     assert implementation['contractConsistency'] == IMPLEMENTATION_GUIDE['contractConsistency']
