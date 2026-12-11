@@ -168,6 +168,22 @@ codex plugin marketplace add gorundebug/sa-python-dsl
 codex plugin add service-architect@service-architect
 ```
 
+On macOS, if `codex` is not on your shell's `PATH`, use the CLI bundled with
+ChatGPT:
+
+```bash
+CODEX="/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+"$CODEX" plugin marketplace add gorundebug/sa-python-dsl
+"$CODEX" plugin add service-architect@service-architect
+```
+
+To register a local checkout instead, run this from the `sa-python-dsl` directory:
+
+```bash
+"$CODEX" plugin marketplace add "$PWD"
+"$CODEX" plugin add service-architect@service-architect
+```
+
 Confirm the installation:
 
 ```bash

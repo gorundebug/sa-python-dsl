@@ -68,12 +68,16 @@ codex plugin marketplace add gorundebug/sa-python-dsl
 codex plugin add service-architect@service-architect
 ```
 
-#### Install MAC OS
+#### Install on macOS using the bundled CLI
+
 ```bash
-cd stream_app_go/sa-python-dsl
 CODEX="/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+"$CODEX" plugin marketplace add gorundebug/sa-python-dsl
 "$CODEX" plugin add service-architect@service-architect
 ```
+
+For a local checkout, replace `gorundebug/sa-python-dsl` with the checkout's
+absolute path. See [the Codex installation instructions](docs/codex.md#codex-plugin).
 
 ### Install in Claude Code
 
