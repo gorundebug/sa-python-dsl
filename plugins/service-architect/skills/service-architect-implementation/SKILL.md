@@ -188,7 +188,14 @@ removal and protect user-owned files and data.
 For Query work, read `servicegen://semantics/query` for the selected backend's
 operations and limitations. Query is independent from Sink: the connector selects
 the library, the endpoint selects the operation, and the stream declares emitted
-result types. It can emit zero or many results. `EndRequest(..., out)` allows an
+result types. It can emit zero or many results. The SDK supplies `StreamContext`
+directly in every lifecycle callback, native request builder and result mapper.
+Read stream/configuration, logger and result/error collectors from that context;
+do not save framework context in application request state to bridge callbacks.
+State owns business/native-operation data only. Do not retain a borrowed context
+or its collectors beyond the invocation lifetime. Check the selected SDK version:
+the coordinated context contract must not be assumed for an older release.
+`EndRequest` can use its supplied context to emit an
 application-defined completion value; do not add a separate completion port.
 Empty success emits zero values. If a callable SubStream awaits a reply, define
 the application's empty/error reply or use a caller deadline; routing an error
@@ -209,7 +216,7 @@ outcome is unknown. Check native buffering and pagination capabilities rather
 than assuming every S3 implementation streams bytes or uses identical tokens.
 Go's default Bun connector uses pgx through database/sql for native cancellation;
 custom pool makers must preserve request cancellation and deadlines. Rust Query
-handlers use `servicelib::dataquery::Collector`, matching generated endpoint
+handlers borrow `servicelib::dataquery::StreamContext`, matching generated endpoint
 traits, and delegate delivery to the ordinary graph collector.
 Authoring support alone does not prove runtime acceptance for a target language.
 

@@ -84,7 +84,7 @@ await test('all eight generated SubStreams with disposable PostgreSQL and S3', {
       let finish;
       const ended = new Promise(resolve => { finish = resolve; });
       handler.endRequest = async (...args) => {
-        outcomes.push(args[3]);
+        outcomes.push(args[2]);
         try { await original(...args); } finally { finish(); }
       };
       const abort = new AbortController();

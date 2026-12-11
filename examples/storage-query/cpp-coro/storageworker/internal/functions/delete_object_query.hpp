@@ -23,16 +23,19 @@ namespace storage_query::storage_worker::functions {
 class DeleteObjectQuery {
  public:
   using State = std::string;
+  using Context = servicelib::dataquery::StreamContext<
+      storage_query::storage_worker::types::StorageRequest,
+      storage_query::storage_worker::types::StorageResult, std::exception_ptr>;
   using Request = Aws::S3::Model::DeleteObjectRequest;
 
   boost::asio::awaitable<servicelib::dataquery::BeginRequest<State>> beginRequest(
-      servicelib::MessageContext context, auto&) const {
+      servicelib::MessageContext context, Context&) const {
     co_return servicelib::dataquery::BeginRequest<State>{std::move(context), {}, {}};
   }
 
   // Build the native operation request. The adapter owns the response lifetime
   // and performs no replay. GetObject returns a complete buffered object.
-  boost::asio::awaitable<Request> buildRequest(servicelib::MessageContext, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
+  boost::asio::awaitable<Request> buildRequest(servicelib::MessageContext, Context&, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
     state = value.requestId;
     Request request;
     request.SetBucket("query-example");
@@ -41,28 +44,27 @@ class DeleteObjectQuery {
   }
 
   boost::asio::awaitable<void> handleResult(
-      servicelib::MessageContext context, State& state, const Aws::S3::Model::DeleteObjectResult& result,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out) const {
-    co_await out.out(context, storage_query::storage_worker::types::StorageResult{state, "command", std::string{}});
+      servicelib::MessageContext context, Context& sc, State& state, const Aws::S3::Model::DeleteObjectResult&) const {
+    co_await sc.collect(context, storage_query::storage_worker::types::StorageResult{state, "command", std::string{}});
     co_return;
   }
 
-  // Map errors to the application's error type. Emit completion through out
+  // Map errors to the application's error type. Emit completion through StreamContext
   // only if the application needs it; there is no separate completion port.
   boost::asio::awaitable<void> endRequest(
-      servicelib::MessageContext context, auto&, State* state, std::exception_ptr error,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out,
-      servicelib::dataquery::Collector<std::exception_ptr>& errors) const {
-    if (error) { co_await errors.out(context, error); co_return; }
+      servicelib::MessageContext context, Context& sc, std::exception_ptr error, State* state) const {
+    if (error) { co_await sc.collectError(context, error); co_return; }
     if (!state) throw std::logic_error("Successful Query has no request state");
-    co_await out.out(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
+    co_await sc.collect(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
     co_return;
   }
 };
 
+struct DeleteObjectQueryDependencies {};
+
 inline boost::asio::awaitable<std::unique_ptr<DeleteObjectQuery>> MakeDeleteObjectQuery(
     servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config) {
+    const servicelib::config::QueryEndpointConfig& config, const DeleteObjectQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

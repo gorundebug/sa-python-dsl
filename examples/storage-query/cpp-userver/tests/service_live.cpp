@@ -28,18 +28,29 @@ std::shared_ptr<servicelib::dataquery::s3::Connector> nativeS3;
 void require(bool condition, const char* message) {
   if (!condition) throw std::runtime_error(message);
 }
+// Native adapter-only probes still use a real environment; the generated graph
+// below separately exercises the SDK-owned invocation context and lifecycle.
+struct NativeProbeStream final : servicelib::QueryEndpointStream<std::string, std::string, std::exception_ptr> {
+  explicit NativeProbeStream(servicelib::IServiceEnvironment& value) : env(value) {}
+  servicelib::IServiceEnvironment& env;
+  servicelib::IServiceEnvironment& environment() const override { return env; }
+  int endpointId() const noexcept override { return 1; }
+  std::size_t streamConfigId() const noexcept override { return 1; }
+  void collectResult(servicelib::MessageContext, servicelib::Payload<std::string>) override {}
+  void collectError(servicelib::MessageContext, servicelib::Payload<std::exception_ptr>) override {}
+};
+using ProbeContext = servicelib::dataquery::StreamContext<std::string, std::string, std::exception_ptr>;
 struct NativeRowsProbe {
   std::string sql;
   int failAfter = 0;
   bool typed = false;
-  auto buildQuery(servicelib::MessageContext, int&, const std::string& key) {
+  auto buildQuery(servicelib::MessageContext, ProbeContext&, int&, const std::string& key) {
     return [sql = sql, key](userver::storages::postgres::Transaction& transaction) {
       return transaction.MakePortal(sql, key);
     };
   }
-  void handleRow(servicelib::MessageContext context, int& count,
-                 const userver::storages::postgres::Row& row,
-                 servicelib::dataquery::Collector<std::string>& out) {
+  void handleRow(servicelib::MessageContext context, ProbeContext& sc, int& count,
+                 const userver::storages::postgres::Row& row) {
     if (failAfter && count == failAfter) throw std::runtime_error("intentional mapper failure");
     if (typed) {
       require(!row[1].As<std::optional<std::string>>(), "NULL lost");
@@ -55,10 +66,10 @@ struct NativeRowsProbe {
           json["value"][2].As<std::string>() == "quoted", "JSON mismatch");
     }
     ++count;
-    out.out(context, row[0].As<std::string>());
+    sc.collect(context, row[0].As<std::string>());
   }
 };
-void checkNativeRows(servicelib::Context parent) {
+void checkNativeRows(servicelib::Context parent, servicelib::IServiceEnvironment& environment) {
   using namespace std::chrono_literals;
   const auto cluster = std::exchange(nativePostgres, {});
   servicelib::dataquery::postgres::Rows operation(cluster, 7);
@@ -66,7 +77,8 @@ void checkNativeRows(servicelib::Context parent) {
     NativeRowsProbe handler{"SELECT i::text FROM generate_series(1,10000) i WHERE $1::text = 'large'"};
     int count = 0;
     std::atomic<int> delivered{0};
-    servicelib::dataquery::Collector<std::string> out(
+    NativeProbeStream probeStream(environment);
+    ProbeContext sc(probeStream,
         [&](servicelib::MessageContext, servicelib::Payload<std::string> value) {
           const int index = ++delivered;
           require(std::stoi(value.get()) == index, "large selection reordered rows");
@@ -78,9 +90,12 @@ void checkNativeRows(servicelib::Context parent) {
             userver::engine::SleepFor(20ms);
             observer.Get();
           }
+        },
+        [](servicelib::MessageContext, servicelib::Payload<std::exception_ptr> error) {
+          if (error.get()) std::rethrow_exception(error.get());
         });
     servicelib::dataquery::detail::runRequestTask(servicelib::MessageContext(parent), [&] {
-      operation.execute(servicelib::MessageContext(parent), count, std::string("large"), handler, out);
+      operation.execute(servicelib::MessageContext(parent), sc, count, std::string("large"), handler);
     }, 10s);
     require(count == 10000 && delivered == 10000, "large selection lost rows");
     // Reuse the maker-owned one-connection pool after portal cleanup.
@@ -100,10 +115,14 @@ void checkNativeRows(servicelib::Context parent) {
       "jsonb_build_object('value',jsonb_build_array(1,NULL,'quoted'))::text", 0, true};
     int count = 0;
     std::vector<std::string> values;
-    servicelib::dataquery::Collector<std::string> out(
-        [&](servicelib::MessageContext, servicelib::Payload<std::string> value) { values.push_back(value.get()); });
+    NativeProbeStream probeStream(environment);
+    ProbeContext sc(probeStream,
+        [&](servicelib::MessageContext, servicelib::Payload<std::string> value) { values.push_back(value.get()); },
+        [](servicelib::MessageContext, servicelib::Payload<std::exception_ptr> error) {
+          if (error.get()) std::rethrow_exception(error.get());
+        });
     servicelib::dataquery::detail::runRequestTask(servicelib::MessageContext(parent), [&] {
-      operation.execute(servicelib::MessageContext(parent), count, std::string("bound-'key"), handler, out);
+      operation.execute(servicelib::MessageContext(parent), sc, count, std::string("bound-'key"), handler);
     }, 2s);
     require(count == 1 && values == std::vector<std::string>{"bound-'key"}, "typed bound row mismatch");
     std::cout << "QUERY_NATIVE_TYPES_PASSED" << std::endl;
@@ -121,15 +140,19 @@ void checkNativeRows(servicelib::Context parent) {
     NativeRowsProbe handler{insert, failing ? 3 : 0};
     int mapped = 0;
     std::vector<std::string> emitted;
-    servicelib::dataquery::Collector<std::string> out(
+    NativeProbeStream probeStream(environment);
+    ProbeContext sc(probeStream,
         [&](servicelib::MessageContext, servicelib::Payload<std::string> value) {
           emitted.push_back(value.get());
+        },
+        [](servicelib::MessageContext, servicelib::Payload<std::exception_ptr> error) {
+          if (error.get()) std::rethrow_exception(error.get());
         });
     const std::string prefix = failing ? "rollback-" : "returning-";
     bool failed = false;
     try {
       servicelib::dataquery::detail::runRequestTask(servicelib::MessageContext(parent), [&] {
-        operation.execute(servicelib::MessageContext(parent), mapped, prefix, handler, out);
+        operation.execute(servicelib::MessageContext(parent), sc, mapped, prefix, handler);
       }, 2s);
     } catch (const std::exception&) { failed = true; }
     require(failed == failing, "RETURNING mapper outcome mismatch");
@@ -141,13 +164,17 @@ void checkNativeRows(servicelib::Context parent) {
   }
   NativeRowsProbe slow{"SELECT $1::text FROM pg_sleep(10)"};
   int mapped = 0;
-  servicelib::dataquery::Collector<std::string> out(
-      [](servicelib::MessageContext, servicelib::Payload<std::string>) {});
+  NativeProbeStream probeStream(environment);
+  ProbeContext sc(probeStream,
+      [](servicelib::MessageContext, servicelib::Payload<std::string>) {},
+        [](servicelib::MessageContext, servicelib::Payload<std::exception_ptr> error) {
+          if (error.get()) std::rethrow_exception(error.get());
+        });
   bool cancelled = false;
   const auto start = std::chrono::steady_clock::now();
   try {
     servicelib::dataquery::detail::runRequestTask(servicelib::MessageContext(parent), [&] {
-      operation.execute(servicelib::MessageContext(parent), mapped, std::string("slow"), slow, out);
+      operation.execute(servicelib::MessageContext(parent), sc, mapped, std::string("slow"), slow);
     }, 50ms);
   } catch (...) { cancelled = true; }
   require(cancelled && mapped == 0, "native SQL deadline did not cancel operation");
@@ -162,9 +189,8 @@ struct S3Probe {
   bool fail = false;
   std::vector<std::string> keys;
   std::size_t expectedSize = 0;
-  RequestType buildRequest(servicelib::MessageContext, int&, const std::string&) { return request; }
-  void handleResult(servicelib::MessageContext, int&, const auto& result,
-                    servicelib::dataquery::Collector<std::string>&) {
+  RequestType buildRequest(servicelib::MessageContext, ProbeContext&, int&, const std::string&) { return request; }
+  void handleResult(servicelib::MessageContext, ProbeContext&, int&, const auto& result) {
     ++mapped;
     if constexpr (std::is_same_v<RequestType, servicelib::dataquery::s3::GetObjectRequest>)
       require(result.body.size() == expectedSize &&
@@ -173,8 +199,7 @@ struct S3Probe {
       require(result.headers().at(userver::http::headers::kContentLength) == "0", "empty HeadObject size mismatch");
     if (fail) throw std::runtime_error("intentional body mapper failure");
   }
-  void handlePage(servicelib::MessageContext, int&, const std::string& xml,
-                  servicelib::dataquery::Collector<std::string>&) {
+  void handlePage(servicelib::MessageContext, ProbeContext&, int&, const std::string& xml) {
     ++mapped;
     pugi::xml_document page;
     require(page.load_buffer(xml.data(), xml.size()), "invalid list XML");
@@ -202,26 +227,26 @@ struct EndpointTestStream final : servicelib::QueryEndpointStream<int, int, std:
 };
 struct EndpointS3Handler {
   using State = int;
+  using Context = servicelib::dataquery::StreamContext<int, int, std::exception_ptr>;
   int mode;
   int ends = 0;
   bool failed = false;
   bool mapperActive = false;
-  servicelib::dataquery::BeginRequest<int> beginRequest(servicelib::MessageContext context, servicelib::QueryEndpointStream<int, int, std::exception_ptr>&) {
+  servicelib::dataquery::BeginRequest<int> beginRequest(servicelib::MessageContext context, Context&) {
     return {context, 0, {}};
   }
-  servicelib::dataquery::s3::GetObjectRequest buildRequest(servicelib::MessageContext, int&, const int&) {
+  servicelib::dataquery::s3::GetObjectRequest buildRequest(servicelib::MessageContext, Context&, int&, const int&) {
     return {mode == 1 ? "missing-body" : "large-body"};
   }
-  void handleResult(servicelib::MessageContext context, int& state,
-      const servicelib::dataquery::s3::GetObjectResult& result, servicelib::dataquery::Collector<int>& out) {
+  void handleResult(servicelib::MessageContext context, Context& sc, int& state,
+      const servicelib::dataquery::s3::GetObjectResult& result) {
     struct Scope { bool& active; Scope(bool& value) : active(value) { active = true; } ~Scope() { active = false; } } scope(mapperActive);
     require(result.body.size() == 16 * 1024 * 1024, "native endpoint body size mismatch");
-    ++state; out.out(context, 1);
+    ++state; sc.collect(context, 1);
     if (mode == 2) throw std::runtime_error("intentional mapper failure");
     if (mode == 3) userver::engine::SleepFor(std::chrono::seconds(1));
   }
-  void endRequest(servicelib::MessageContext, servicelib::QueryEndpointStream<int, int, std::exception_ptr>&, int* state,
-      std::exception_ptr error, servicelib::dataquery::Collector<int>&, servicelib::dataquery::Collector<std::exception_ptr>&) {
+  void endRequest(servicelib::MessageContext, Context&, std::exception_ptr error, int* state) {
     ++ends; failed = bool(error);
     require(!mapperActive && state && *state == (mode == 1 ? 0 : 1), "native finalization order/state mismatch");
   }
@@ -242,7 +267,7 @@ void checkNativeS3Endpoint(servicelib::Context context) {
   }
   std::cout << "QUERY_NATIVE_S3_ENDPOINT_FINALIZATION_PASSED" << std::endl;
 }
-void checkNativeS3(servicelib::Context parent) {
+void checkNativeS3(servicelib::Context parent, servicelib::IServiceEnvironment& environment) {
   using namespace std::chrono_literals;
   namespace s3 = servicelib::dataquery::s3;
   auto connector = std::exchange(nativeS3, {});
@@ -253,11 +278,15 @@ void checkNativeS3(servicelib::Context parent) {
   for (const auto* key : {"edges/one", "edges/two", "edges/three"})
     client->PutObject(key, "");
   int state = 0;
-  servicelib::dataquery::Collector<std::string> out(
-      [](servicelib::MessageContext, servicelib::Payload<std::string>) {});
+  NativeProbeStream probeStream(environment);
+  ProbeContext sc(probeStream,
+      [](servicelib::MessageContext, servicelib::Payload<std::string>) {},
+        [](servicelib::MessageContext, servicelib::Payload<std::exception_ptr> error) {
+          if (error.get()) std::rethrow_exception(error.get());
+        });
   auto run = [&](auto& operation, auto& handler) {
     servicelib::dataquery::detail::runRequestTask(context, [&] {
-      operation.execute(context, state, std::string{}, handler, out);
+      operation.execute(context, sc, state, std::string{}, handler);
     }, 2s);
   };
   s3::GetObject get(client);
@@ -365,12 +394,16 @@ void Service::serviceStarted(servicelib::Context context) {
     s3::HeadObject operation(nativeS3, "bucket");
     S3Probe<s3::HeadObjectRequest> handler{{"key"}};
     int state = 0;
-    servicelib::dataquery::Collector<std::string> out(
-        [](servicelib::MessageContext, servicelib::Payload<std::string>) {});
+    NativeProbeStream probeStream(*this);
+    ProbeContext sc(probeStream,
+        [](servicelib::MessageContext, servicelib::Payload<std::string>) {},
+        [](servicelib::MessageContext, servicelib::Payload<std::exception_ptr> error) {
+          if (error.get()) std::rethrow_exception(error.get());
+        });
     bool denied = false;
     try {
       servicelib::dataquery::detail::runRequestTask(servicelib::MessageContext(context), [&] {
-        operation.execute(servicelib::MessageContext(context), state, std::string{}, handler, out);
+        operation.execute(servicelib::MessageContext(context), sc, state, std::string{}, handler);
       }, std::chrono::seconds(5));
     } catch (const std::exception& error) {
       const std::string message(error.what());
@@ -390,12 +423,16 @@ void Service::serviceStarted(servicelib::Context context) {
     NativeRowsProbe handler{"SELECT $1::text FROM pg_stat_ssl WHERE pid=pg_backend_pid() AND ssl"};
     int count = 0;
     std::vector<std::string> values;
-    servicelib::dataquery::Collector<std::string> out(
+    NativeProbeStream probeStream(*this);
+    ProbeContext sc(probeStream,
         [&](servicelib::MessageContext, servicelib::Payload<std::string> value) {
           values.push_back(value.get());
+        },
+        [](servicelib::MessageContext, servicelib::Payload<std::exception_ptr> error) {
+          if (error.get()) std::rethrow_exception(error.get());
         });
     servicelib::dataquery::detail::runRequestTask(servicelib::MessageContext(context), [&] {
-      operation.execute(servicelib::MessageContext(context), count, std::string("encrypted"), handler, out);
+      operation.execute(servicelib::MessageContext(context), sc, count, std::string("encrypted"), handler);
     }, std::chrono::seconds(5));
     require(count == 1 && values == std::vector<std::string>{"encrypted"}, "TLS connection not encrypted");
     nativePostgres.reset();
@@ -411,8 +448,8 @@ void Service::serviceStarted(servicelib::Context context) {
     return;
   }
   // The Compose runner provisions the schema and bucket before startup.
-  checkNativeRows(context);
-  checkNativeS3(context);
+  checkNativeRows(context, *this);
+  checkNativeS3(context, *this);
 
   const std::string binary("a\0b", 3);
   auto returned = invoke(context, getReturningRequestSubStream(), "returning-'key", binary, "returning");

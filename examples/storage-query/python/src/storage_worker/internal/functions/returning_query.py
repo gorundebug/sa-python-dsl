@@ -11,33 +11,36 @@ from .storage_schema import items
 
 from pyservicelib_gorundebug.runtime.context.context import Context
 from pyservicelib_gorundebug.runtime.environment import ServiceEnvironment
-from pyservicelib_gorundebug.dataquery import BeginRequest
+from pyservicelib_gorundebug.dataquery import BeginRequest, StreamContext
 from pyservicelib_gorundebug.dataquery.postgresqlsqlalchemy import Query
-from pyservicelib_gorundebug.runtime.common import Collect, Stream
 
 class ReturningQuery:
     """Insert a bound key/value and return its stored value using PostgreSQL Rows. Use the supplied context and maker-owned shared client. Map native results to StorageResult, preserving RequestID. EndRequest emits Kind=completed only on success; failures go to the error collector. Never retry unknown writes or partial output. No schema/bucket creation."""
 
-    async def begin_request(self, stream: Stream) -> BeginRequest[RequestState]:
+    async def begin_request(self, sc: StreamContext[StorageRequest, StorageResult, Exception]) -> BeginRequest[RequestState]:
         return BeginRequest(RequestState())
 
-    async def build_query(self, state: RequestState, value: StorageRequest) -> Query:
+    async def build_query(self, sc: StreamContext[StorageRequest, StorageResult, Exception], state: RequestState, value: StorageRequest) -> Query:
         state.request_id = value.request_id
         return Query(insert(items).values(key=bindparam("key"), value=bindparam("value")).returning(items.c.value), {"key": value.key, "value": value.value})
 
-    async def handle_row(self, state: RequestState, row: Row[Any], out: Collect[StorageResult]) -> None:
-        await out.out(StorageResult(state.request_id, "record", bytes(row._mapping["value"])))
+    async def handle_row(self, sc: StreamContext[StorageRequest, StorageResult, Exception], state: RequestState, row: Row[Any]) -> None:
+        await sc.collect(StorageResult(state.request_id, "record", bytes(row._mapping["value"])))
 
-    async def end_request(self, stream: Stream, state: RequestState | None, error: BaseException | None,
-                          out: Collect[StorageResult], errors: Collect[Exception]) -> None:
-        await finish(state, error, out, errors)
+    async def end_request(self, sc: StreamContext[StorageRequest, StorageResult, Exception], error: BaseException | None, state: RequestState | None) -> None:
+        await finish(sc, state, error)
+
+
+class ReturningQueryDependencies:
+    """Optional application capabilities; none are required by this example."""
+    pass
 
 
 async def make_returning_query(
     ctx: Context,
     environment: ServiceEnvironment,
-
+    dependencies: ReturningQueryDependencies | None,
 ) -> ReturningQuery:
     """Construct ReturningQuery asynchronously while the graph is initialized."""
-    del ctx, environment
+    del ctx, environment, dependencies
     return ReturningQuery()

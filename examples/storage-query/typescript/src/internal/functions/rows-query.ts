@@ -1,6 +1,6 @@
 /** User-owned Query implementation. The generator preserves this file. */
-import type { Collector, MessageContext, RuntimeEnvironment, Stream } from "@gorundebug/tsservicelib/runtime/graph";
-import type { BeginRequest } from "@gorundebug/tsservicelib/dataquery";
+import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
+import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
 import type { RowsHandler } from "@gorundebug/tsservicelib/dataquery/postgresqlkysely";
 import type { CompiledQuery, Kysely } from "kysely";
 
@@ -14,27 +14,27 @@ import { finish, type HandlerState } from "./query-state.js";
 
 /** Build and execute Rows using the connector's native request contract. Use the supplied context and maker-owned shared client. Map native results to StorageResult, preserving RequestID. EndRequest emits Kind=completed only on success; failures go to the error collector. Never retry unknown writes or partial output. No schema/bucket creation. */
 export class RowsQuery implements RowsHandler<Database, HandlerState, StorageRequest, Row, StorageResult, Error> {
-  public beginRequest(context: MessageContext, stream: Stream): BeginRequest<HandlerState> {
-    void stream;
+  public beginRequest(context: MessageContext, _sc: StreamContext<StorageRequest, StorageResult, Error>): BeginRequest<HandlerState> {
     return { context, state: { requestId: "" } };
   }
 
-  public buildQuery(context: MessageContext, state: HandlerState, value: StorageRequest, db: Kysely<Database>): CompiledQuery<Row> {
+  public buildQuery(context: MessageContext, _sc: StreamContext<StorageRequest, StorageResult, Error>, state: HandlerState, value: StorageRequest, db: Kysely<Database>): CompiledQuery<Row> {
     state.requestId = value.requestId;
     return db.selectFrom("query_example_items").select("value").where("key", "=", value.key).compile();
   }
-  public async handleRow(context: MessageContext, state: HandlerState, row: Row, out: Collector<StorageResult>): Promise<void> {
-    await out.out(context, { requestId: state.requestId, kind: "record", value: Uint8Array.from(row.value) });
+  public async handleRow(context: MessageContext, sc: StreamContext<StorageRequest, StorageResult, Error>, state: HandlerState, row: Row): Promise<void> {
+    await sc.collect(context, { requestId: state.requestId, kind: "record", value: Uint8Array.from(row.value) });
   }
 
-  /** Map errors and optionally emit application completion through out. */
-  public async endRequest(context: MessageContext, stream: Stream, state: HandlerState | undefined, error: Error | undefined, out: Collector<StorageResult>, errors: Collector<Error>): Promise<void> {
-    void stream;
-    await finish(context, state, error, out, errors);
+  /** Map errors and optionally emit application completion through StreamContext. */
+  public async endRequest(context: MessageContext, sc: StreamContext<StorageRequest, StorageResult, Error>, error: Error | undefined, state: HandlerState | undefined): Promise<void> {
+    await finish(context, sc, state, error);
   }
 }
 
-export function makeRowsQuery(context: MessageContext, environment: RuntimeEnvironment): Promise<RowsQuery> {
+export class RowsQueryDependencies {}
+
+export function makeRowsQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: RowsQueryDependencies | undefined): Promise<RowsQuery> {
   void context; void environment;
   return Promise.resolve(new RowsQuery());
 }

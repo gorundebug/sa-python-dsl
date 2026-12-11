@@ -27,7 +27,7 @@ result >> request
             "Configure a shared Bun pool through the service infrastructure maker when customization is needed; endpoints reuse it and managed shutdown closes it.",
             "Implement the endpoint's query builder using Bun and bound parameters; the SQL can be built in code. Use sql_file only when a user-owned SQL file is desired.",
             "Map each native row to Text and emit it through out. Rows may produce no values.",
-            "EndRequest receives out and the error collector. Emit a completion value only if the application contract needs it; this example introduces no completion port.",
+            "Every callback receives the SDK StreamContext directly; do not retain framework context in request state. EndRequest uses its result/error collectors. Emit a completion value only if the application contract needs it; this example introduces no completion port.",
             "The SubStream entry is explicitly callable from a business function. It is not an autonomous startup pipeline.",
             "This model does not define a reply for empty results or failures. When calling the SubStream, supply a deadline or implement an explicit application reply from EndRequest/error handling; an Error stream alone does not complete the caller.",
         ],

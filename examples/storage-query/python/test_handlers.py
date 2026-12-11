@@ -12,6 +12,8 @@ from unittest.mock import AsyncMock
 from sqlalchemy.dialects import postgresql
 from storage_worker.models.storage_request import StorageRequest
 from pyservicelib_gorundebug.dataquery import postgresqlsqlalchemy as pg, s3aws as s3
+from pyservicelib_gorundebug.dataquery import StreamContext
+from pyservicelib_gorundebug.runtime.common import CollectFunc
 
 
 class Stream:
@@ -41,8 +43,10 @@ class Handlers(unittest.IsolatedAsyncioTestCase):
         for name in ('rows', 'returning', 'execute', 'get_object', 'head_object', 'list_objects', 'put_object', 'delete_object'):
             implementation = getattr(functions, name + '_query')
             self.assertIs(type(implementation), type(handler(name)))
-            first = await implementation.begin_request(None)
-            second = await implementation.begin_request(None)
+            output = Stream()
+            sc = StreamContext(output, CollectFunc(output.consume_result), CollectFunc(output.error_stream.consume))
+            first = await implementation.begin_request(sc)
+            second = await implementation.begin_request(sc)
             self.assertIsNot(first.state, second.state)
 
     async def test_postgres_builders_and_lifecycle(self):

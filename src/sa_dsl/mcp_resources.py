@@ -115,7 +115,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             ],
             "lifecycle": [
                 "Each request emits zero, one or many ordinary typed results. An empty successful operation emits zero results, not an empty or sentinel result.",
-                "BeginRequest creates per-request HandlerState. EndRequest receives the ordinary out and error collectors, including after a begin failure or cancellation.",
+                "BeginRequest creates per-request HandlerState. The coordinated StreamContext contract supplies framework stream/configuration, logger and ordinary result/error collectors directly in every lifecycle callback, native builder and result mapper. Application state must not retain framework context just to bridge callbacks. Check the selected SDK version before using exact signatures.",
                 "There is no separate completion port, automatic completion event, sentinel row or hidden Done stream. The user may emit completion from EndRequest through out.",
                 "A callable SubStream awaiting a result is not completed automatically by a Query that emits no values or only routes an error. Define an explicit application reply/completion contract or a caller deadline; an Error branch alone is not a reply.",
                 "Release native cursors/response bodies before EndRequest. EndRequest is not a barrier for asynchronously scheduled downstream work.",
@@ -126,7 +126,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "authoring": [
                 "Use the native library to build parameterized queries in code, or set optional sql_file on a PostgreSQL endpoint. Do not interpolate values into SQL.",
                 "The endpoint function owns request construction and native row/result mapping. Its Query value_type describes emitted results, not incoming requests.",
-                "Rust Query handlers use servicelib::dataquery::Collector, as generated in their endpoint traits, rather than the general runtime collector. This delegates delivery to the ordinary graph collector without adding a queue or completion channel.",
+                "Rust Query handlers borrow servicelib::dataquery::StreamContext, as generated in their endpoint traits. This delegates delivery to the ordinary graph collector without adding a queue or completion channel; do not retain the borrowed context beyond EndRequest.",
                 "Keep DSNs and credentials in runtime environment/secrets. A shared endpoint contract may be referenced by separate pipeline nodes with matching request/result types.",
                 "Model meaningful storage interactions, not every SQL expression or native client method as a graph node.",
             ],

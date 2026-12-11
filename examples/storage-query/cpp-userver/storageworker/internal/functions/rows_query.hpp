@@ -26,43 +26,45 @@ namespace storage_query::storage_worker::functions {
 class RowsQuery {
  public:
   using State = std::string;
+  using Context = servicelib::dataquery::StreamContext<
+      storage_query::storage_worker::types::StorageRequest,
+      storage_query::storage_worker::types::StorageResult, std::exception_ptr>;
   using Transaction = userver::storages::postgres::Transaction;
   using NativeResult = userver::storages::postgres::Portal;
 
   servicelib::dataquery::BeginRequest<State> beginRequest(
-      servicelib::MessageContext context, auto&) const {
+      servicelib::MessageContext context, Context&) const {
     return {std::move(context), {}, {}};
   }
 
   // Return a callable using Transaction::MakePortal with typed parameters.
   // The adapter owns commit/rollback and never retries this operation.
   std::function<NativeResult(Transaction&)> buildQuery(
-      servicelib::MessageContext, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
+      servicelib::MessageContext, Context&, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
     state = value.requestId;
     return [value](Transaction& transaction) { return transaction.MakePortal("SELECT value FROM query_example_items WHERE key = $1", value.key); };
   }
 
   void handleRow(
-      servicelib::MessageContext context, State& state, const userver::storages::postgres::Row& result,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out) const {
-    out.out(context, storage_query::storage_worker::types::StorageResult{state, "record", result[0].As<userver::storages::postgres::ByteaWrapper<std::string>>().bytes});
+      servicelib::MessageContext context, Context& sc, State& state, const userver::storages::postgres::Row& result) const {
+    sc.collect(context, storage_query::storage_worker::types::StorageResult{state, "record", result[0].As<userver::storages::postgres::ByteaWrapper<std::string>>().bytes});
   }
 
-  // Map errors to the application's error type. Emit completion through out
+  // Map errors to the application's error type. Emit completion through StreamContext
   // only if the application needs it; there is no separate completion port.
   void endRequest(
-      servicelib::MessageContext context, auto&, State* state, std::exception_ptr error,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out,
-      servicelib::dataquery::Collector<std::exception_ptr>& errors) const {
-    if (error) { errors.out(context, error); return; }
+      servicelib::MessageContext context, Context& sc, std::exception_ptr error, State* state) const {
+    if (error) { sc.collectError(context, error); return; }
     if (!state) throw std::logic_error("Successful Query has no request state");
-    out.out(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
+    sc.collect(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
   }
 };
 
+struct RowsQueryDependencies {};
+
 inline userver::engine::TaskWithResult<std::unique_ptr<RowsQuery>> MakeRowsQuery(
     servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config) {
+    const servicelib::config::QueryEndpointConfig& config, const RowsQueryDependencies*) {
   return userver::utils::Async(
       "make-rows_query", [context = std::move(context), &environment, &config]() mutable {
         (void)context;

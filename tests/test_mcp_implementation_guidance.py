@@ -76,7 +76,9 @@ generation:
                     assert implementation['businessNodeReview'] == IMPLEMENTATION_GUIDE['businessNodeReview']
                     node_review = ' '.join(implementation['businessNodeReview'])
                     for requirement in ('potentially asynchronous', 'files/readers',
-                                        'mutable values', 'fan-out', 'after the producer returns'):
+                                        'mutable values', 'fan-out', 'after the producer returns',
+                                        'StreamContext directly to every', 'not manually retained framework context',
+                                        'borrowed StreamContext'):
                         assert requirement in node_review
                     lifetime = implementation['completionAndStartup'][0]
                     for requirement in ('not downstream completion', 'defer', 'queued work',

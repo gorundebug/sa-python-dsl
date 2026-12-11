@@ -21,6 +21,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
+	"github.com/gorundebug/servicelib/dataquery"
 	"github.com/gorundebug/servicelib/dataquery/postgresqlbun"
 	"github.com/gorundebug/servicelib/dataquery/s3aws"
 	"github.com/gorundebug/servicelib/runtime"
@@ -32,8 +33,8 @@ type observedRows struct {
 	ended chan error
 }
 
-func (h *observedRows) EndRequest(ctx context.Context, stream runtime.Stream, state functions.RowsQueryHandlerState, err error, out runtime.Collect[*types.StorageResult], failures runtime.Collect[error]) {
-	h.RowsQuery.EndRequest(ctx, stream, state, err, out, failures)
+func (h *observedRows) EndRequest(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], err error, state functions.RowsQueryHandlerState) {
+	h.RowsQuery.EndRequest(ctx, sc, err, state)
 	h.ended <- err
 }
 
@@ -42,8 +43,8 @@ type observedGet struct {
 	ended chan error
 }
 
-func (h *observedGet) EndRequest(ctx context.Context, stream runtime.Stream, state functions.GetObjectQueryHandlerState, err error, out runtime.Collect[*types.StorageResult], failures runtime.Collect[error]) {
-	h.GetObjectQuery.EndRequest(ctx, stream, state, err, out, failures)
+func (h *observedGet) EndRequest(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], err error, state functions.GetObjectQueryHandlerState) {
+	h.GetObjectQuery.EndRequest(ctx, sc, err, state)
 	h.ended <- err
 }
 

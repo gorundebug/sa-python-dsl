@@ -24,42 +24,44 @@ namespace storage_query::storage_worker::functions {
 class GetObjectQuery {
  public:
   using State = std::string;
+  using Context = servicelib::dataquery::StreamContext<
+      storage_query::storage_worker::types::StorageRequest,
+      storage_query::storage_worker::types::StorageResult, std::exception_ptr>;
   using Request = servicelib::dataquery::s3::GetObjectRequest;
 
   servicelib::dataquery::BeginRequest<State> beginRequest(
-      servicelib::MessageContext context, auto&) const {
+      servicelib::MessageContext context, Context&) const {
     return {std::move(context), {}, {}};
   }
 
   // Build the native operation request. The adapter owns the response lifetime
   // and performs no replay. GetObject returns a complete buffered object.
-  Request buildRequest(servicelib::MessageContext, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
+  Request buildRequest(servicelib::MessageContext, Context&, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
     state = value.requestId;
     Request request; request.key = value.key;
     return request;
   }
 
   void handleResult(
-      servicelib::MessageContext context, State& state, const servicelib::dataquery::s3::GetObjectResult& result,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out) const {
-    out.out(context, storage_query::storage_worker::types::StorageResult{state, "object", result.body});
+      servicelib::MessageContext context, Context& sc, State& state, const servicelib::dataquery::s3::GetObjectResult& result) const {
+    sc.collect(context, storage_query::storage_worker::types::StorageResult{state, "object", result.body});
   }
 
-  // Map errors to the application's error type. Emit completion through out
+  // Map errors to the application's error type. Emit completion through StreamContext
   // only if the application needs it; there is no separate completion port.
   void endRequest(
-      servicelib::MessageContext context, auto&, State* state, std::exception_ptr error,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out,
-      servicelib::dataquery::Collector<std::exception_ptr>& errors) const {
-    if (error) { errors.out(context, error); return; }
+      servicelib::MessageContext context, Context& sc, std::exception_ptr error, State* state) const {
+    if (error) { sc.collectError(context, error); return; }
     if (!state) throw std::logic_error("Successful Query has no request state");
-    out.out(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
+    sc.collect(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
   }
 };
 
+struct GetObjectQueryDependencies {};
+
 inline userver::engine::TaskWithResult<std::unique_ptr<GetObjectQuery>> MakeGetObjectQuery(
     servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config) {
+    const servicelib::config::QueryEndpointConfig& config, const GetObjectQueryDependencies*) {
   return userver::utils::Async(
       "make-get_object_query", [context = std::move(context), &environment, &config]() mutable {
         (void)context;

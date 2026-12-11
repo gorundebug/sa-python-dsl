@@ -31,7 +31,7 @@ class McpResourcesTest(unittest.TestCase):
         self.assertIn("zero results, not an empty or sentinel", " ".join(resource["lifecycle"]))
         self.assertIn("an Error branch alone is not a reply", " ".join(resource["lifecycle"]))
         self.assertIn("pgx through database/sql", " ".join(resource["infrastructure"]))
-        self.assertIn("servicelib::dataquery::Collector", " ".join(resource["authoring"]))
+        self.assertIn("servicelib::dataquery::StreamContext", " ".join(resource["authoring"]))
         self.assertIn("in progress", resource["availability"])
         for uri in resource["apiResources"]:
             api = json.loads(catalog_resource("authoring", uri.removeprefix("servicegen://authoring/")))

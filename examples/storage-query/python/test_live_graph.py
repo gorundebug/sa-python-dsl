@@ -82,10 +82,10 @@ class LiveGraph(unittest.IsolatedAsyncioTestCase):
                 original_end = function.end_request
                 ended = asyncio.Event()
                 outcomes, received = [], []
-                async def observe_end(stream, state, error, out, errors):
+                async def observe_end(sc, error, state):
                     outcomes.append(error)
                     try:
-                        await original_end(stream, state, error, out, errors)
+                        await original_end(sc, error, state)
                     finally:
                         ended.set()
                 async def collect(result):

@@ -8,6 +8,7 @@ import (
 	"example.com/storage-query/storageworker/internal/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
+	"github.com/gorundebug/servicelib/dataquery"
 	"github.com/gorundebug/servicelib/dataquery/s3aws"
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/environment"
@@ -20,32 +21,44 @@ var _ headObjectQueryHandler = (*HeadObjectQuery)(nil)
 type HeadObjectQueryHandlerState = *requestState
 type HeadObjectQuery struct{}
 
+type HeadObjectQueryDependencies struct{}
+
 func MakeEndpointConsumerHeadObjectQuery(stream runtime.TypedQueryStream[*types.StorageRequest, *types.StorageResult, error], client s3aws.HeadObjectClient, handler headObjectQueryHandler) (runtime.Consumer[*types.StorageRequest], error) {
 	return s3aws.MakeHeadObjectEndpointConsumer[HeadObjectQueryHandlerState, *types.StorageRequest, *types.StorageResult, error](stream, client, handler)
 }
-func (ep *HeadObjectQuery) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, HeadObjectQueryHandlerState, error) {
+func (ep *HeadObjectQuery) BeginRequest(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error]) (context.Context, HeadObjectQueryHandlerState, error) {
 	return ctx, &requestState{}, nil
 }
-func (ep *HeadObjectQuery) BuildRequest(ctx context.Context, state HeadObjectQueryHandlerState, value *types.StorageRequest) (*s3.HeadObjectInput, error) {
+func (ep *HeadObjectQuery) BuildRequest(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state HeadObjectQueryHandlerState, value *types.StorageRequest) (*s3.HeadObjectInput, error) {
 	state.requestID = value.RequestID
-	return &s3.HeadObjectInput{Bucket: aws.String("query-example"), Key: aws.String(value.Key)}, nil
+	return &s3.HeadObjectInput{
+		Bucket: aws.String("query-example"),
+		Key:    aws.String(value.Key),
+	}, nil
 }
-func (ep *HeadObjectQuery) HandleResult(ctx context.Context, state HeadObjectQueryHandlerState, result *s3.HeadObjectOutput, out runtime.Collect[*types.StorageResult]) error {
+func (ep *HeadObjectQuery) HandleResult(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state HeadObjectQueryHandlerState, result *s3.HeadObjectOutput) error {
 	payload, err := json.Marshal(struct {
 		Size int64  `json:"size"`
 		ETag string `json:"etag"`
-	}{aws.ToInt64(result.ContentLength), aws.ToString(result.ETag)})
+	}{
+		Size: aws.ToInt64(result.ContentLength),
+		ETag: aws.ToString(result.ETag),
+	})
 	if err != nil {
 		return err
 	}
-	out.Out(ctx, &types.StorageResult{RequestID: state.requestID, Kind: "object", Value: payload})
+	sc.Collect(ctx, &types.StorageResult{
+		RequestID: state.requestID,
+		Kind:      "object",
+		Value:     payload,
+	})
 	return nil
 }
 
-// Native resources close before EndRequest. out is the ordinary result collector.
-func (ep *HeadObjectQuery) EndRequest(ctx context.Context, _ runtime.Stream, state HeadObjectQueryHandlerState, err error, out runtime.Collect[*types.StorageResult], errors runtime.Collect[error]) {
-	finishQuery(ctx, state, err, out, errors)
+// Native resources close before EndRequest. StreamContext is supplied by the SDK.
+func (ep *HeadObjectQuery) EndRequest(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], err error, state HeadObjectQueryHandlerState) {
+	finishQuery(ctx, sc, state, err)
 }
-func MakeHeadObjectQuery(ctx context.Context, env environment.ServiceEnvironment) (*HeadObjectQuery, error) {
+func MakeHeadObjectQuery(_ context.Context, _ environment.ServiceEnvironment, _ *HeadObjectQueryDependencies) (*HeadObjectQuery, error) {
 	return &HeadObjectQuery{}, nil
 }

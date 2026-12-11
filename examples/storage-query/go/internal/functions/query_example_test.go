@@ -12,6 +12,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/gorundebug/servicelib/runtime"
+	"github.com/gorundebug/servicelib/runtime/environment"
+	"github.com/gorundebug/servicelib/runtime/environment/log"
+	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 )
 
 type exampleErrors struct {
@@ -32,6 +35,19 @@ func (s *exampleStream) ConsumeResult(_ context.Context, result *types.StorageRe
 	s.values = append(s.values, result)
 }
 func (s *exampleStream) GetErrorStream() runtime.TypedConsumedStream[error] { return &s.errors }
+
+type exampleEnvironment struct{ runtime.RuntimeEnvironment }
+
+func (exampleEnvironment) Metrics() metrics.Metrics {
+	return metrics.NewNoopMetricsEngine().Metrics()
+}
+func (exampleEnvironment) Log() log.Logger { return log.NoopLogger{} }
+func (*exampleStream) GetRuntimeEnvironment() runtime.RuntimeEnvironment {
+	return exampleEnvironment{}
+}
+func (*exampleStream) GetEnvironment() environment.ServiceEnvironment {
+	return exampleEnvironment{}
+}
 
 type exampleTransport func(*http.Request) (*http.Response, error)
 
@@ -130,9 +146,10 @@ func TestExampleS3Operations(t *testing.T) {
 func TestExampleFailureDoesNotEmitCompletion(t *testing.T) {
 	stream := &exampleStream{}
 	err := fmt.Errorf("request failed")
-	finishQuery(t.Context(), nil, err,
+	sc := runtime.MakeSinkStreamContext[*types.StorageRequest, *types.StorageResult, error](stream,
 		runtime.CollectFunc[*types.StorageResult](stream.ConsumeResult),
 		runtime.CollectFunc[error](stream.errors.Consume))
+	finishQuery(t.Context(), sc, nil, err)
 	if len(stream.values) != 0 || len(stream.errors.values) != 1 || stream.errors.values[0] != err {
 		t.Fatal("incorrect failure result")
 	}

@@ -26,24 +26,26 @@ namespace storage_query::storage_worker::functions {
 class ListObjectsQuery {
  public:
   using State = std::string;
+  using Context = servicelib::dataquery::StreamContext<
+      storage_query::storage_worker::types::StorageRequest,
+      storage_query::storage_worker::types::StorageResult, std::exception_ptr>;
   using Request = servicelib::dataquery::s3::ListObjectsRequest;
 
   servicelib::dataquery::BeginRequest<State> beginRequest(
-      servicelib::MessageContext context, auto&) const {
+      servicelib::MessageContext context, Context&) const {
     return {std::move(context), {}, {}};
   }
 
   // Build the native operation request. The adapter owns the response lifetime
   // and performs no replay. GetObject returns a complete buffered object.
-  Request buildRequest(servicelib::MessageContext, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
+  Request buildRequest(servicelib::MessageContext, Context&, State& state, const storage_query::storage_worker::types::StorageRequest& value) const {
     state = value.requestId;
     Request request; request.prefix = value.key;
     return request;
   }
 
   void handlePage(
-      servicelib::MessageContext context, State& state, const std::string& result,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out) const {
+      servicelib::MessageContext context, Context& sc, State& state, const std::string& result) const {
     pugi::xml_document document;
     if (!document.load_buffer(result.data(), result.size())) throw std::runtime_error("Invalid listing XML");
     userver::formats::json::ValueBuilder entries(userver::formats::json::Type::kArray);
@@ -53,24 +55,24 @@ class ListObjectsQuery {
       entry["size"] = item.child("Size").text().as_llong();
       entries.PushBack(entry.ExtractValue());
     }
-    out.out(context, storage_query::storage_worker::types::StorageResult{state, "page", userver::formats::json::ToString(entries.ExtractValue())});
+    sc.collect(context, storage_query::storage_worker::types::StorageResult{state, "page", userver::formats::json::ToString(entries.ExtractValue())});
   }
 
-  // Map errors to the application's error type. Emit completion through out
+  // Map errors to the application's error type. Emit completion through StreamContext
   // only if the application needs it; there is no separate completion port.
   void endRequest(
-      servicelib::MessageContext context, auto&, State* state, std::exception_ptr error,
-      servicelib::dataquery::Collector<storage_query::storage_worker::types::StorageResult>& out,
-      servicelib::dataquery::Collector<std::exception_ptr>& errors) const {
-    if (error) { errors.out(context, error); return; }
+      servicelib::MessageContext context, Context& sc, std::exception_ptr error, State* state) const {
+    if (error) { sc.collectError(context, error); return; }
     if (!state) throw std::logic_error("Successful Query has no request state");
-    out.out(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
+    sc.collect(context, storage_query::storage_worker::types::StorageResult{*state, "completed", {}});
   }
 };
 
+struct ListObjectsQueryDependencies {};
+
 inline userver::engine::TaskWithResult<std::unique_ptr<ListObjectsQuery>> MakeListObjectsQuery(
     servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config) {
+    const servicelib::config::QueryEndpointConfig& config, const ListObjectsQueryDependencies*) {
   return userver::utils::Async(
       "make-list_objects_query", [context = std::move(context), &environment, &config]() mutable {
         (void)context;
