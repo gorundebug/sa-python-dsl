@@ -80,6 +80,28 @@ missing results, inspect the canonical Process Order work/Delay/result-merge
 pattern. Specify no-work, timeout, correlation and late-result behavior without
 inventing callback success, collector lifetime tracking or a parallel dispatcher.
 
+`Out`/`Emit` and ordinary `Consumer.Consume` submit work; returning from them
+does not prove downstream completion. Never cancel an emitted child context
+with a defer tied to the source/Process function returning: a pool or parallel
+edge may not have started the work yet. Cancellation belongs to the actual
+request/invocation completion, error, timeout or shutdown owner. Keep configured
+deadlines effective. If a child context only bounds an awaited local read,
+cancel it locally and emit with the received operation context, not that child.
+Inspect actual endpoint result/error lifecycle; do not discard cancel functions,
+invent completion, store hidden cancellation registries, replace parent contexts
+or forbid asynchronous links to hide incorrect ownership. Audit helpers and
+test wiring as well as endpoint sources. An explicitly awaited SubStream call
+has a different completion contract from ordinary emission.
+
+When reviewing business code in any node, assume every allowed downstream edge
+may execute asynchronously even if the current profile uses direct calls.
+Trace ownership of contexts, values, buffers and open resources after emission;
+do not close/free/cancel what queued work still needs or mutate transferred values
+without an explicit ownership/copy contract. Review success, errors, no-work and
+fan-out completion. Check this deterministically with a consumer that begins only
+after the producer returns, not timing-based sleeps. See `businessNodeReview` in
+the implementation resource for the mandatory review questions.
+
 Identify each pipeline's endpoint, scheduled, SubStream or startup/CLI trigger.
 Before changing SDK startup, inspect concurrency and cancellation and consider
 narrow application-owned readiness/checkpoint coordination through makers.

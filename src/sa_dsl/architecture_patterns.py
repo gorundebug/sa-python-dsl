@@ -136,7 +136,7 @@ REVIEW_CHECKLIST = {
     "types": ["Every edge has compatible value types", "KeyBy uses a comparable key type", "Join inputs share key type"],
     "boundaries": ["Input/Sink use the intended endpoint direction", "runtime credentials are not embedded", "disabled endpoints are intentional"],
     "cardinality": ["FlatMap changes cardinality", "Split only broadcasts", "Case selects one ordered When"],
-    "execution": ["Call semantics are selected per existing edge", "pool concurrency and capacity are intentional", "priority range and direction are understood"],
+    "execution": ["Call semantics are selected per existing edge", "pool concurrency and capacity are intentional", "priority range and direction are understood", "Emission is not downstream completion: locally cancelled read contexts never escape to queued work; invocation-owned deadlines/cancellation remain active until actual result/error/timeout/shutdown, not source or Process return"],
     "state": ["Join storage is supported", "TTL and renewTTL match retention needs", "correlation is explicit"],
     "failure": ["Failure owner has at most one Error stream", "retry, domain failure, and compensation are distinct", "partial failure behavior is stated"],
     "durability": ["Temporal is used only for durable orchestration", "Workflow code remains deterministic", "timeouts and retry ownership are explicit"],

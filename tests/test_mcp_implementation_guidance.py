@@ -68,9 +68,20 @@ generation:
                     assert implementation['makerLifecycle'] == IMPLEMENTATION_GUIDE['makerLifecycle']
                     assert implementation['configurationDrivenBehavior'] == IMPLEMENTATION_GUIDE['configurationDrivenBehavior']
                     assert implementation['contractConsistency'] == IMPLEMENTATION_GUIDE['contractConsistency']
+                    assert implementation['completionAndStartup'] == IMPLEMENTATION_GUIDE['completionAndStartup']
+                    assert implementation['businessNodeReview'] == IMPLEMENTATION_GUIDE['businessNodeReview']
+                    node_review = ' '.join(implementation['businessNodeReview'])
+                    for requirement in ('potentially asynchronous', 'files/readers',
+                                        'mutable values', 'fan-out', 'after the producer returns'):
+                        assert requirement in node_review
+                    lifetime = implementation['completionAndStartup'][0]
+                    for requirement in ('not downstream completion', 'defer', 'queued work',
+                                        'received operation context', 'SubStream'):
+                        assert requirement in lifetime
                     review = documents[implementation['reviewResource']]
                     assert review['lifecycleAndModules'] == REVIEW_CHECKLIST['lifecycleAndModules']
                     assert review['contractConsistency'] == REVIEW_CHECKLIST['contractConsistency']
+                    assert review['execution'] == REVIEW_CHECKLIST['execution']
                     assert not marker.exists()
 
     asyncio.run(run())
