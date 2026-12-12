@@ -42,8 +42,8 @@ func (ep *PublishDurableEventSink) GetStreamID(ctx context.Context, value types.
 // // Encode Event and publish through the native endpoint. Emit exactly one PublicationOutcome for each event, preserving
 // EventID and the caller context. Use asynchronous publication with its callback; represent failed or unknown delivery
 // as Accepted=false with a reason. Do not open a second broker client.
-func (ep *PublishDurableEventSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, PublishDurableEventSinkHandlerState) {
-	return ctx, PublishDurableEventSinkHandlerState{}
+func (ep *PublishDurableEventSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, PublishDurableEventSinkHandlerState, error) {
+	return ctx, PublishDurableEventSinkHandlerState{}, nil
 }
 
 // ConsumeMessage serializes value into msg.Data and optional msg.Header.

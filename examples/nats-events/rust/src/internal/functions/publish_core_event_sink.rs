@@ -8,7 +8,7 @@ pub struct PublishCoreEventSink;
 impl endpoint::EndpointHandler<(), Event, PublicationOutcome, String> for PublishCoreEventSink {
     async fn on_error(&self, context: MessageContext, stream: endpoint::StreamContext<Event, PublicationOutcome, String>, error: endpoint::HandlerError) { stream.error_collect(context, error.to_string()).await; }
     fn get_stream_id(&self, context: &MessageContext, value: &Event) -> String { context.stream_id().unwrap_or(&value.id).to_owned() }
-    async fn begin_request(&self, context: MessageContext, _: endpoint::StreamContext<Event, PublicationOutcome, String>) -> (MessageContext, ()) { (context, ()) }
+    async fn begin_request(&self, context: MessageContext, _: endpoint::StreamContext<Event, PublicationOutcome, String>) -> Result<(MessageContext, ()), endpoint::HandlerError> { Ok((context, ())) }
     async fn consume_message(&self, _: MessageContext, _: endpoint::StreamContext<Event, PublicationOutcome, String>, _: &mut (), value: Payload<Event>, message: &mut endpoint::SinkMessage<PublicationOutcome, String>) -> endpoint::HandlerResult {
         message.payload = serde_json::to_vec(&*value)?;
         let id = value.id.clone();

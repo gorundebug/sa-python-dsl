@@ -35,8 +35,8 @@ func (ep *PublishEventSink) GetStreamID(ctx context.Context, value types.Event) 
 	return value.ID
 }
 
-func (ep *PublishEventSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, PublishEventSinkHandlerState) {
-	return ctx, PublishEventSinkHandlerState{}
+func (ep *PublishEventSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, PublishEventSinkHandlerState, error) {
+	return ctx, PublishEventSinkHandlerState{}, nil
 }
 
 func (ep *PublishEventSink) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ PublishEventSinkHandlerState, value types.Event, msg *datasinkpulsar.SinkMessage[types.PublicationOutcome]) error {
