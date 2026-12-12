@@ -38,9 +38,12 @@ interfaces and genuinely opaque types use `custom_type`.
 
 Use the function's generated, user-owned `FunctionNameDependencies` type for
 additional dependencies. Its own maker accepts a typed nullable dependency
-parameter; the generated default wrapper supplies null (`nil` in Go). Keep the
-registered callback signature unchanged: an application-owned closure passes
-the populated dependencies to that same maker. Put validation and construction
+parameter as its final argument; the generated default wrapper supplies null
+(`nil` in Go). Both the
+registered callback and the user-owned maker receive the real context, the
+concrete typed stream/endpoint configuration and the environment. An application-owned
+closure forwards `(context, config, environment)` and passes populated dependencies
+as the fourth argument to that same maker. Put validation and construction
 there, not in parallel constructors beside an unconditional-error maker stub.
 Reject null or missing fields at initialization when dependencies are required;
 accept null when no extra dependency is needed. Preserve dependency fields during
@@ -49,9 +52,28 @@ model, not generic `graph`/`recovery`. Apply the same explicit typed contract to
 every backend using its nullable pointer/optional representation; preserve
 borrowed dependency lifetimes through asynchronous construction and service use.
 
+Every node or endpoint use has its own maker override and default instance, even
+when several nodes use the same function implementation. Configure the maker by
+node, not by implementation name. Share state only through explicit Dependencies;
+do not cache one business object in a callback for multiple nodes. Initializer
+groups belong to uses, so uses of one implementation may initialize in different
+groups. The implementation and its editable source file remain shared.
+
+For live settings, a maker may register a config listener on its environment.
+Registration does not replay the initial config already passed to the maker.
+Callbacks receive accepted snapshots after publication, synchronously; keep them
+short and synchronize handler-owned settings used by concurrent requests.
+Rejected configs do not notify, makers are not reconstructed, and the original
+maker config argument is not rewritten. Subscriptions live until service stop,
+with no manual unsubscribe. Do not recursively publish or wait for shutdown in
+a listener. Temporal Workflows retain their history-recorded config; service hot
+reload must not introduce nondeterministic decisions into a running workflow.
+
 Dependencies are not an alternative configuration channel. Read a node's
-adjustable scalar settings from its owning stream/endpoint configuration and
-supported Properties, validating them at initialization. Distinguish stream
+adjustable scalar settings from the typed configuration passed to its maker and
+supported Properties, validating them at initialization. Generated wiring passes
+the concrete named config field directly; do not look up maker configuration
+by ID or name at runtime. Distinguish stream
 properties from endpoint properties. Private implementation constructors may
 receive validated typed options, but do not duplicate settings such as endpoint
 timeouts in Dependencies merely for convenience. Inspect the actual context
