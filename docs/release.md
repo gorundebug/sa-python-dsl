@@ -1,3 +1,13 @@
+# Claude/Codex plugin 0.1.49 release
+
+Published archives and DSL wheel; downloaded hashes verified.
+MCP handshake: 21 tools, 8 resources. Runtime pin:
+`b42d52aac1d82c905db882eb811a9527d00665f2`.
+
+Guidance now describes independent node makers, typed configuration arguments,
+and service-lifetime config listeners. Designer help is MR !277 into beta;
+embedded Designer assets remain 0.1.34.
+
 # Claude/Codex plugin 0.1.48 release
 
 Published both plugin archives and the DSL wheel; downloaded hashes verified.
