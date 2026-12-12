@@ -74,6 +74,12 @@ generation:
                     assert implementation['contractConsistency'] == IMPLEMENTATION_GUIDE['contractConsistency']
                     assert implementation['completionAndStartup'] == IMPLEMENTATION_GUIDE['completionAndStartup']
                     assert implementation['businessNodeReview'] == IMPLEMENTATION_GUIDE['businessNodeReview']
+                    assert implementation['sdkChanges'] == IMPLEMENTATION_GUIDE['sdkChanges']
+                    native_runtime_rule = ' '.join(implementation['sdkChanges'])
+                    for requirement in ('native deterministic clock and scheduler',
+                                        'ambient deadline checks', 'history replay',
+                                        'Do not disable sandbox restrictions'):
+                        assert requirement in native_runtime_rule
                     node_review = ' '.join(implementation['businessNodeReview'])
                     for requirement in ('potentially asynchronous', 'files/readers',
                                         'mutable values', 'fan-out', 'after the producer returns',
