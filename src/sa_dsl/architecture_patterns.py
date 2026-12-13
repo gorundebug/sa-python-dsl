@@ -123,6 +123,7 @@ REVIEW_CHECKLIST = {
         "Destination merge hooks and existing ownership contracts are preserved",
     ],
     "contractConsistency": [
+        "Dependency configuration review covers signed/unsigned scalars and named records, traces actual producers/consumers, and distinguishes node Properties from immutable resource/identity/security snapshots; build-time, invocation and frozen Workflow settings preserve their own validation and ownership",
         "Configuration-dependent behavior that preserves the stage/process contract is selected as an interface implementation in the registered maker, not encoded as missing dependencies, scattered runtime mode checks or a new generator mechanism",
         "Each configured implementation validates its own dependencies; restrictive policies have explicit outcomes and cannot manufacture stronger authority or completion",
         "Model/types/signatures, configuration, dependencies, initialization, execution/callbacks and shutdown agree on required/optional behavior, ownership and failure handling",

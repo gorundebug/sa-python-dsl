@@ -65,6 +65,14 @@ generation:
                     # Check actual MCP publication, not just local skill text.
                     assert implementation['functionImplementations'] == IMPLEMENTATION_GUIDE['functionImplementations']
                     assert implementation['makerDependencies'] == IMPLEMENTATION_GUIDE['makerDependencies']
+                    assert implementation['configurationAudit'] == IMPLEMENTATION_GUIDE['configurationAudit']
+                    configuration_audit = ' '.join(implementation['configurationAudit'])
+                    for requirement in ('unsigned', 'named option/limit records',
+                                        'aliases or embedded fields', 'Properties',
+                                        'identity bindings', 'security-policy snapshots',
+                                        'build-time selectors', 'Workflow',
+                                        'zero/default/overflow', 'placeholder limits'):
+                        assert requirement in configuration_audit
                     config_rule = implementation['makerDependencies']['configuration']
                     for requirement in ('Properties', 'stream properties', 'endpoint properties',
                                         'SDK contract gap'):
