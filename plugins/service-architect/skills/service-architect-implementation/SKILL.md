@@ -59,19 +59,33 @@ do not cache one business object in a callback for multiple nodes. Initializer
 groups belong to uses, so uses of one implementation may initialize in different
 groups. The implementation and its editable source file remain shared.
 
-For live settings, a maker may register a config listener on its environment.
-Registration does not replay the initial config already passed to the maker.
-Callbacks receive accepted snapshots after publication, synchronously; keep them
-short and synchronize handler-owned settings used by concurrent requests.
-Rejected configs do not notify, makers are not reconstructed, and the original
-maker config argument is not rewritten. Subscriptions live until service stop,
-with no manual unsubscribe. Do not recursively publish or wait for shutdown in
-a listener. Temporal Workflows retain their history-recorded config; service hot
-reload must not introduce nondeterministic decisions into a running workflow.
+A maker may register a service-lifetime listener with VerifyConfig and ApplyConfig
+(canonical language spelling). No initial replay: use the concrete maker config
+initially. The SDK invokes every pure VerifyConfig before any ApplyConfig; any
+verification error or panic rejects the candidate without application. Verify does not
+create external resources or retain prepared state. Apply receives the same immutable
+candidate, repeats deterministic parsing and safely publishes node-owned state. Apply
+has no error return; unexpected parsing errors must propagate as programming contract
+violations, never silently return. The developer owns synchronization, resource
+lifetimes and nondeterministic operations; SDK adds no discard/release hooks or
+universal state holder. A typical example verifies parseSettings(cfg), then apply
+repeats parseSettings(cfg), panics/throws on unexpected failure and atomically stores
+one immutable settings reference; readers load it once per coherent operation. Reload
+success is counted only after all apply calls complete. Logs and metrics identify the
+node; observed and applied generations differ on rejection. No request-wide generation
+consistency is promised. Do not recursively publish or wait for shutdown inside
+listeners. Subscriptions stop before handler destruction; no manual unsubscribe.
+Temporal Workflows retain history-recorded configuration and must not consume service
+hot reload.
 
 Dependencies are not an alternative configuration channel. Read a node's
 adjustable scalar settings from the typed configuration passed to its maker and
-supported Properties, validating them at initialization. Generated wiring passes
+supported typed Properties, validating them at initialization. Arbitrary keys,
+objects and arrays retain their values and exact key spelling through loading,
+overrides and snapshots; use typed accessors and distinguish a missing
+key from an invalid present value. Do not recover a raw map or cast Any/unknown
+values in business code. Duration strings support `ns`, `us`, `ms`, `s`, `m`, `h`;
+numeric duration properties mean milliseconds. Generated wiring passes
 the concrete named config field directly; do not look up maker configuration
 by ID or name at runtime. Distinguish stream
 properties from endpoint properties. Private implementation constructors may
@@ -256,3 +270,5 @@ navigation, current Go IDE analysis runs only on Refresh over saved sources and
 resolved dependencies; it follows helper/interface calls to modeled business
 ancestors. Multiple ancestors mean multiple links, none means no business link.
 The overlay is read-only static evidence, not persisted topology or runtime proof.
+
+For optional String/Bool/Int/Duration properties, use the default form when appropriate: Go `IntOr(name, fallback)`, Rust `int_or`, or the Python/TypeScript/C++ reader with its second argument. Defaults apply only to absent keys; do not catch invalid values or null and silently substitute a fallback. Duration defaults have the native reader result units, not numeric-input milliseconds.
