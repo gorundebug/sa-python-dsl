@@ -1,3 +1,11 @@
+# Claude/Codex plugin 0.1.50 release
+
+Two-phase VerifyConfig/ApplyConfig and typed Properties guidance, including four
+missing-only default accessors. Runtime pin:
+`e5ea3c744de583ddaccf989dd1e5c2eaa84be88b`.
+MCP handshake passed: 21 tools, 8 resources. Plugin/wheel source parity passed.
+Designer assets remain 0.1.34; help updates are in MR !277 into beta.
+
 # Claude/Codex plugin 0.1.49 release
 
 Published archives and DSL wheel; downloaded hashes verified.
