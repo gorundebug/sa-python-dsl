@@ -80,6 +80,14 @@ generation:
                     assert implementation['makerLifecycle'] == IMPLEMENTATION_GUIDE['makerLifecycle']
                     assert implementation['configurationDrivenBehavior'] == IMPLEMENTATION_GUIDE['configurationDrivenBehavior']
                     assert implementation['contractConsistency'] == IMPLEMENTATION_GUIDE['contractConsistency']
+                    assert implementation['generationAndVerification'] == IMPLEMENTATION_GUIDE['generationAndVerification']
+                    ownership_rule = ' '.join(implementation['generationAndVerification'])
+                    for requirement in ('concrete ownership markers',
+                                        'handwritten code or tests',
+                                        'reserved generated filename marker',
+                                        'Review every proposed deletion',
+                                        'active authored check'):
+                        assert requirement in ownership_rule
                     assert implementation['completionAndStartup'] == IMPLEMENTATION_GUIDE['completionAndStartup']
                     assert implementation['businessNodeReview'] == IMPLEMENTATION_GUIDE['businessNodeReview']
                     assert implementation['sdkChanges'] == IMPLEMENTATION_GUIDE['sdkChanges']
