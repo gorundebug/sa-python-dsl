@@ -82,12 +82,17 @@ struct PublishEventSink final {
     return;
   }
 };
+struct PublishEventSinkDependencies {};
+
 inline userver::engine::TaskWithResult<std::unique_ptr<PublishEventSink>>
-MakePublishEventSink(servicelib::Context context,
-  servicelib::IServiceEnvironment& environment,
-  const servicelib::config::PulsarEndpointConfig& config) {
+MakePublishEventSink(
+    servicelib::Context context,
+    const servicelib::config::PulsarEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const PublishEventSinkDependencies* dependencies) {
+  (void)dependencies;
   return userver::utils::Async("make-PublishEventSink",
-      [context = std::move(context), &environment, &config] {
+      [context = std::move(context), &environment, config] {
         (void)context; (void)environment; (void)config;
         return std::make_unique<PublishEventSink>();
       });

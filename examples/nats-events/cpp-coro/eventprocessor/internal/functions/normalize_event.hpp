@@ -41,8 +41,15 @@ struct NormalizeEvent final {
   }
 };
 
+struct NormalizeEventDependencies {};
+
 inline boost::asio::awaitable<std::unique_ptr<NormalizeEvent>> MakeNormalizeEvent(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment) {
+    servicelib::Context context,
+    const servicelib::config::MapStreamConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const NormalizeEventDependencies* dependencies) {
+  (void)dependencies;
+  (void)config;
   (void)context;
   (void)environment;
   co_return std::make_unique<NormalizeEvent>();

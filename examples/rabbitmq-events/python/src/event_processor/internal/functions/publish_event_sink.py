@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.rabbitmq import RabbitMQEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -41,10 +42,15 @@ class PublishEventSink:
 
 
 
+class PublishEventSinkDependencies:
+    pass
+
+
 async def make_publish_event_sink(
     ctx: Context,
+    config: RabbitMQEndpointConfig,
     environment: ServiceEnvironment,
-
+    dependencies: PublishEventSinkDependencies | None,
 ) -> PublishEventSink:
     """Construct PublishEventSink asynchronously while the graph is initialized."""
     del ctx, environment

@@ -3,6 +3,7 @@ package functions
 import (
 	"context"
 	"fmt"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/redis-streams-events/eventprocessor/internal/types"
 
@@ -67,6 +68,8 @@ func (ep *ReceiveEventSource) GetMessageID(_ context.Context, _ datasourcerediss
 func (ep *ReceiveEventSource) EndRequest(_ context.Context, _ datasourceredisstreams.StreamContext[types.Event, types.PublicationOutcome, error], err error, _ ReceiveEventSourceHandlerState) {
 }
 
-func MakeReceiveEventSource(ctx context.Context, env environment.ServiceEnvironment) (*ReceiveEventSource, error) {
+type ReceiveEventSourceDependencies struct{}
+
+func MakeReceiveEventSource(ctx context.Context, cfg *runtimecfg.RedisStreamsEndpointConfig, env environment.ServiceEnvironment, _ *ReceiveEventSourceDependencies) (*ReceiveEventSource, error) {
 	return &ReceiveEventSource{}, nil
 }

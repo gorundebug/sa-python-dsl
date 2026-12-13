@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.query import QueryEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 from typing import Any
@@ -41,6 +42,7 @@ class ExecuteQueryDependencies:
 
 async def make_execute_query(
     ctx: Context,
+    config: QueryEndpointConfig,
     environment: ServiceEnvironment,
     dependencies: ExecuteQueryDependencies | None,
 ) -> ExecuteQuery:

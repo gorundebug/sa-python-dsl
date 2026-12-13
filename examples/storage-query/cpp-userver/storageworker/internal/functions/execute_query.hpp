@@ -63,10 +63,12 @@ class ExecuteQuery {
 struct ExecuteQueryDependencies {};
 
 inline userver::engine::TaskWithResult<std::unique_ptr<ExecuteQuery>> MakeExecuteQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const ExecuteQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const ExecuteQueryDependencies*) {
   return userver::utils::Async(
-      "make-execute_query", [context = std::move(context), &environment, &config]() mutable {
+      "make-execute_query", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

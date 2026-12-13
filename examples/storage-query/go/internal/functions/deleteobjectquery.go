@@ -3,6 +3,7 @@ package functions
 import (
 	"context"
 	"github.com/aws/aws-sdk-go-v2/aws"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/storage-query/storageworker/internal/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -47,6 +48,6 @@ func (ep *DeleteObjectQuery) HandleResult(ctx context.Context, sc dataquery.Stre
 func (ep *DeleteObjectQuery) EndRequest(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], err error, state DeleteObjectQueryHandlerState) {
 	finishQuery(ctx, sc, state, err)
 }
-func MakeDeleteObjectQuery(_ context.Context, _ environment.ServiceEnvironment, _ *DeleteObjectQueryDependencies) (*DeleteObjectQuery, error) {
+func MakeDeleteObjectQuery(_ context.Context, cfg *runtimecfg.QueryEndpointConfig, _ environment.ServiceEnvironment, _ *DeleteObjectQueryDependencies) (*DeleteObjectQuery, error) {
 	return &DeleteObjectQuery{}, nil
 }

@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.nats import JetStreamEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -78,10 +79,15 @@ class ReceiveDurableEventSource:
 
 
 
+class ReceiveDurableEventSourceDependencies:
+    pass
+
+
 async def make_receive_durable_event_source(
     ctx: Context,
+    config: JetStreamEndpointConfig,
     environment: ServiceEnvironment,
-
+    dependencies: ReceiveDurableEventSourceDependencies | None,
 ) -> ReceiveDurableEventSource:
     """Construct ReceiveDurableEventSource asynchronously while the graph is initialized."""
     del ctx, environment

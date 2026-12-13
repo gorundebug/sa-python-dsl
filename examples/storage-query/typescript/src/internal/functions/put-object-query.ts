@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
 import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
@@ -33,7 +34,12 @@ export class PutObjectQuery implements PutObjectHandler<HandlerState, StorageReq
 
 export class PutObjectQueryDependencies {}
 
-export function makePutObjectQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: PutObjectQueryDependencies | undefined): Promise<PutObjectQuery> {
+export function makePutObjectQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: PutObjectQueryDependencies | undefined,
+): Promise<PutObjectQuery> {
   void context; void environment;
   return Promise.resolve(new PutObjectQuery());
 }

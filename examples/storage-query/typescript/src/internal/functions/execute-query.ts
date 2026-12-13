@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
 import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
@@ -35,7 +36,12 @@ export class ExecuteQuery implements ExecuteHandler<Database, HandlerState, Stor
 
 export class ExecuteQueryDependencies {}
 
-export function makeExecuteQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: ExecuteQueryDependencies | undefined): Promise<ExecuteQuery> {
+export function makeExecuteQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: ExecuteQueryDependencies | undefined,
+): Promise<ExecuteQuery> {
   void context; void environment;
   return Promise.resolve(new ExecuteQuery());
 }

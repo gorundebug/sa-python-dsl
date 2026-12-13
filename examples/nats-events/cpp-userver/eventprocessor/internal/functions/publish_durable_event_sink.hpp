@@ -46,11 +46,16 @@ struct PublishDurableEventSink final {
   // keep their captured state alive. Source completion is never implicit ACK.
   void endRequest(servicelib::MessageContext, auto&, std::exception_ptr, State&) const noexcept {}
 };
+struct PublishDurableEventSinkDependencies {};
+
 inline userver::engine::TaskWithResult<std::unique_ptr<PublishDurableEventSink>> MakePublishDurableEventSink(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::NATSEndpointConfig& config) {
+    servicelib::Context context,
+    const servicelib::config::NATSEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const PublishDurableEventSinkDependencies* dependencies) {
+  (void)dependencies;
   return userver::utils::Async(
-      "make-publish_durable_event_sink", [context = std::move(context), &environment, &config]() mutable {
+      "make-publish_durable_event_sink", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

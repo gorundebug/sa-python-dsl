@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	native "github.com/apache/pulsar-client-go/pulsar"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/pulsar-events/eventprocessor/internal/types"
 
@@ -65,6 +66,8 @@ func (ep *PublishEventSink) ConsumeMessage(ctx context.Context, _ runtime.Stream
 func (ep *PublishEventSink) EndRequest(_ context.Context, _ runtime.Stream, err error, _ PublishEventSinkHandlerState) {
 }
 
-func MakePublishEventSink(ctx context.Context, env environment.ServiceEnvironment) (*PublishEventSink, error) {
+type PublishEventSinkDependencies struct{}
+
+func MakePublishEventSink(ctx context.Context, cfg *runtimecfg.PulsarEndpointConfig, env environment.ServiceEnvironment, _ *PublishEventSinkDependencies) (*PublishEventSink, error) {
 	return &PublishEventSink{}, nil
 }

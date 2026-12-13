@@ -3,6 +3,7 @@ package functions
 import (
 	"context"
 	"github.com/aws/aws-sdk-go-v2/aws"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 	"io"
 
 	"example.com/storage-query/storageworker/internal/types"
@@ -64,6 +65,6 @@ func (ep *GetObjectQuery) HandleResult(ctx context.Context, sc dataquery.StreamC
 func (ep *GetObjectQuery) EndRequest(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], err error, state GetObjectQueryHandlerState) {
 	finishQuery(ctx, sc, state, err)
 }
-func MakeGetObjectQuery(_ context.Context, _ environment.ServiceEnvironment, _ *GetObjectQueryDependencies) (*GetObjectQuery, error) {
+func MakeGetObjectQuery(_ context.Context, cfg *runtimecfg.QueryEndpointConfig, _ environment.ServiceEnvironment, _ *GetObjectQueryDependencies) (*GetObjectQuery, error) {
 	return &GetObjectQuery{}, nil
 }

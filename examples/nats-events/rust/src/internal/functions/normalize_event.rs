@@ -6,4 +6,11 @@ impl servicelib::operators::map::MapFunction<Event, Event> for NormalizeEvent {
         out.out(context, Event { id: value.id.clone(), value: value.value.trim().to_uppercase() }).await;
     }
 }
-pub async fn make_normalize_event(_: servicelib::MessageContext, _: servicelib::runtime::environment::RuntimeEnvironment) -> servicelib::runtime::environment::RuntimeResult<NormalizeEvent> { Ok(NormalizeEvent) }
+pub struct NormalizeEventDependencies {}
+
+pub async fn make_normalize_event(
+    _: servicelib::MessageContext,
+    _config: servicelib::runtime::config::MapStreamConfig,
+    _: servicelib::runtime::environment::RuntimeEnvironment,
+    _dependencies: Option<NormalizeEventDependencies>,
+) -> servicelib::runtime::environment::RuntimeResult<NormalizeEvent> { Ok(NormalizeEvent) }

@@ -45,9 +45,14 @@ struct PublishDurableEventSink final {
   // keep their captured state alive. Source completion is never implicit ACK.
   boost::asio::awaitable<void> endRequest(servicelib::MessageContext, auto&, std::exception_ptr, State&) const { co_return; }
 };
+struct PublishDurableEventSinkDependencies {};
+
 inline boost::asio::awaitable<std::unique_ptr<PublishDurableEventSink>> MakePublishDurableEventSink(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::NatsEndpointConfig& config) {
+    servicelib::Context context,
+    const servicelib::config::NatsEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const PublishDurableEventSinkDependencies* dependencies) {
+  (void)dependencies;
   (void)context;
   (void)environment;
   (void)config;

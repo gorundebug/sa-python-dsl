@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.redisstreams import RedisStreamsEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -85,9 +86,15 @@ class ReceiveEventSource:
         del sc, err, handler_state
 
 
+class ReceiveEventSourceDependencies:
+    pass
+
+
 async def make_receive_event_source(
     ctx: Context,
+    config: RedisStreamsEndpointConfig,
     environment: ServiceEnvironment,
+    dependencies: ReceiveEventSourceDependencies | None,
 ) -> ReceiveEventSource:
     """Construct ReceiveEventSource asynchronously while the graph is initialized."""
     del ctx, environment

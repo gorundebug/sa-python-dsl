@@ -1,3 +1,4 @@
+import type { NATSEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned endpoint implementation. The generator preserves this file. */
 
 import type {
@@ -33,9 +34,13 @@ export class PublishDurableEventSink implements NATSSinkEndpointHandler<PublishD
 }
 
 /** Construct PublishDurableEventSink asynchronously while the service graph is initialized. */
+export class PublishDurableEventSinkDependencies {}
+
 export function makePublishDurableEventSink(
-  _context: MessageContext,
-  _environment: RuntimeEnvironment,
+    _context: MessageContext,
+    _config: NATSEndpointConfig,
+    _environment: RuntimeEnvironment,
+    _dependencies: PublishDurableEventSinkDependencies | undefined,
 ): Promise<PublishDurableEventSink> {
   return new Promise((resolve) => {
     resolve(new PublishDurableEventSink());

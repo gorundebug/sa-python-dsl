@@ -3,6 +3,7 @@ package functions
 import (
 	"context"
 	"database/sql"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/storage-query/storageworker/internal/types"
 	"github.com/uptrace/bun"
@@ -57,6 +58,6 @@ func (ep *ReturningQuery) EndRequest(ctx context.Context, sc dataquery.StreamCon
 	finishQuery(ctx, sc, state, err)
 }
 
-func MakeReturningQuery(_ context.Context, _ environment.ServiceEnvironment, _ *ReturningQueryDependencies) (*ReturningQuery, error) {
+func MakeReturningQuery(_ context.Context, cfg *runtimecfg.QueryEndpointConfig, _ environment.ServiceEnvironment, _ *ReturningQueryDependencies) (*ReturningQuery, error) {
 	return &ReturningQuery{}, nil
 }

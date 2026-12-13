@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.nats import NatsEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -78,10 +79,15 @@ class ReceiveCoreEventSource:
 
 
 
+class ReceiveCoreEventSourceDependencies:
+    pass
+
+
 async def make_receive_core_event_source(
     ctx: Context,
+    config: NatsEndpointConfig,
     environment: ServiceEnvironment,
-
+    dependencies: ReceiveCoreEventSourceDependencies | None,
 ) -> ReceiveCoreEventSource:
     """Construct ReceiveCoreEventSource asynchronously while the graph is initialized."""
     del ctx, environment

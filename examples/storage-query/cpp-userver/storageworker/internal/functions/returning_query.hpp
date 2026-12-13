@@ -63,10 +63,12 @@ class ReturningQuery {
 struct ReturningQueryDependencies {};
 
 inline userver::engine::TaskWithResult<std::unique_ptr<ReturningQuery>> MakeReturningQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const ReturningQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const ReturningQueryDependencies*) {
   return userver::utils::Async(
-      "make-rows_query", [context = std::move(context), &environment, &config]() mutable {
+      "make-rows_query", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

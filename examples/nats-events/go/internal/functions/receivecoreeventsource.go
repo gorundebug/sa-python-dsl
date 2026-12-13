@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/nats-events/eventprocessor/internal/types"
 
@@ -82,6 +83,8 @@ func (ep *ReceiveCoreEventSource) EndRequest(_ context.Context, _ datasourcenats
 }
 
 // MakeReceiveCoreEventSource constructs the native nats source handler once at startup.
-func MakeReceiveCoreEventSource(ctx context.Context, env environment.ServiceEnvironment) (*ReceiveCoreEventSource, error) {
+type ReceiveCoreEventSourceDependencies struct{}
+
+func MakeReceiveCoreEventSource(ctx context.Context, cfg *runtimecfg.NATSEndpointConfig, env environment.ServiceEnvironment, _ *ReceiveCoreEventSourceDependencies) (*ReceiveCoreEventSource, error) {
 	return &ReceiveCoreEventSource{}, nil
 }

@@ -17,4 +17,11 @@ impl endpoint::EndpointHandler<(), Event, PublicationOutcome, String> for Publis
     }
     async fn end_request(&self, _: MessageContext, _: endpoint::StreamContext<Event, PublicationOutcome, String>, result: &endpoint::HandlerResult, _: ()) { if let Err(error) = result { eprintln!("sink: {error}"); } }
 }
-pub async fn make_publish_core_event_sink(_: MessageContext, _: RuntimeEnvironment) -> RuntimeResult<PublishCoreEventSink> { Ok(PublishCoreEventSink) }
+pub struct PublishCoreEventSinkDependencies {}
+
+pub async fn make_publish_core_event_sink(
+    _: MessageContext,
+    _config: servicelib::runtime::config::NatsEndpointConfig,
+    _: RuntimeEnvironment,
+    _dependencies: Option<PublishCoreEventSinkDependencies>,
+) -> RuntimeResult<PublishCoreEventSink> { Ok(PublishCoreEventSink) }

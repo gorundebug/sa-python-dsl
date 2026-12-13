@@ -68,8 +68,10 @@ class ListObjectsQuery {
 struct ListObjectsQueryDependencies {};
 
 inline boost::asio::awaitable<std::unique_ptr<ListObjectsQuery>> MakeListObjectsQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const ListObjectsQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const ListObjectsQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

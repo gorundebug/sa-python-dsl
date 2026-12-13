@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"github.com/aws/aws-sdk-go-v2/aws"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/storage-query/storageworker/internal/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -50,6 +51,6 @@ func (ep *PutObjectQuery) HandleResult(ctx context.Context, sc dataquery.StreamC
 func (ep *PutObjectQuery) EndRequest(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], err error, state PutObjectQueryHandlerState) {
 	finishQuery(ctx, sc, state, err)
 }
-func MakePutObjectQuery(_ context.Context, _ environment.ServiceEnvironment, _ *PutObjectQueryDependencies) (*PutObjectQuery, error) {
+func MakePutObjectQuery(_ context.Context, cfg *runtimecfg.QueryEndpointConfig, _ environment.ServiceEnvironment, _ *PutObjectQueryDependencies) (*PutObjectQuery, error) {
 	return &PutObjectQuery{}, nil
 }

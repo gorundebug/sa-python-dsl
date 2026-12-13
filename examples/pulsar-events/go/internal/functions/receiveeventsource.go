@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/pulsar-events/eventprocessor/internal/types"
 
@@ -66,6 +67,8 @@ func (ep *ReceiveEventSource) GetMessageID(_ context.Context, _ datasourcepulsar
 func (ep *ReceiveEventSource) EndRequest(_ context.Context, _ datasourcepulsar.StreamContext[types.Event, types.PublicationOutcome, error], err error, _ ReceiveEventSourceHandlerState) {
 }
 
-func MakeReceiveEventSource(ctx context.Context, env environment.ServiceEnvironment) (*ReceiveEventSource, error) {
+type ReceiveEventSourceDependencies struct{}
+
+func MakeReceiveEventSource(ctx context.Context, cfg *runtimecfg.PulsarEndpointConfig, env environment.ServiceEnvironment, _ *ReceiveEventSourceDependencies) (*ReceiveEventSource, error) {
 	return &ReceiveEventSource{}, nil
 }

@@ -1,3 +1,4 @@
+import type { RedisStreamsEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned endpoint implementation. The generator preserves this file. */
 
 import type {
@@ -33,9 +34,13 @@ export class PublishEventSink implements RedisStreamsSinkEndpointHandler<Publish
 }
 
 /** Construct PublishEventSink asynchronously while the service graph is initialized. */
+export class PublishEventSinkDependencies {}
+
 export function makePublishEventSink(
-  _context: MessageContext,
-  _environment: RuntimeEnvironment,
+    _context: MessageContext,
+    _config: RedisStreamsEndpointConfig,
+    _environment: RuntimeEnvironment,
+    _dependencies: PublishEventSinkDependencies | undefined,
 ): Promise<PublishEventSink> {
   return new Promise((resolve) => {
     resolve(new PublishEventSink());

@@ -48,6 +48,7 @@ pub struct HeadObjectQueryDependencies;
 
 pub async fn make_head_object_query(
     _context: servicelib::MessageContext,
+    _config: servicelib::runtime::config::S3QueryEndpointConfig,
     _environment: servicelib::runtime::environment::RuntimeEnvironment,
     _dependencies: Option<HeadObjectQueryDependencies>,
 ) -> servicelib::runtime::environment::RuntimeResult<HeadObjectQuery> {

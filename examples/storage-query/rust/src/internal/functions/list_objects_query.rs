@@ -48,6 +48,7 @@ pub struct ListObjectsQueryDependencies;
 
 pub async fn make_list_objects_query(
     _context: servicelib::MessageContext,
+    _config: servicelib::runtime::config::S3QueryEndpointConfig,
     _environment: servicelib::runtime::environment::RuntimeEnvironment,
     _dependencies: Option<ListObjectsQueryDependencies>,
 ) -> servicelib::runtime::environment::RuntimeResult<ListObjectsQuery> {

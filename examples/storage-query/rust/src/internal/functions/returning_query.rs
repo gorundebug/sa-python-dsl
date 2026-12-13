@@ -58,6 +58,7 @@ pub struct ReturningQueryDependencies;
 
 pub async fn make_returning_query(
     _context: servicelib::MessageContext,
+    _config: servicelib::runtime::config::QueryEndpointConfig,
     _environment: servicelib::runtime::environment::RuntimeEnvironment,
     _dependencies: Option<ReturningQueryDependencies>,
 ) -> servicelib::runtime::environment::RuntimeResult<ReturningQuery> {

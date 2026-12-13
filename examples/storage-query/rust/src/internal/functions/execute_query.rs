@@ -57,6 +57,7 @@ pub struct ExecuteQueryDependencies;
 
 pub async fn make_execute_query(
     _context: servicelib::MessageContext,
+    _config: servicelib::runtime::config::QueryEndpointConfig,
     _environment: servicelib::runtime::environment::RuntimeEnvironment,
     _dependencies: Option<ExecuteQueryDependencies>,
 ) -> servicelib::runtime::environment::RuntimeResult<ExecuteQuery> {

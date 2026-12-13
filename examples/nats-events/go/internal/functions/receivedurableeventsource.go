@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/nats-events/eventprocessor/internal/types"
 
@@ -91,6 +92,8 @@ func (ep *ReceiveDurableEventSource) EndRequest(_ context.Context, _ datasourcen
 }
 
 // MakeReceiveDurableEventSource constructs the native jetstream source handler once at startup.
-func MakeReceiveDurableEventSource(ctx context.Context, env environment.ServiceEnvironment) (*ReceiveDurableEventSource, error) {
+type ReceiveDurableEventSourceDependencies struct{}
+
+func MakeReceiveDurableEventSource(ctx context.Context, cfg *runtimecfg.NATSEndpointConfig, env environment.ServiceEnvironment, _ *ReceiveDurableEventSourceDependencies) (*ReceiveDurableEventSource, error) {
 	return &ReceiveDurableEventSource{}, nil
 }

@@ -50,6 +50,7 @@ pub struct GetObjectQueryDependencies;
 
 pub async fn make_get_object_query(
     _context: servicelib::MessageContext,
+    _config: servicelib::runtime::config::S3QueryEndpointConfig,
     _environment: servicelib::runtime::environment::RuntimeEnvironment,
     _dependencies: Option<GetObjectQueryDependencies>,
 ) -> servicelib::runtime::environment::RuntimeResult<GetObjectQuery> {

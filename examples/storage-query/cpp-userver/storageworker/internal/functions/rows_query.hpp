@@ -63,10 +63,12 @@ class RowsQuery {
 struct RowsQueryDependencies {};
 
 inline userver::engine::TaskWithResult<std::unique_ptr<RowsQuery>> MakeRowsQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const RowsQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const RowsQueryDependencies*) {
   return userver::utils::Async(
-      "make-rows_query", [context = std::move(context), &environment, &config]() mutable {
+      "make-rows_query", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

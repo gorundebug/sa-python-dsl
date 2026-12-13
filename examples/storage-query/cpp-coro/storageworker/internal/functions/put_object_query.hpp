@@ -68,8 +68,10 @@ class PutObjectQuery {
 struct PutObjectQueryDependencies {};
 
 inline boost::asio::awaitable<std::unique_ptr<PutObjectQuery>> MakePutObjectQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const PutObjectQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const PutObjectQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

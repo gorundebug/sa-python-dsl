@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
 import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
@@ -34,7 +35,12 @@ export class ReturningQuery implements RowsHandler<Database, HandlerState, Stora
 
 export class ReturningQueryDependencies {}
 
-export function makeReturningQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: ReturningQueryDependencies | undefined): Promise<ReturningQuery> {
+export function makeReturningQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: ReturningQueryDependencies | undefined,
+): Promise<ReturningQuery> {
   void context; void environment;
   return Promise.resolve(new ReturningQuery());
 }

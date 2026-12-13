@@ -1,3 +1,4 @@
+import type { PulsarEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned endpoint implementation. The generator preserves this file. */
 
 import type {
@@ -49,9 +50,13 @@ export class ReceiveEventSource implements PulsarSourceEndpointHandler<ReceiveEv
 }
 
 /** Construct ReceiveEventSource asynchronously while the service graph is initialized. */
+export class ReceiveEventSourceDependencies {}
+
 export function makeReceiveEventSource(
-  _context: MessageContext,
-  _environment: RuntimeEnvironment,
+    _context: MessageContext,
+    _config: PulsarEndpointConfig,
+    _environment: RuntimeEnvironment,
+    _dependencies: ReceiveEventSourceDependencies | undefined,
 ): Promise<ReceiveEventSource> {
   return new Promise((resolve) => {
     resolve(new ReceiveEventSource());

@@ -60,10 +60,12 @@ class PutObjectQuery {
 struct PutObjectQueryDependencies {};
 
 inline userver::engine::TaskWithResult<std::unique_ptr<PutObjectQuery>> MakePutObjectQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const PutObjectQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const PutObjectQueryDependencies*) {
   return userver::utils::Async(
-      "make-put_object_query", [context = std::move(context), &environment, &config]() mutable {
+      "make-put_object_query", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

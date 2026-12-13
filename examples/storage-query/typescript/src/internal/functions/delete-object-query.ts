@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
 import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
@@ -33,7 +34,12 @@ export class DeleteObjectQuery implements DeleteObjectHandler<HandlerState, Stor
 
 export class DeleteObjectQueryDependencies {}
 
-export function makeDeleteObjectQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: DeleteObjectQueryDependencies | undefined): Promise<DeleteObjectQuery> {
+export function makeDeleteObjectQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: DeleteObjectQueryDependencies | undefined,
+): Promise<DeleteObjectQuery> {
   void context; void environment;
   return Promise.resolve(new DeleteObjectQuery());
 }

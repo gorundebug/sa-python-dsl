@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
 import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
@@ -34,7 +35,12 @@ export class ListObjectsQuery implements ListObjectsHandler<HandlerState, Storag
 
 export class ListObjectsQueryDependencies {}
 
-export function makeListObjectsQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: ListObjectsQueryDependencies | undefined): Promise<ListObjectsQuery> {
+export function makeListObjectsQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: ListObjectsQueryDependencies | undefined,
+): Promise<ListObjectsQuery> {
   void context; void environment;
   return Promise.resolve(new ListObjectsQuery());
 }

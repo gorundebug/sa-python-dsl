@@ -83,10 +83,15 @@ struct ReceiveEventSource final {
     co_return;
   }
 };
+struct ReceiveEventSourceDependencies {};
+
 inline boost::asio::awaitable<std::unique_ptr<ReceiveEventSource>>
-MakeReceiveEventSource(servicelib::Context context,
-                       servicelib::IServiceEnvironment &environment,
-                       const servicelib::config::PulsarEndpointConfig &config) {
+MakeReceiveEventSource(
+    servicelib::Context context,
+    const servicelib::config::PulsarEndpointConfig &config,
+    servicelib::IServiceEnvironment &environment,
+    const ReceiveEventSourceDependencies* dependencies) {
+  (void)dependencies;
   (void)context;
   (void)environment;
   (void)config;

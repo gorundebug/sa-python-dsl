@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.nats import JetStreamEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -39,10 +40,15 @@ class PublishDurableEventSink:
 
 
 
+class PublishDurableEventSinkDependencies:
+    pass
+
+
 async def make_publish_durable_event_sink(
     ctx: Context,
+    config: JetStreamEndpointConfig,
     environment: ServiceEnvironment,
-
+    dependencies: PublishDurableEventSinkDependencies | None,
 ) -> PublishDurableEventSink:
     """Construct PublishDurableEventSink asynchronously while the graph is initialized."""
     del ctx, environment

@@ -74,8 +74,10 @@ class GetObjectQuery {
 struct GetObjectQueryDependencies {};
 
 inline boost::asio::awaitable<std::unique_ptr<GetObjectQuery>> MakeGetObjectQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const GetObjectQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const GetObjectQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

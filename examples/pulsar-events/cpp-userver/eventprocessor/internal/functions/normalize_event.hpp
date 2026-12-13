@@ -46,9 +46,16 @@ struct NormalizeEvent final {
   }
 };
 
+struct NormalizeEventDependencies {};
+
 inline userver::engine::TaskWithResult<std::unique_ptr<NormalizeEvent>>
-MakeNormalizeEvent(servicelib::Context context,
-  servicelib::IServiceEnvironment& environment) {
+MakeNormalizeEvent(
+    servicelib::Context context,
+    const servicelib::config::MapStreamConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const NormalizeEventDependencies* dependencies) {
+  (void)dependencies;
+  (void)config;
   return userver::utils::Async("make-NormalizeEvent",
       [context = std::move(context), &environment] {
         (void)context; (void)environment;

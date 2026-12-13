@@ -1,3 +1,4 @@
+import type { MapStreamConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned function implementation. The generator preserves this file. */
 
 import type {
@@ -21,9 +22,13 @@ export class NormalizeEvent implements MapFunction<Event, Event> {
 }
 
 /** Construct NormalizeEvent asynchronously while the service graph is initialized. */
+export class NormalizeEventDependencies {}
+
 export function makeNormalizeEvent(
-  context: MessageContext,
-  environment: RuntimeEnvironment,
+    context: MessageContext,
+    _config: MapStreamConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: NormalizeEventDependencies | undefined,
 ): Promise<NormalizeEvent> {
   void context; void environment;
   return new Promise((resolve) => {

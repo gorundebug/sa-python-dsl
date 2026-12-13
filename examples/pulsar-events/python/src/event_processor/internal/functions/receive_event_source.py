@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.pulsar import PulsarEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -78,9 +79,15 @@ class ReceiveEventSource:
         del sc, err, handler_state
 
 
+class ReceiveEventSourceDependencies:
+    pass
+
+
 async def make_receive_event_source(
     ctx: Context,
+    config: PulsarEndpointConfig,
     environment: ServiceEnvironment,
+    dependencies: ReceiveEventSourceDependencies | None,
 ) -> ReceiveEventSource:
     """Construct ReceiveEventSource asynchronously while the graph is initialized."""
     del ctx, environment

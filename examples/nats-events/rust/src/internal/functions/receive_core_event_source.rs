@@ -37,4 +37,11 @@ impl endpoint::EndpointHandler<(), Event, PublicationOutcome, String> for Receiv
         if let Err(error) = result { eprintln!("source: {error}"); }
     }
 }
-pub async fn make_receive_core_event_source(_: MessageContext, _: RuntimeEnvironment) -> RuntimeResult<ReceiveCoreEventSource> { Ok(ReceiveCoreEventSource) }
+pub struct ReceiveCoreEventSourceDependencies {}
+
+pub async fn make_receive_core_event_source(
+    _: MessageContext,
+    _config: servicelib::runtime::config::NatsEndpointConfig,
+    _: RuntimeEnvironment,
+    _dependencies: Option<ReceiveCoreEventSourceDependencies>,
+) -> RuntimeResult<ReceiveCoreEventSource> { Ok(ReceiveCoreEventSource) }

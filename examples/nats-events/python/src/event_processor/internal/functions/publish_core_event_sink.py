@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.nats import NatsEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -39,10 +40,15 @@ class PublishCoreEventSink:
 
 
 
+class PublishCoreEventSinkDependencies:
+    pass
+
+
 async def make_publish_core_event_sink(
     ctx: Context,
+    config: NatsEndpointConfig,
     environment: ServiceEnvironment,
-
+    dependencies: PublishCoreEventSinkDependencies | None,
 ) -> PublishCoreEventSink:
     """Construct PublishCoreEventSink asynchronously while the graph is initialized."""
     del ctx, environment

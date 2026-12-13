@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.pulsar import PulsarEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -50,9 +51,15 @@ class PublishEventSink:
         del stream, err, handler_state
 
 
+class PublishEventSinkDependencies:
+    pass
+
+
 async def make_publish_event_sink(
     ctx: Context,
+    config: PulsarEndpointConfig,
     environment: ServiceEnvironment,
+    dependencies: PublishEventSinkDependencies | None,
 ) -> PublishEventSink:
     """Construct PublishEventSink asynchronously while the graph is initialized."""
     del ctx, environment

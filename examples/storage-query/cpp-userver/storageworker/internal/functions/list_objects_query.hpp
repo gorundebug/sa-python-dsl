@@ -71,10 +71,12 @@ class ListObjectsQuery {
 struct ListObjectsQueryDependencies {};
 
 inline userver::engine::TaskWithResult<std::unique_ptr<ListObjectsQuery>> MakeListObjectsQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const ListObjectsQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const ListObjectsQueryDependencies*) {
   return userver::utils::Async(
-      "make-list_objects_query", [context = std::move(context), &environment, &config]() mutable {
+      "make-list_objects_query", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

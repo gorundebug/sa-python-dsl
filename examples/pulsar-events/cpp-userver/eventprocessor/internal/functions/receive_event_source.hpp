@@ -84,12 +84,17 @@ struct ReceiveEventSource final {
     return;
   }
 };
+struct ReceiveEventSourceDependencies {};
+
 inline userver::engine::TaskWithResult<std::unique_ptr<ReceiveEventSource>>
-MakeReceiveEventSource(servicelib::Context context,
-  servicelib::IServiceEnvironment& environment,
-  const servicelib::config::PulsarEndpointConfig& config) {
+MakeReceiveEventSource(
+    servicelib::Context context,
+    const servicelib::config::PulsarEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const ReceiveEventSourceDependencies* dependencies) {
+  (void)dependencies;
   return userver::utils::Async("make-ReceiveEventSource",
-      [context = std::move(context), &environment, &config] {
+      [context = std::move(context), &environment, config] {
         (void)context; (void)environment; (void)config;
         return std::make_unique<ReceiveEventSource>();
       });

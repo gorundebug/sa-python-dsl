@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.query import QueryEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 from collections.abc import Mapping
@@ -35,6 +36,7 @@ class PutObjectQueryDependencies:
 
 async def make_put_object_query(
     ctx: Context,
+    config: QueryEndpointConfig,
     environment: ServiceEnvironment,
     dependencies: PutObjectQueryDependencies | None,
 ) -> PutObjectQuery:

@@ -63,8 +63,10 @@ class DeleteObjectQuery {
 struct DeleteObjectQueryDependencies {};
 
 inline boost::asio::awaitable<std::unique_ptr<DeleteObjectQuery>> MakeDeleteObjectQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const DeleteObjectQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const DeleteObjectQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

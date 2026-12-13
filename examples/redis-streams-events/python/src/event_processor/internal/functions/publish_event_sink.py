@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.redisstreams import RedisStreamsEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 from event_processor.models.event import Event
@@ -45,9 +46,15 @@ class PublishEventSink:
         del stream, err, handler_state
 
 
+class PublishEventSinkDependencies:
+    pass
+
+
 async def make_publish_event_sink(
     ctx: Context,
+    config: RedisStreamsEndpointConfig,
     environment: ServiceEnvironment,
+    dependencies: PublishEventSinkDependencies | None,
 ) -> PublishEventSink:
     """Construct PublishEventSink asynchronously while the graph is initialized."""
     del ctx, environment

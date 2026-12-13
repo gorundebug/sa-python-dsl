@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
 import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
@@ -33,7 +34,12 @@ export class HeadObjectQuery implements HeadObjectHandler<HandlerState, StorageR
 
 export class HeadObjectQueryDependencies {}
 
-export function makeHeadObjectQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: HeadObjectQueryDependencies | undefined): Promise<HeadObjectQuery> {
+export function makeHeadObjectQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: HeadObjectQueryDependencies | undefined,
+): Promise<HeadObjectQuery> {
   void context; void environment;
   return Promise.resolve(new HeadObjectQuery());
 }

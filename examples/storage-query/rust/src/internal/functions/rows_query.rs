@@ -57,6 +57,7 @@ pub struct RowsQueryDependencies;
 
 pub async fn make_rows_query(
     _context: servicelib::MessageContext,
+    _config: servicelib::runtime::config::QueryEndpointConfig,
     _environment: servicelib::runtime::environment::RuntimeEnvironment,
     _dependencies: Option<RowsQueryDependencies>,
 ) -> servicelib::runtime::environment::RuntimeResult<RowsQuery> {

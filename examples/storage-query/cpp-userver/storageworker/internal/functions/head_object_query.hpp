@@ -67,10 +67,12 @@ class HeadObjectQuery {
 struct HeadObjectQueryDependencies {};
 
 inline userver::engine::TaskWithResult<std::unique_ptr<HeadObjectQuery>> MakeHeadObjectQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const HeadObjectQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const HeadObjectQueryDependencies*) {
   return userver::utils::Async(
-      "make-head_object_query", [context = std::move(context), &environment, &config]() mutable {
+      "make-head_object_query", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

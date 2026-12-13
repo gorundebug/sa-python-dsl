@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 import { Readable } from "node:stream";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
@@ -38,7 +39,12 @@ export class GetObjectQuery implements GetObjectHandler<HandlerState, StorageReq
 
 export class GetObjectQueryDependencies {}
 
-export function makeGetObjectQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: GetObjectQueryDependencies | undefined): Promise<GetObjectQuery> {
+export function makeGetObjectQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: GetObjectQueryDependencies | undefined,
+): Promise<GetObjectQuery> {
   void context; void environment;
   return Promise.resolve(new GetObjectQuery());
 }

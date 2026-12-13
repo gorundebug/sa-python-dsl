@@ -60,10 +60,12 @@ class DeleteObjectQuery {
 struct DeleteObjectQueryDependencies {};
 
 inline userver::engine::TaskWithResult<std::unique_ptr<DeleteObjectQuery>> MakeDeleteObjectQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const DeleteObjectQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const DeleteObjectQueryDependencies*) {
   return userver::utils::Async(
-      "make-delete_object_query", [context = std::move(context), &environment, &config]() mutable {
+      "make-delete_object_query", [context = std::move(context), &environment, config]() mutable {
         (void)context;
         (void)environment;
         (void)config;

@@ -63,8 +63,10 @@ class ExecuteQuery {
 struct ExecuteQueryDependencies {};
 
 inline boost::asio::awaitable<std::unique_ptr<ExecuteQuery>> MakeExecuteQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const ExecuteQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const ExecuteQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

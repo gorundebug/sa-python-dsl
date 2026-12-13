@@ -1,3 +1,4 @@
+from pyservicelib_gorundebug.runtime.config.rabbitmq import RabbitMQEndpointConfig
 """User-owned function implementation. The generator never overwrites this file."""
 
 import json
@@ -80,10 +81,15 @@ class ReceiveEventSource:
 
 
 
+class ReceiveEventSourceDependencies:
+    pass
+
+
 async def make_receive_event_source(
     ctx: Context,
+    config: RabbitMQEndpointConfig,
     environment: ServiceEnvironment,
-
+    dependencies: ReceiveEventSourceDependencies | None,
 ) -> ReceiveEventSource:
     """Construct ReceiveEventSource asynchronously while the graph is initialized."""
     del ctx, environment

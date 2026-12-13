@@ -1,3 +1,4 @@
+import type { NATSEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned endpoint implementation. The generator preserves this file. */
 
 import type {
@@ -49,9 +50,13 @@ export class ReceiveCoreEventSource implements NATSSourceEndpointHandler<Receive
 }
 
 /** Construct ReceiveCoreEventSource asynchronously while the service graph is initialized. */
+export class ReceiveCoreEventSourceDependencies {}
+
 export function makeReceiveCoreEventSource(
-  _context: MessageContext,
-  _environment: RuntimeEnvironment,
+    _context: MessageContext,
+    _config: NATSEndpointConfig,
+    _environment: RuntimeEnvironment,
+    _dependencies: ReceiveCoreEventSourceDependencies | undefined,
 ): Promise<ReceiveCoreEventSource> {
   return new Promise((resolve) => {
     resolve(new ReceiveCoreEventSource());

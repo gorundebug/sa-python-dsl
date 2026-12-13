@@ -64,8 +64,10 @@ class RowsQuery {
 struct RowsQueryDependencies {};
 
 inline boost::asio::awaitable<std::unique_ptr<RowsQuery>> MakeRowsQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const RowsQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const RowsQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

@@ -1,3 +1,4 @@
+import type { QueryEndpointConfig } from "@gorundebug/tsservicelib/runtime/config/workflow";
 /** User-owned Query implementation. The generator preserves this file. */
 import type { MessageContext, RuntimeEnvironment } from "@gorundebug/tsservicelib/runtime/graph";
 import type { BeginRequest, StreamContext } from "@gorundebug/tsservicelib/dataquery";
@@ -34,7 +35,12 @@ export class RowsQuery implements RowsHandler<Database, HandlerState, StorageReq
 
 export class RowsQueryDependencies {}
 
-export function makeRowsQuery(context: MessageContext, environment: RuntimeEnvironment, _dependencies: RowsQueryDependencies | undefined): Promise<RowsQuery> {
+export function makeRowsQuery(
+    context: MessageContext,
+    _config: QueryEndpointConfig,
+    environment: RuntimeEnvironment,
+    _dependencies: RowsQueryDependencies | undefined,
+): Promise<RowsQuery> {
   void context; void environment;
   return Promise.resolve(new RowsQuery());
 }

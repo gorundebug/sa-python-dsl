@@ -65,8 +65,10 @@ class ReturningQuery {
 struct ReturningQueryDependencies {};
 
 inline boost::asio::awaitable<std::unique_ptr<ReturningQuery>> MakeReturningQuery(
-    servicelib::Context context, servicelib::IServiceEnvironment& environment,
-    const servicelib::config::QueryEndpointConfig& config, const ReturningQueryDependencies*) {
+    servicelib::Context context,
+    const servicelib::config::QueryEndpointConfig& config,
+    servicelib::IServiceEnvironment& environment,
+    const ReturningQueryDependencies*) {
   (void)context;
   (void)environment;
   (void)config;

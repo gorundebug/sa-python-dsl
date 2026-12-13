@@ -3,6 +3,7 @@ package functions
 import (
 	"context"
 	"encoding/json"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/nats-events/eventprocessor/internal/types"
 
@@ -79,6 +80,8 @@ func (ep *PublishCoreEventSink) EndRequest(_ context.Context, _ runtime.Stream, 
 	// Publication callback owns its copied input; this request owns no resources.
 }
 
-func MakePublishCoreEventSink(ctx context.Context, env environment.ServiceEnvironment) (*PublishCoreEventSink, error) {
+type PublishCoreEventSinkDependencies struct{}
+
+func MakePublishCoreEventSink(ctx context.Context, cfg *runtimecfg.NATSEndpointConfig, env environment.ServiceEnvironment, _ *PublishCoreEventSinkDependencies) (*PublishCoreEventSink, error) {
 	return &PublishCoreEventSink{}, nil
 }

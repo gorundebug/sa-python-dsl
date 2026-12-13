@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/aws/aws-sdk-go-v2/aws"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 
 	"example.com/storage-query/storageworker/internal/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -59,6 +60,6 @@ func (ep *HeadObjectQuery) HandleResult(ctx context.Context, sc dataquery.Stream
 func (ep *HeadObjectQuery) EndRequest(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], err error, state HeadObjectQueryHandlerState) {
 	finishQuery(ctx, sc, state, err)
 }
-func MakeHeadObjectQuery(_ context.Context, _ environment.ServiceEnvironment, _ *HeadObjectQueryDependencies) (*HeadObjectQuery, error) {
+func MakeHeadObjectQuery(_ context.Context, cfg *runtimecfg.QueryEndpointConfig, _ environment.ServiceEnvironment, _ *HeadObjectQueryDependencies) (*HeadObjectQuery, error) {
 	return &HeadObjectQuery{}, nil
 }

@@ -67,10 +67,15 @@ struct PublishEventSink final {
     co_return;
   }
 };
+struct PublishEventSinkDependencies {};
+
 inline boost::asio::awaitable<std::unique_ptr<PublishEventSink>>
 MakePublishEventSink(
-    servicelib::Context context, servicelib::IServiceEnvironment &environment,
-    const servicelib::config::RedisStreamsEndpointConfig &config) {
+    servicelib::Context context,
+    const servicelib::config::RedisStreamsEndpointConfig &config,
+    servicelib::IServiceEnvironment &environment,
+    const PublishEventSinkDependencies* dependencies) {
+  (void)dependencies;
   (void)context;
   (void)environment;
   (void)config;

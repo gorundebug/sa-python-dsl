@@ -3,6 +3,7 @@ package functions
 import (
 	"context"
 	"database/sql"
+	runtimecfg "github.com/gorundebug/servicelib/runtime/config"
 	"strconv"
 
 	"example.com/storage-query/storageworker/internal/types"
@@ -59,6 +60,6 @@ func (ep *ExecuteQuery) EndRequest(ctx context.Context, sc dataquery.StreamConte
 	finishQuery(ctx, sc, state, err)
 }
 
-func MakeExecuteQuery(_ context.Context, _ environment.ServiceEnvironment, _ *ExecuteQueryDependencies) (*ExecuteQuery, error) {
+func MakeExecuteQuery(_ context.Context, cfg *runtimecfg.QueryEndpointConfig, _ environment.ServiceEnvironment, _ *ExecuteQueryDependencies) (*ExecuteQuery, error) {
 	return &ExecuteQuery{}, nil
 }
