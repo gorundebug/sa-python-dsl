@@ -174,6 +174,15 @@ bootstrap of the same service. Verify configured modes through the normal entryp
 
 ## Select configured behavior in makers
 
+When implementing business logic, explicitly analyze dependencies on external
+systems and components, especially external APIs, cloud services, storage and
+dependencies that need substitution in tests. If functionality has or needs
+alternative implementations under a shared contract, including real and test
+implementations, define the interface at that responsibility boundary and inject
+the selected implementation through DI. Business logic must not depend directly
+on a concrete provider. Do not introduce abstractions as a formality without a
+real boundary or alternative-implementation need.
+
 For a substitutable external system, define a narrow interface in terms of domain
 operations before binding business logic to a vendor or environment. Reuse the
 SDK/connector contract if it already supplies this boundary. Inject the selected
