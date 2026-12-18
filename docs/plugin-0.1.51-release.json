@@ -1,0 +1,60 @@
+{
+  "pluginVersion": "0.1.51",
+  "runtimePin": "7aaacc6b0069e240329743c3f4d42bed5cac910b",
+  "designerVersion": "0.1.35",
+  "artifacts": {
+    "codex": {
+      "file": "service-architect-codex-0.1.51.zip",
+      "sha256": "24ff881367240853610e660ce257750d01025d93edf394e231a72398ba0bd00f",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.51"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.51.zip",
+      "sha256": "24ff881367240853610e660ce257750d01025d93edf394e231a72398ba0bd00f",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.51"
+    },
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "7b90620b6bd6aee39c8c871956dfa0caa9c2618436909b59df73e8248e74a669",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.51"
+    },
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.48.zip",
+      "sha256": "7023e7288b8fe96c027afd9f7659bae1467ab6ad63546191ba18089ccf5e1c9d",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.48"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.40.vsix",
+      "sha256": "53165581cefd640637d20127b5de4d6cc0c7aa668d4c57a652d66c21667f5718",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.40"
+    }
+  },
+  "checks": {
+    "pythonTests": 781,
+    "archiveSourceParity": "pass",
+    "wheelPythonSourceParity": {
+      "status": "pass",
+      "files": 66
+    },
+    "installedMCP": {
+      "tools": 21,
+      "resources": 8,
+      "status": "pass"
+    },
+    "designerBetaAssetParity": "pass",
+    "jetbrainsRuntimeSourceParity": {
+      "status": "pass",
+      "files": 66
+    },
+    "vscodeRuntimeSourceParity": {
+      "status": "pass",
+      "files": 66
+    },
+    "downloadedReleaseArtifactParity": "pass"
+  }
+}
