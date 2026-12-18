@@ -557,8 +557,8 @@ async def apply_generation(
     title="Inspect generated business implementation tasks",
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
-def inspect_business_tasks(project_path: str = ".") -> dict[str, Any]:
-    """Return generated function tasks, completion state, and safe verification IDs."""
+def inspect_business_tasks(project_path: str = ".", owner: str | None = None, limit: int = 100, offset: int = 0) -> dict[str, Any]:
+    """Return generated function tasks and recorded progress, optionally for an owner. Run architecture-check to verify completion evidence. Page through large projects using offset and limit."""
 
     try:
         manifest = load_manifest(_project_path(project_path))
@@ -569,13 +569,18 @@ def inspect_business_tasks(project_path: str = ".") -> dict[str, Any]:
         return _failure(
             "inspect-business-tasks", "SA_TASK_INSPECTION_FAILED", str(error), "$.spec"
         )
+    if not 1 <= limit <= 500 or offset < 0:
+        return _failure("inspect-business-tasks", "SA_TASK_INSPECTION_FAILED", "limit must be 1..500 and offset must be non-negative", "$.limit")
+    matched = [task for task in result["tasks"] if owner is None or task["owner"] == owner]
+    page = matched[offset:offset + limit]
     return {
         "schemaVersion": "1.0",
         "operation": "inspect-business-tasks",
         "status": "success",
         "project": {"name": manifest.name},
         "summary": result["summary"],
-        "tasks": result["tasks"],
+        "tasks": page,
+        "page": {"offset": offset, "limit": limit, "total": len(matched), "nextOffset": offset + limit if offset + limit < len(matched) else None},
         "migrations": result["migrations"],
         "verifications": result["verifications"],
         "diagnostics": [],
@@ -594,8 +599,9 @@ async def run_verification(
     ctx: Context,
     verification: str,
     project_path: str = ".",
+    tasks: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Run one generated verification target; arbitrary commands are not accepted."""
+    """Run an allow-listed generated verification. For architecture-check, optional generated spec task paths run and record their required checks. The architecture report includes every rule status."""
 
     try:
         manifest = load_manifest(_project_path(project_path))
@@ -603,7 +609,7 @@ async def run_verification(
         destination = generation_directory(manifest, boundary_root=_workspace.root)
         await ctx.report_progress(0, 1, f"Running {verification}")
         result = await anyio.to_thread.run_sync(
-            lambda: execute_verification(destination, verification)
+            lambda: execute_verification(destination, verification, tasks=tasks or ()) if tasks else execute_verification(destination, verification)
         )
     except (ManifestError, WorkspaceBoundaryError) as error:
         return _manifest_failure("run-verification", error)
@@ -624,10 +630,12 @@ async def run_verification(
                 "code": "SA_VERIFICATION_FAILED",
                 "severity": "error",
                 "path": "$.verification",
-                "message": f"verification exited with code {result['exitCode']}",
+                "message": result.get("message", f"verification exited with code {result['exitCode']}"),
             }
         ],
     }
+    if verification == "architecture-check" and "architectureReport" in result:
+        payload["diagnostics"] = result["architectureReport"].get("diagnostics", [])
     await ctx.report_progress(1, 1, f"{verification} finished")
     record_operation(manifest.workspace, "run-verification", payload, started)
     return payload

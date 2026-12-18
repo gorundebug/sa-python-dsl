@@ -67,3 +67,41 @@ def test_generation_rejects_higher_ancestor_without_request(tmp_path: Path) -> N
         result = generate_and_merge(manifest, output_dir="../..")
     assert result["status"] == "failed"
     generate.assert_not_called()
+
+
+def test_generation_executes_installed_project_hook_with_explicit_environment(tmp_path: Path, monkeypatch) -> None:
+    manifest = project_workspace(tmp_path)
+    destination = tmp_path / "dist/generated-project"
+    scripts = destination / "scripts"
+    scripts.mkdir(parents=True)
+    # The incoming merge has no project hook. Only the installed script can
+    # execute this policy, and the marker proves actual execution, not selection.
+    installed = MERGE_SCRIPT.replace(
+        'python3 - "$report" "$dry"',
+        'bash "$(dirname "$0")/merge_post.sh" "$dry"\npython3 - "$report" "$dry"',
+        1,
+    )
+    (scripts / "merge.generated.sh").write_text(installed)
+    (scripts / "merge_post.sh").write_text(
+        '#!/usr/bin/env bash\nset -euo pipefail\n'
+        'test "${PROJECT_FORMAT_IMAGE:-}" = pinned-fixture-image\n'
+        'test "${SERVICE_ARCHITECT_API_KEY-unset}" = unset\n'
+        'if [[ "$1" == 0 ]]; then printf "project hook ran\\n" > "$SERVICEGEN_PROJECT_DIR_OVERRIDE/hook.txt"; fi\n'
+    )
+    monkeypatch.setenv("PROJECT_FORMAT_IMAGE", "pinned-fixture-image")
+    monkeypatch.setenv("SERVICE_ARCHITECT_API_KEY", "not-for-the-hook")
+    monkeypatch.setenv("SERVICEGEN_MERGE_ENV_ALLOWLIST", "PROJECT_FORMAT_IMAGE")
+    with patch("sa_dsl.ide_generation.generate_project_archive", side_effect=archive_writer(generated_archive().content)):
+        result = generate_and_merge(manifest, output_dir="dist/generated-project")
+    assert result["status"] == "success", result
+    assert (destination / "hook.txt").read_text() == "project hook ran\n"
+
+
+def test_generation_rejects_invalid_hook_environment_before_execution(tmp_path: Path, monkeypatch) -> None:
+    manifest = project_workspace(tmp_path)
+    monkeypatch.setenv("SERVICEGEN_MERGE_ENV_ALLOWLIST", "INVALID NAME")
+    with patch("sa_dsl.ide_generation.generate_project_archive", side_effect=archive_writer(generated_archive().content)), \
+         patch("sa_dsl.generation_transaction.run_bounded_process") as execute:
+        result = generate_and_merge(manifest, output_dir="dist/generated-project")
+    assert result["status"] == "failed", result
+    execute.assert_not_called()

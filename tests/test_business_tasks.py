@@ -180,6 +180,26 @@ class BusinessTasksTest(unittest.TestCase):
             self.assertEqual(250, result["durationMs"])
             self.assertEqual("success", result["status"])
 
+    def test_architecture_check_returns_structured_rule_status_and_accepts_only_known_task_paths(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory(prefix="sa-architecture-task-") as temporary:
+            workspace = Path(temporary)
+            (workspace / "spec/orders").mkdir(parents=True)
+            (workspace / "spec/orders/task1.md").write_text(TASK, encoding="utf-8")
+            (workspace / "Makefile").write_text("architecture-check:\n\t@true\n", encoding="utf-8")
+            output = {"ruleCatalogVersion": "1.0.0", "rules": [{"code": "SA-QUERY-001", "status": "review_required"}]}
+            commands = []
+            def runner(command, **kwargs):
+                commands.append(command)
+                return subprocess.CompletedProcess(command, 0, json.dumps(output), "")
+            result = run_verification(workspace, "architecture-check", tasks=["spec/orders/task1.md"], runner=runner)
+            self.assertEqual(output, result["architectureReport"])
+            self.assertEqual(["make", "architecture-check"], commands[0][:2])
+            self.assertIn("--verify-task spec/orders/task1.md", commands[0][2])
+            for task in ("../task1.md", "spec/orders/task1.md; touch X", "spec/orders/task2.md"):
+                with self.assertRaises(BusinessTaskError):
+                    run_verification(workspace, "architecture-check", tasks=[task], runner=runner)
+
     def test_verification_rejects_arbitrary_command(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sa-verification-") as temporary:
             with self.assertRaises(BusinessTaskError) as raised:

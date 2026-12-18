@@ -161,6 +161,10 @@ For a YAML-only architecture, call `import_yaml_project` with workspace-relative
 source and output paths. The output must be absent or empty. Treat the resulting
 Python project as a migration candidate until validation and YAML round-trip agree.
 
+## Architecture rules and task verification
+
+Use the shared `servicegen://authoring/architecture-rules` catalog for stable requirement IDs and the generated `make architecture-check` for implementation checks when a generated project is present. Every rule has an explicit verification status. `review_required` and `unverified` need separate evidence or review. For business implementation, inspect and maintain the affected `spec` tasks according to the implementation skill.
+
 ## Projects inside a workspace
 
 Use the `resources` links returned by `inspect_project` for the selected project.

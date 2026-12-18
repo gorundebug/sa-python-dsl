@@ -17,6 +17,10 @@ components. For MCP guidance, read
 Before wiring implementation, makers or lifecycle, also read
 `servicegen://authoring/implementation-guidelines`.
 
+## Architecture rules and task verification
+
+Use the shared `servicegen://authoring/architecture-rules` catalog for stable requirement IDs and the generated `make architecture-check` for implementation checks when a generated project is present. Every rule has an explicit verification status. `review_required` and `unverified` need separate evidence or review. For business implementation, inspect and maintain the affected `spec` tasks according to the implementation skill.
+
 ## Choose meaningful boundaries
 
 Give a stage its own node when it represents a responsibility or outcome worth

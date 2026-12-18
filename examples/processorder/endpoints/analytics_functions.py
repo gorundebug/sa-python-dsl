@@ -39,7 +39,7 @@ endpoint_joined_analytics = connector_analytics_functions.endpoint(
         name='JoinedAnalytics',
         package=endpoint_package,
         public=False,
-        description='Validate and record the result of the two-way analytics join.',
+        description='Validate the result of the two-way analytics join.',
     ),
 )
 
@@ -49,7 +49,7 @@ endpoint_high_value_analytics = connector_analytics_functions.endpoint(
         name='HighValueAnalytics',
         package=endpoint_package,
         public=False,
-        description='Validate and record analytics results routed to the high-value Case branch.',
+        description='Validate analytics results routed to the high-value Case branch.',
     ),
 )
 
@@ -59,7 +59,7 @@ endpoint_standard_analytics = connector_analytics_functions.endpoint(
         name='StandardAnalytics',
         package=endpoint_package,
         public=False,
-        description='Validate and record analytics results routed to the standard Case branch.',
+        description='Validate analytics results routed to the standard Case branch.',
     ),
 )
 

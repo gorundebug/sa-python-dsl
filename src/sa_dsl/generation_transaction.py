@@ -360,6 +360,11 @@ def _run_merge(
     dry_run: bool,
     remove_stale: bool,
 ) -> dict[str, Any]:
+    # Existing projects own their merge hooks and overwrite policy. Executing
+    # an archive's fresh script would select its default hooks instead.
+    installed_script = workspace / "scripts" / "merge.generated.sh"
+    if installed_script.is_file():
+        merge_script = installed_script
     command = ["bash", str(merge_script)]
     if dry_run:
         command.append("--dry-run")
@@ -371,6 +376,17 @@ def _run_merge(
         for key in ("HOME", "LANG", "LC_ALL", "PATH", "TMPDIR")
         if key in os.environ
     }
+    # Hooks may need project-specific reproducible build inputs, but generation
+    # credentials must not be inherited implicitly. The caller names inputs;
+    # never log their values or copy the complete process environment.
+    for name in os.environ.get("SERVICEGEN_MERGE_ENV_ALLOWLIST", "").split(","):
+        name = name.strip()
+        if not name:
+            continue
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) is None:
+            raise GenerationTransactionError("SA_MERGE_ENV_INVALID", "Invalid merge environment variable name")
+        if name in os.environ:
+            environment[name] = os.environ[name]
     environment["SERVICEGEN_PROJECT_DIR_OVERRIDE"] = str(workspace.resolve())
     try:
         completed = run_bounded_process(

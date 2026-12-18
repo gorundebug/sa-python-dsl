@@ -27,3 +27,8 @@ For a project nested below the MCP workspace, use that project's resource links
 from `inspect_project.resources`. Refresh metadata with the same `project_path`
 used for validation. Follow each returned `validationRuleUri` rather than building
 a workspace-root rule URL: different projects may use different backend contracts.
+
+
+## Architecture rules and task verification
+
+Use the shared `servicegen://authoring/architecture-rules` catalog for stable requirement IDs and the generated `make architecture-check` for implementation checks when a generated project is present. Every rule has an explicit verification status. `review_required` and `unverified` need separate evidence or review. For business implementation, inspect and maintain the affected `spec` tasks according to the implementation skill.

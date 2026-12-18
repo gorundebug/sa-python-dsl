@@ -3,12 +3,23 @@ import asyncio
 import json
 import re
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from sa_dsl.architecture_guidance import IMPLEMENTATION_GUIDE
 from sa_dsl.architecture_patterns import REVIEW_CHECKLIST
+
+
+def test_codex_and_claude_resolve_the_same_implementation_skill():
+    plugin = Path(__file__).resolve().parents[1] / 'plugins/service-architect'
+    directories = []
+    for client in ('.codex-plugin', '.claude-plugin'):
+        manifest = json.loads((plugin / client / 'plugin.json').read_text())
+        directories.append((plugin / manifest['skills']).resolve(strict=True))
+    assert directories[0] == directories[1]
+    assert (directories[0] / 'service-architect-implementation/SKILL.md').is_file()
 
 
 def test_guidance_is_discoverable_from_handshake_project_and_object(tmp_path):
@@ -78,9 +89,11 @@ generation:
                                         'SDK contract gap'):
                         assert requirement in config_rule
                     assert implementation['makerLifecycle'] == IMPLEMENTATION_GUIDE['makerLifecycle']
+                    assert implementation['runtimeEntrypoints'] == IMPLEMENTATION_GUIDE['runtimeEntrypoints']
                     assert implementation['configurationDrivenBehavior'] == IMPLEMENTATION_GUIDE['configurationDrivenBehavior']
                     assert implementation['contractConsistency'] == IMPLEMENTATION_GUIDE['contractConsistency']
                     assert implementation['generationAndVerification'] == IMPLEMENTATION_GUIDE['generationAndVerification']
+                    assert implementation['buildAndDeployment'] == IMPLEMENTATION_GUIDE['buildAndDeployment']
                     ownership_rule = ' '.join(implementation['generationAndVerification'])
                     for requirement in ('concrete ownership markers',
                                         'handwritten code or tests',
@@ -110,6 +123,7 @@ generation:
                     assert review['lifecycleAndModules'] == REVIEW_CHECKLIST['lifecycleAndModules']
                     assert review['contractConsistency'] == REVIEW_CHECKLIST['contractConsistency']
                     assert review['execution'] == REVIEW_CHECKLIST['execution']
+                    assert review['buildAndDeployment'] == REVIEW_CHECKLIST['buildAndDeployment']
                     assert not marker.exists()
 
     asyncio.run(run())

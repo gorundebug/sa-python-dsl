@@ -88,7 +88,15 @@ PATTERN_CATALOG: Mapping[str, dict[str, Any]] = {
 }
 
 
+from .architecture_guidance import ARCHITECTURE_RULES
+
 REVIEW_CHECKLIST = {
+    "architectureRulesResource": "servicegen://authoring/architecture-rules",
+    "ruleGroups": ARCHITECTURE_RULES["groups"]["review"],
+    "architectureVerification": [
+        "Inspect affected tasks and run generated architecture-check; examine the status of every applicable rule, including review_required and unverified.",
+        "Mark tasks complete only after their checklist and required verification evidence have been recorded for the current code.",
+    ],
     "businessAbstraction": [
         "The graph reduces understanding and review context and states functional constraints; completeness is not coverage of all implementation code",
         "Changes preserve explicit process contracts or identify authorized changes to those contracts; omitted internals are not permission to change behavior",
@@ -111,6 +119,11 @@ REVIEW_CHECKLIST = {
         "Makers inject only stage-specific capabilities; context and ID registries do not conceal business payload/control flow",
         "Record messages use struct_type; custom_type represents interfaces or genuinely opaque shapes",
         "SDK changes have a demonstrated reusable gap and an explicit implementation/verification matrix across applicable backends",
+    ],
+    "buildAndDeployment": [
+        "Builds, container/image preparation, Compose and Kubernetes lifecycle use generator-provided project entrypoints; ordinary, local and acceptance commands share the same implementation and artifact contract",
+        "Missing environment and test requirements extend supported hooks/configuration/Compose profiles or overrides/Helm values; scenario helpers delegate deployment instead of maintaining independent build or deployment stacks",
+        "Regeneration preserves project extensions; reusable configurable generator improvements stay project-independent, and broken standard commands are fixed and verified rather than bypassed",
     ],
     "lifecycleAndModules": [
         "Each generated business-function type retains its own execution method and maker; shared logic lives in a separate non-generated package/module and is explicitly delegated to, not substituted through aliases or inherited execution methods",

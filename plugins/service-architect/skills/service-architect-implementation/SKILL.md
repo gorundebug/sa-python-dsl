@@ -1,6 +1,6 @@
 ---
 name: service-architect-implementation
-description: Implement, change or review business code, maker dependencies and runtime wiring in generated Service Architect services. Use alongside modeling guidance when a change affects the process; not for unrelated application code.
+description: Implement, change or review generated Service Architect business code, makers, runtime wiring, builds, containers and Compose/Kubernetes delivery. Use modeling guidance when the process changes; not for unrelated application code.
 ---
 
 # Implement the modeled process
@@ -10,6 +10,10 @@ sinks, makers or lifecycle integration. Use `describe_architecture_object` and
 cached capabilities to find the existing mechanism; read actual SDK contracts and
 canonical examples before deciding that a capability is missing. These resources
 are guidance, not an alternative DSL or proof of backend support.
+
+## Architecture rules and task verification
+
+Read `servicegen://authoring/architecture-rules` (local copy: [architecture rules](references/architecture-rules.md)). The IDs are shared with the generated checker. Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Complete a connected capability, check the manual items when satisfied, and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task spec/owner/taskN.md"` for the affected tasks together. The checker records successful verification and progress; multiple task paths are supported. Read every rule status. `review_required` and `unverified` remain open review obligations even when no lint diagnostic is reported. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
 
 ## Keep the model and code aligned
 
@@ -152,6 +156,22 @@ Before changing SDK startup, inspect concurrency and cancellation and consider
 narrow application-owned readiness/checkpoint coordination through makers.
 Temporal is for durable orchestration, not every periodic or low-latency operation.
 
+Keep one normal service bootstrap for the supported runtime modes of the same
+modeled service. Select mode and capabilities through service configuration and
+the existing makers, DI and lifecycle hooks. Do not add a second long-running
+CLI that creates another ServiceApp, reconstructs configuration, or takes over
+startup, signals, telemetry and teardown merely to enable an existing graph or
+attach a supervisor/control channel. Such resources belong to the service's
+owned initialization and shutdown, with partial-startup cleanup and inherited
+contexts. Inspect the selected backend's actual lifecycle before wiring them.
+
+Trace the binaries actually selected by image ENTRYPOINT, Compose, Helm,
+supervisors and acceptance tests; a correct generated main does not prove that
+deployments use it. Migrate those callers together and remove superseded launchers
+when compatibility is not required. One-shot migrations, diagnostics and genuinely
+separate processes remain valid commands; do not confuse them with a second
+bootstrap of the same service. Verify configured modes through the normal entrypoint.
+
 ## Select configured behavior in makers
 
 When configuration changes an existing stage's behavior but preserves its
@@ -218,6 +238,11 @@ Use the destination project's merge entrypoint and hooks;
 a fresh archive's default hook is not the installed project's policy. Preserve
 existing template path/name headers and ownership contracts. Review stale-file
 removal and protect user-owned files and data.
+CLI and IDE generation must enforce that same installed-script selection.
+When hooks require project build inputs, name them explicitly through
+`SERVICEGEN_MERGE_ENV_ALLOWLIST`; do not implicitly pass API credentials or the
+entire caller environment. Verify actual hook execution, preserved project
+overrides and rejected hook failures, not just archive generation success.
 
 ## Implement request-driven storage with Query
 
@@ -255,6 +280,29 @@ custom pool makers must preserve request cancellation and deadlines. Rust Query
 handlers borrow `servicelib::dataquery::StreamContext`, matching generated endpoint
 traits, and delegate delivery to the ordinary graph collector.
 Authoring support alone does not prove runtime acceptance for a target language.
+
+## Use the generated build and deployment path
+
+Use the generator-provided project entrypoints for builds, container/image
+preparation, Docker Compose and Kubernetes cluster/environment setup, deployment
+and teardown. Inspect their actual commands and extension points first; do not
+assume every backend has the same target names.
+
+Extend that path with missing environment dependencies, local-run settings and
+test profiles through supported hooks, configuration, Compose overrides/profiles,
+Helm values or equivalent mechanisms. Scenario helpers may prepare isolated data
+and perform actions/assertions, but must delegate shared build/deployment and
+cleanup to the standard lifecycle. Do not accumulate independent scripts,
+Dockerfiles or charts that reimplement it, or build substitute service binaries
+only for acceptance. Ordinary commands, local launches and tests must share the
+same implementation and artifact contract while varying configuration.
+
+Preserve extensions across regeneration using supported ownership/hooks. Fix and
+verify a broken standard entrypoint rather than bypassing it. Improve the
+generator only for genuinely reusable, configurable capabilities; keep
+project-specific infrastructure in project extensions. See `buildAndDeployment`
+in the implementation resource and review checklist. This shared skill is used
+by both the Codex and Claude plugin packages.
 
 ## Verify connected behavior
 

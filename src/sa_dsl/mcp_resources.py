@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
-from .architecture_guidance import GUIDANCE_RESOURCES, IMPLEMENTATION_GUIDE
+from .architecture_guidance import ARCHITECTURE_RULES, GUIDANCE_RESOURCES, IMPLEMENTATION_GUIDE
 from .api_catalog import build_connector_capabilities, build_typed_api_catalog
 from .architecture_patterns import PATTERN_CATALOG, REVIEW_CHECKLIST
 from .architecture_objects import architecture_object_index, describe_architecture_object
@@ -406,6 +406,7 @@ RESOURCE_CATALOG["authoring"].update(
         "typed-api": build_typed_api_catalog(),
         "connector-capabilities": build_connector_capabilities(),
         "implementation-guidelines": IMPLEMENTATION_GUIDE,
+        "architecture-rules": ARCHITECTURE_RULES,
         "business-modeling": {
             "implementationResource": GUIDANCE_RESOURCES["implementation"],
             "purpose": "Reduce the context needed to understand a system, simplify changes, accelerate review, and communicate explicit constraints on agent changes to functionality. The graph is not intended to represent or generate all application code.",

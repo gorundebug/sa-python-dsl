@@ -1,0 +1,629 @@
+{
+  "schemaVersion": "1.0",
+  "version": "1.0.1",
+  "languages": [
+    "golang",
+    "cppCoro",
+    "cppUserver",
+    "python",
+    "typescript",
+    "rust"
+  ],
+  "rules": [
+    {
+      "id": "SA-GENERATED-001",
+      "title": "Preserve generated artifacts",
+      "check": "generated-integrity",
+      "severity": "error",
+      "requirement": "Change the model or source contract and regenerate managed files. Keep business implementations in user-owned extension points.",
+      "remediation": "Regenerate through the project merge entrypoint. Review intentional ownership overrides.",
+      "verificationMode": "enforced",
+      "coverage": "Exact bytes of generator-owned graph, metadata, scripts and other protected outputs. Language source files that can be reformatted by standard project tooling are checked separately by SA-GENERATED-002."
+    },
+    {
+      "id": "SA-GENERATED-002",
+      "title": "Review changes to generated language source",
+      "check": "generated-source-integrity",
+      "severity": "warning",
+      "requirement": "Generator-owned language code must be regenerated from its declared model and contracts. Generated Go source is formatted before recording its integrity fingerprint. A remaining fingerprint difference requires review.",
+      "remediation": "Compare the changed source with fresh generator output and regenerate changes to the runtime wiring or contracts.",
+      "verificationMode": "enforced",
+      "coverage": "Exact source fingerprint detects changes to generator-owned source. The generated Go baseline is a gofmt fixed point; TypeScript HTTP contract imports follow the workspace formatting configuration. The checker does not infer semantic equivalence for arbitrary source changes."
+    },
+    {
+      "id": "SA-TASK-001",
+      "title": "Keep generated tasks aligned with the model",
+      "check": "task-contract",
+      "severity": "error",
+      "requirement": "Each generated task must describe its current business function, implementation and test paths. Preserve the user checklist and progress across regeneration.",
+      "remediation": "Reconcile the task with its generated function identity and current model.",
+      "verificationMode": "enforced",
+      "coverage": "Generated task identity, artifact paths, behaviour and required verification commands."
+    },
+    {
+      "id": "SA-TASK-002",
+      "title": "Track directly changed business tasks",
+      "check": "task-progress",
+      "severity": "error",
+      "requirement": "For an implementation change, identify and complete the affected tasks in spec. Record completion only when their checklist is satisfied and required verification has succeeded.",
+      "remediation": "Review the affected task checklist and use the generated task verification command; record blocked tasks explicitly.",
+      "verificationMode": "enforced",
+      "coverage": "Directly changed implementation/test/task paths against the selected Git baseline; indirect/shared changes are reported separately."
+    },
+    {
+      "id": "SA-TASK-003",
+      "title": "Verify task completion against current code",
+      "check": "task-evidence",
+      "severity": "error",
+      "requirement": "Completion must have successful verification evidence matching the task and code snapshot. A checked box alone is insufficient.",
+      "remediation": "Run the generated task verification command for the affected tasks after finishing the connected change.",
+      "verificationMode": "enforced",
+      "coverage": "Recorded successful generated Make commands and input fingerprints for affected tasks. Functional acceptance still depends on test quality and review."
+    },
+    {
+      "id": "SA-TASK-004",
+      "title": "Review shared-code impact",
+      "check": "shared-impact",
+      "severity": "warning",
+      "requirement": "Trace changes to shared implementation and tests to affected business functions and pipelines. Review indirect effects before claiming acceptance.",
+      "remediation": "Review the listed shared files and pending task paths. Complete their checklists and run their generated verification commands for the current snapshot.",
+      "verificationMode": "partial",
+      "coverage": "Changed code outside a known implementation or test path is conservatively associated with all tasks using the owning service, or all project tasks when ownership cannot be resolved. Reports one warning per unresolved verification scope with changed files and pending tasks. Current successful task receipts clear the warning. Indirect semantic effects still require review; the checker does not resolve the complete call graph."
+    },
+    {
+      "id": "SA-MAKER-001",
+      "title": "Preserve concrete business-function boundaries",
+      "check": "business-alias",
+      "severity": "error",
+      "requirement": "Keep each modeled business-function type, its own execution method and maker. Reuse implementations through explicit delegation; a distinct modeled function must not be a type alias.",
+      "remediation": "Restore the concrete function and its explicit maker; delegate shared logic to a helper.",
+      "verificationMode": "partial",
+      "coverage": "Exact modeled aliases and concrete declarations in known primary implementation files. Requires review of delegated/inherited execution methods and shared helpers."
+    },
+    {
+      "id": "SA-MAKER-002",
+      "title": "Preserve implementation and maker contracts",
+      "check": "implementation-presence",
+      "severity": "error",
+      "requirement": "The function and its maker must exist in the generated user-owned implementation location and preserve the generated contract.",
+      "remediation": "Implement the generated function and maker. Use the backend compiler/type checker for full signature compatibility.",
+      "verificationMode": "partial",
+      "coverage": "Presence of expected concrete implementation and maker. Full type/signature compatibility requires backend compilation and type checking."
+    },
+    {
+      "id": "SA-MAKER-003",
+      "title": "Construct capabilities in makers",
+      "check": "maker-boundary",
+      "severity": "review",
+      "requirement": "Use the node-specific maker with the received context, concrete config, environment and typed Dependencies. Construct required capabilities during initialization; only share state through explicit dependencies. Missing required dependencies fail initialization.",
+      "remediation": "Review construction, dependency validation, lifetime and capability selection through the actual maker.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-CONTEXT-001",
+      "title": "Preserve the framework operation context",
+      "check": "replacement-context",
+      "severity": "error",
+      "requirement": "Business functions and endpoint handlers inherit the framework context and may derive child deadlines. Do not construct replacement root contexts in the business path.",
+      "remediation": "Forward the supplied operation context or a locally derived child.",
+      "verificationMode": "partial",
+      "coverage": "Known root-context construction in the modeled implementation. Does not prove propagation through all helper functions or dynamic dispatch."
+    },
+    {
+      "id": "SA-TRANSPORT-001",
+      "title": "Keep supported broker processing in native endpoints",
+      "check": "native-broker-use",
+      "severity": "warning",
+      "requirement": "Use native connectors and endpoints for supported messaging operations. Do not hide supported broker consumers, producers or schedulers in Process or Custom Sink. Native client use within a declared endpoint or infrastructure maker may be appropriate.",
+      "remediation": "Review whether a modeled native endpoint and its SDK lifecycle can implement the operation.",
+      "verificationMode": "partial",
+      "coverage": "Recognized native broker API references in modeled business implementation. Legitimate infrastructure use and unresolved indirect calls require review."
+    },
+    {
+      "id": "SA-LIFECYCLE-001",
+      "title": "Keep one normal service bootstrap",
+      "check": "bootstrap",
+      "severity": "review",
+      "requirement": "Use a single generated service bootstrap for supported service modes. Attach resources through the existing lifecycle and makers; verify actual deployment entrypoints.",
+      "remediation": "Trace binaries and configuration through ENTRYPOINT, Compose, Helm, and normal service startup.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-LIFECYCLE-002",
+      "title": "Preserve asynchronous ownership",
+      "check": "async-ownership",
+      "severity": "review",
+      "requirement": "Emitting work does not mean downstream execution has completed. Preserve cancellation, ownership and result/error semantics across asynchronous edges, including zero-work and timeout paths.",
+      "remediation": "Test delayed downstream consumption and explicit resource ownership through the generated path.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-CONFIG-001",
+      "title": "Use typed node configuration and properties",
+      "check": "config-access",
+      "severity": "warning",
+      "requirement": "Read adjustable node configuration from the concrete maker configuration and typed Properties accessors. Do not recover raw properties or obsolete environment/stream configuration getters.",
+      "remediation": "Use the maker configuration, typed Properties, and config listeners where hot reload is needed.",
+      "verificationMode": "partial",
+      "coverage": "Recognized obsolete/raw configuration accessor calls. Complete configuration validation and ownership need review."
+    },
+    {
+      "id": "SA-CONFIG-002",
+      "title": "Verify before applying configuration",
+      "check": "config-listener",
+      "severity": "review",
+      "requirement": "VerifyConfig is pure and can reject a candidate. ApplyConfig repeats deterministic parsing and publishes state without an error return; unexpected failure is a programming violation.",
+      "remediation": "Review both phases, verify rejection preserves the previous generation, and test the publication semantics.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-GRAPH-001",
+      "title": "Keep independent handlers in their own pipelines",
+      "check": "handler-ownership",
+      "severity": "error",
+      "requirement": "Every independently callable transport, schedule or SubStream handler owns a named pipeline and its distinct entry and processing nodes. Explicit business joins and callable SubStreams remain valid.",
+      "remediation": "Give independent handlers separate pipeline topology while reusing function implementations.",
+      "verificationMode": "partial",
+      "coverage": "Named input/SubStream pipelines and explicit graph joins. Business independence and hidden call paths need review."
+    },
+    {
+      "id": "SA-GRAPH-002",
+      "title": "Expose meaningful business stages",
+      "check": "stage-boundaries",
+      "severity": "review",
+      "requirement": "Model meaningful stages and supported execution contracts. Keep cohesive algorithms in business code and carry typed business data through the graph instead of hidden ID registries.",
+      "remediation": "Review the model and code together for hidden orchestration, typed data, errors and completion.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-QUERY-001",
+      "title": "Respect Query lifecycle and ownership",
+      "check": "query-lifecycle",
+      "severity": "review",
+      "requirement": "Use the native Query endpoint and infrastructure-owned client. Preserve supplied request context, emit zero or more results, release operation resources and represent completion explicitly where required.",
+      "remediation": "Use generated Query contracts and test empty success, partial failure and cancellation.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-TEMPORAL-001",
+      "title": "Keep Workflow deterministic",
+      "check": "temporal-determinism",
+      "severity": "warning",
+      "requirement": "Workflow business code must be deterministic and replay-safe. Use the official backend restrictions and generated graph APIs; use Activities for process-side effects.",
+      "remediation": "Run the backend Workflow checker/sandbox and remove process-side operations from the Workflow path.",
+      "verificationMode": "partial",
+      "coverage": "Recognized process-side operations in statically reachable Workflow stages. The official backend Workflow checks and replay tests are additional evidence."
+    },
+    {
+      "id": "SA-DELIVERY-001",
+      "title": "Use generated project build and delivery paths",
+      "check": "delivery",
+      "severity": "review",
+      "requirement": "Extend generated build, test, Compose and Kubernetes paths through their supported hooks and configuration. Verify the same service implementation through the normal entrypoint.",
+      "remediation": "Use the generated targets and supported overrides; verify startup and teardown.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-VERIFY-001",
+      "title": "Exercise the connected generated path",
+      "check": "runtime-verification",
+      "severity": "review",
+      "requirement": "Compilation or direct function tests alone do not prove generated endpoint, maker, graph and lifecycle behavior. Verify connected capability and report unverified paths.",
+      "remediation": "Run the relevant normal build, test and integration targets and record actual results.",
+      "verificationMode": "review",
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+    },
+    {
+      "id": "SA-ANALYSIS-001",
+      "title": "Report analysis coverage and failure",
+      "check": "analysis-coverage",
+      "severity": "error",
+      "requirement": "A missing parser, malformed source, unavailable manifest or invalid verification command must be reported. Static analysis does not prove complete business behavior.",
+      "remediation": "Repair the required files or analysis dependencies, or record the unavailable verification explicitly.",
+      "verificationMode": "enforced",
+      "coverage": "Manifest availability, parser availability and syntax coverage for the analyzed scope."
+    },
+    {
+      "id": "SA-TASK-005",
+      "title": "Replace generated implementation placeholders",
+      "check": "implementation-placeholder",
+      "severity": "warning",
+      "requirement": "A task reported complete must not retain generated unimplemented bodies or empty scaffold tests. Real unsupported operations require explicit policy and evidence.",
+      "remediation": "Implement the function and meaningful tests; inspect any deliberate unsupported path.",
+      "verificationMode": "partial",
+      "coverage": "Recognizes explicit SDK scaffold markers, language-level unimplemented operations, and missing inline Rust tests when the task requires them. Cannot determine algorithmic completeness."
+    },
+    {
+      "id": "SA-MAKER-004",
+      "title": "Validate required dependencies at construction",
+      "check": "dependency-validation",
+      "severity": "warning",
+      "requirement": "If a business capability is required, missing or null Dependencies and missing required fields fail the maker; do not construct an unusable object just because the default wrapper passes null.",
+      "remediation": "Review the effective maker, including its default and populated dependency paths.",
+      "verificationMode": "partial",
+      "coverage": "Recognizes common generated placeholder/default construction patterns; capability necessity is a design obligation."
+    },
+    {
+      "id": "SA-MAKER-005",
+      "title": "Keep maker registrations and configuration explicit",
+      "check": "maker-registration",
+      "severity": "review",
+      "requirement": "Register one effective node-specific maker per supported mode, forward its actual context/config/environment, and use explicit typed dependencies. Do not select deployment modes with nil or a service locator.",
+      "remediation": "Review effective registrations, initialization and all selected modes.",
+      "verificationMode": "review",
+      "coverage": "Requires registration and dependency flow review."
+    },
+    {
+      "id": "SA-CONTEXT-002",
+      "title": "Do not end an asynchronous child on producer return",
+      "check": "async-cancellation",
+      "severity": "review",
+      "requirement": "A child context carried into asynchronous downstream work must remain active until the actual owner completes, fails, times out or shuts down. Do not cancel it merely because Out returns.",
+      "remediation": "Use the SDK completion/timeout paths and test delayed downstream consumption.",
+      "verificationMode": "review",
+      "coverage": "Requires ownership/dataflow analysis and runtime evidence; simple local AST checks cannot prove this."
+    },
+    {
+      "id": "SA-CONFIG-003",
+      "title": "Do not use Dependencies as a configuration channel",
+      "check": "configuration-ownership",
+      "severity": "review",
+      "requirement": "Adjustable scalar settings come from the concrete maker configuration and typed Properties. Defaults apply only to absent values; malformed or null properties fail validation.",
+      "remediation": "Review config parsing, default semantics and listener behavior.",
+      "verificationMode": "review",
+      "coverage": "Requires tracing settings and application policy."
+    },
+    {
+      "id": "SA-DATA-001",
+      "title": "Keep business records typed",
+      "check": "typed-data",
+      "severity": "review",
+      "requirement": "Use struct_type for business records and custom_type for interfaces and genuinely opaque types. Carry actual typed data rather than private registries indexed by IDs.",
+      "remediation": "Review message contracts and data ownership.",
+      "verificationMode": "review",
+      "coverage": "Requires semantic model and implementation review."
+    },
+    {
+      "id": "SA-API-001",
+      "title": "Preserve contract module ownership",
+      "check": "api-ownership",
+      "severity": "review",
+      "requirement": "Keep API contracts in their declared independent owning modules; service implementations import those modules. Do not substitute aliases to consumer-private types.",
+      "remediation": "Inspect contract sources, imports, generated bindings and module dependencies.",
+      "verificationMode": "review",
+      "coverage": "Requires module/type ownership and transport contract review."
+    },
+    {
+      "id": "SA-SDK-001",
+      "title": "Keep application policy in application code",
+      "check": "sdk-boundary",
+      "severity": "review",
+      "requirement": "Extend the SDK or DSL only for demonstrated reusable gaps. Use standard SDK mechanisms and explicit application capabilities before proposing new framework behavior.",
+      "remediation": "Inspect existing SDK contracts and canonical examples; document reusable gaps.",
+      "verificationMode": "review",
+      "coverage": "Requires design review across affected SDKs."
+    },
+    {
+      "id": "SA-ERROR-001",
+      "title": "Preserve original internal errors",
+      "check": "error-cause",
+      "severity": "review",
+      "requirement": "Preserve the original internal error cause. Context cancellation adds evidence; public API redaction must occur at the boundary.",
+      "remediation": "Verify nested error classification, internal causes and public responses.",
+      "verificationMode": "review",
+      "coverage": "Requires inspecting failure semantics and error-path tests."
+    },
+    {
+      "id": "SA-QUERY-002",
+      "title": "Keep native operation state local",
+      "check": "query-state",
+      "severity": "review",
+      "requirement": "Query handlers receive the supplied StreamContext in callbacks and native request builders. Do not retain borrowed collectors or framework context in native request state.",
+      "remediation": "Inspect request state, resource cleanup and asynchronous completion.",
+      "verificationMode": "review",
+      "coverage": "Requires request lifetime and runtime contract review."
+    },
+    {
+      "id": "SA-GRAPH-003",
+      "title": "Identify the source of each pipeline",
+      "check": "pipeline-trigger",
+      "severity": "review",
+      "requirement": "A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or startup/CLI trigger. Use modeled results, errors and supported execution operators.",
+      "remediation": "Trace actual triggers and review possible call edges with their static limitations.",
+      "verificationMode": "review",
+      "coverage": "Requires model and call-site review, including dynamic or startup invocations."
+    },
+    {
+      "id": "SA-GO-STYLE-001",
+      "title": "Use named multiline Go struct literals",
+      "check": "go-struct-literal",
+      "severity": "warning",
+      "requirement": "Use named fields, one field per line and trailing commas in non-empty Go struct literals. This keeps changes to dependencies and data structures reviewable.",
+      "remediation": "Use named fields and format each field on its own line.",
+      "verificationMode": "partial",
+      "coverage": "Checks statically recognizable Go struct literals; ambiguous external/composite types may need review."
+    },
+    {
+      "id": "SA-MODEL-001",
+      "title": "Validate model identity and types",
+      "check": "model-validation",
+      "severity": "review",
+      "requirement": "Model keys are unique and references project-owned objects. Value/key types, endpoint direction and joins obey the model validation contract. Validate the typed Python source and inspect diagnostics before generation.",
+      "remediation": "Run validate_project and the semantic model diff.",
+      "verificationMode": "review",
+      "coverage": "Validation is authoritative in the existing model/generator validator; this project analyzer checks integrity of the generated graph."
+    },
+    {
+      "id": "SA-MODEL-002",
+      "title": "Model cardinality and error flow accurately",
+      "check": "operator-cardinality",
+      "severity": "review",
+      "requirement": "Use operators according to their defined contracts: FlatMap changes cardinality, Split broadcasts and Case selects one ordered When. An error owner has at most one Error stream. Domain failure, retry and compensation remain explicit.",
+      "remediation": "Validate the model and review actual emitted values and errors.",
+      "verificationMode": "review",
+      "coverage": "Requires model validation and business/runtime checks."
+    },
+    {
+      "id": "SA-MODEL-003",
+      "title": "Make execution choices explicit",
+      "check": "execution-contract",
+      "severity": "review",
+      "requirement": "Call semantics belong to actual graph edges. Pool concurrency and capacities, priority direction, and result/error completion are intentional.",
+      "remediation": "Review the execution and delivery contracts through generated runtime bindings.",
+      "verificationMode": "review",
+      "coverage": "Requires model and runtime review."
+    },
+    {
+      "id": "SA-MODEL-004",
+      "title": "Make state and correlation explicit",
+      "check": "state-retention",
+      "severity": "review",
+      "requirement": "Use supported Join storage, comparable keys, explicit correlation, TTL and renewal policies appropriate to the business retention requirements.",
+      "remediation": "Review state lifecycle, limits, retries and late results.",
+      "verificationMode": "review",
+      "coverage": "Requires model and runtime evidence."
+    },
+    {
+      "id": "SA-MODEL-005",
+      "title": "Use durable orchestration appropriately",
+      "check": "durability",
+      "severity": "review",
+      "requirement": "Use Temporal for durable orchestration, preserve deterministic Workflow semantics and explicit retry, timeout and ownership policies.",
+      "remediation": "Review the Workflow/Activity graph and verify official replay and runtime behavior.",
+      "verificationMode": "review",
+      "coverage": "Requires design and runtime review."
+    },
+    {
+      "id": "SA-MODEL-006",
+      "title": "Use supported scheduling semantics",
+      "check": "scheduling",
+      "severity": "review",
+      "requirement": "Use supported Cron or bounded intervals for local schedules, stable Temporal schedule IDs and supported timezone, overlap and missed-run policies. Replica ownership and completion are explicit.",
+      "remediation": "Validate schedule configuration and exercise start, cancellation and repeated executions.",
+      "verificationMode": "review",
+      "coverage": "Requires model validation and runtime evidence."
+    },
+    {
+      "id": "SA-MODEL-007",
+      "title": "Make cycle progress explicit",
+      "check": "cycles",
+      "severity": "review",
+      "requirement": "Only a modeled CycleLink closes a feedback path; termination or bounded progress must be defined.",
+      "remediation": "Validate cycle structure and test its progress/termination conditions.",
+      "verificationMode": "review",
+      "coverage": "Requires model and runtime review."
+    },
+    {
+      "id": "SA-MODEL-008",
+      "title": "Protect runtime secrets and external boundaries",
+      "check": "transport-boundary",
+      "severity": "review",
+      "requirement": "Use the intended Input/Sink/Query direction and native contract; preserve explicit enablement and credential configuration. Keep secrets in runtime environment configuration.",
+      "remediation": "Review endpoint, transport and deployment configuration.",
+      "verificationMode": "review",
+      "coverage": "Requires model and deployment review."
+    },
+    {
+      "id": "SA-VERIFY-002",
+      "title": "Treat possible calls as static evidence",
+      "check": "call-overlay",
+      "severity": "review",
+      "requirement": "Resolved SubStream code calls are possible relationships, read-only and separate from authored model links. A displayed relationship is not proof of actual invocation or business success.",
+      "remediation": "Check discovered identities, displayed relationships and runtime tests where applicable.",
+      "verificationMode": "review",
+      "coverage": "Requires call analysis and runtime review."
+    }
+  ],
+  "groups": {
+    "implementation": {
+      "workflow": [
+        "SA-TASK-001",
+        "SA-TASK-002",
+        "SA-TASK-003",
+        "SA-TASK-004",
+        "SA-TASK-005",
+        "SA-GENERATED-001",
+        "SA-MODEL-001",
+        "SA-VERIFY-001"
+      ],
+      "frameworkFirst": [
+        "SA-TRANSPORT-001",
+        "SA-GRAPH-002",
+        "SA-SDK-001"
+      ],
+      "handlerOwnership": [
+        "SA-GRAPH-001",
+        "SA-GRAPH-003",
+        "SA-MODEL-002"
+      ],
+      "functionImplementations": [
+        "SA-MAKER-001",
+        "SA-MAKER-002",
+        "SA-MAKER-003",
+        "SA-GO-STYLE-001"
+      ],
+      "makerDependencies": [
+        "SA-MAKER-003",
+        "SA-MAKER-004",
+        "SA-MAKER-005",
+        "SA-GO-STYLE-001"
+      ],
+      "configurationDrivenBehavior": [
+        "SA-MAKER-004",
+        "SA-MAKER-005",
+        "SA-CONFIG-003"
+      ],
+      "configurationAudit": [
+        "SA-CONFIG-001",
+        "SA-CONFIG-002",
+        "SA-CONFIG-003"
+      ],
+      "contractConsistency": [
+        "SA-MAKER-002",
+        "SA-MAKER-003",
+        "SA-MAKER-004",
+        "SA-CONTEXT-001",
+        "SA-VERIFY-001"
+      ],
+      "makerLifecycle": [
+        "SA-MAKER-003",
+        "SA-MAKER-005",
+        "SA-LIFECYCLE-001"
+      ],
+      "runtimeEntrypoints": [
+        "SA-LIFECYCLE-001",
+        "SA-DELIVERY-001"
+      ],
+      "messagesAndMakers": [
+        "SA-DATA-001",
+        "SA-MAKER-003",
+        "SA-CONTEXT-001"
+      ],
+      "businessNodeReview": [
+        "SA-LIFECYCLE-002",
+        "SA-CONTEXT-002",
+        "SA-ERROR-001",
+        "SA-VERIFY-001"
+      ],
+      "completionAndStartup": [
+        "SA-GRAPH-003",
+        "SA-LIFECYCLE-001",
+        "SA-LIFECYCLE-002",
+        "SA-MODEL-005",
+        "SA-MODEL-006"
+      ],
+      "boundariesAndReuse": [
+        "SA-GRAPH-002",
+        "SA-API-001",
+        "SA-QUERY-001",
+        "SA-QUERY-002",
+        "SA-VERIFY-002"
+      ],
+      "errorCauses": [
+        "SA-ERROR-001"
+      ],
+      "sdkChanges": [
+        "SA-SDK-001",
+        "SA-TEMPORAL-001"
+      ],
+      "buildAndDeployment": [
+        "SA-DELIVERY-001"
+      ],
+      "generationAndVerification": [
+        "SA-GENERATED-001",
+        "SA-GENERATED-002",
+        "SA-TASK-001",
+        "SA-VERIFY-001",
+        "SA-VERIFY-002"
+      ]
+    },
+    "review": {
+      "businessAbstraction": [
+        "SA-GRAPH-001",
+        "SA-GRAPH-002",
+        "SA-DATA-001"
+      ],
+      "handlerOwnership": [
+        "SA-GRAPH-001",
+        "SA-GRAPH-003"
+      ],
+      "framework": [
+        "SA-TRANSPORT-001",
+        "SA-SDK-001",
+        "SA-API-001",
+        "SA-MAKER-003",
+        "SA-DATA-001"
+      ],
+      "buildAndDeployment": [
+        "SA-DELIVERY-001"
+      ],
+      "lifecycleAndModules": [
+        "SA-MAKER-001",
+        "SA-MAKER-003",
+        "SA-MAKER-005",
+        "SA-GO-STYLE-001",
+        "SA-GRAPH-003",
+        "SA-API-001",
+        "SA-GENERATED-001"
+      ],
+      "contractConsistency": [
+        "SA-MAKER-002",
+        "SA-MAKER-004",
+        "SA-CONFIG-001",
+        "SA-CONFIG-002",
+        "SA-CONFIG-003",
+        "SA-CONTEXT-001",
+        "SA-VERIFY-001"
+      ],
+      "identity": [
+        "SA-MODEL-001"
+      ],
+      "types": [
+        "SA-MODEL-001",
+        "SA-DATA-001"
+      ],
+      "boundaries": [
+        "SA-MODEL-008"
+      ],
+      "cardinality": [
+        "SA-MODEL-002"
+      ],
+      "execution": [
+        "SA-MODEL-003",
+        "SA-LIFECYCLE-002",
+        "SA-CONTEXT-002"
+      ],
+      "state": [
+        "SA-MODEL-004"
+      ],
+      "failure": [
+        "SA-MODEL-002",
+        "SA-ERROR-001"
+      ],
+      "durability": [
+        "SA-MODEL-005",
+        "SA-TEMPORAL-001"
+      ],
+      "scheduling": [
+        "SA-MODEL-006"
+      ],
+      "cycles": [
+        "SA-MODEL-007"
+      ],
+      "proof": [
+        "SA-MODEL-001",
+        "SA-TASK-002",
+        "SA-TASK-003",
+        "SA-VERIFY-001",
+        "SA-VERIFY-002"
+      ]
+    }
+  }
+}

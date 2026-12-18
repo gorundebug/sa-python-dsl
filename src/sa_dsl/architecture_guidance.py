@@ -1,19 +1,26 @@
-"""Project-independent guidance for agents implementing Service Architect models.
+"""Project-independent guidance and shared catalog for implementation checks."""
 
-Documentation only: these rules neither change SDK contracts nor add validation.
-"""
+import json
+from importlib.resources import files
+
+ARCHITECTURE_RULES = json.loads(files("sa_dsl").joinpath("architecture_rules.generated.json").read_text(encoding="utf-8"))
 
 GUIDANCE_RESOURCES = {
     "modeling": "servicegen://authoring/business-modeling",
     "implementation": "servicegen://authoring/implementation-guidelines",
     "review": "servicegen://authoring/review-checklist",
+    "rules": "servicegen://authoring/architecture-rules",
 }
 
 SERVER_INSTRUCTIONS = """Service Architect uses typed Python as the editable architecture source;
 canonical YAML is generated interchange. Before model or implementation changes,
 read servicegen://authoring/business-modeling and
 servicegen://authoring/implementation-guidelines; use
-servicegen://authoring/review-checklist before completion. Keep meaningful business
+servicegen://authoring/review-checklist before completion. Read the shared rule
+catalog servicegen://authoring/architecture-rules, inspect_business_tasks for the
+project, and run the generated architecture-check verification. A rule absent
+from diagnostics can still require review or be unverified. Keep spec checklists
+and verified task progress current. Keep meaningful business
 stages visible without expanding source-code AST. Each independent handler owns
 its pipeline and stream instances; reuse function implementations, not handler
 nodes. Inspect existing SDK contracts and canonical examples before adding custom
@@ -21,14 +28,20 @@ orchestration or proposing SDK changes. Inject narrow capabilities through maker
 and carry business data in typed messages. For process changes, edit the model,
 validate/export, generate/merge, implement and verify the generated path within the
 user's authorized scope. These resources are guidance, not extra DSL fields or
-proof that a backend supports an operation."""
+proof that a backend supports an operation. Use the generated project entrypoints
+for builds, container preparation, Docker Compose and Kubernetes; extend their
+supported hooks/profiles/values for local and test environments instead of
+creating independent build or deployment paths."""
 
 IMPLEMENTATION_GUIDE = {
     "purpose": "Implement the modeled process using existing SDK execution contracts, with cohesive business code and independently editable handler flows.",
     "scope": "Project-independent engineering guidance. Project requirements, authorization and backend capabilities still determine the actual design. This resource does not enforce model validation.",
     "modelingResource": GUIDANCE_RESOURCES["modeling"],
     "reviewResource": GUIDANCE_RESOURCES["review"],
+    "architectureRulesResource": GUIDANCE_RESOURCES["rules"],
+    "ruleGroups": ARCHITECTURE_RULES["groups"]["implementation"],
     "workflow": [
+        "Inspect generated business tasks via inspect_business_tasks before implementation. Identify affected tasks, update their checklists, then run the generated architecture-check and record verification evidence for the completed connected work. Consult every rule status; review_required and unverified are not acceptance.",
         "For process-level changes: inspect typed Python and relevant SDK contracts, edit the model, validate and review the semantic diff, export, generate/merge, then implement the generated contracts. Do not retrofit the graph after building a different orchestration in code.",
         "Implementation-only changes preserving process contracts need not change the model or regenerate unrelated code.",
         "Complete one connected functional change before heavyweight acceptance. Prepare tests with the implementation; use cheap focused feedback as needed, then verify the affected generated paths together. Do not alternate full acceptance with edits to individual fields.",
@@ -92,6 +105,12 @@ IMPLEMENTATION_GUIDE = {
         "Use supported service infrastructure makers for service-owned resources; retain dependencies through asynchronous use, release resources on partial initialization failure and normal shutdown, and inspect actual startup ordering/concurrency rather than assuming one backend's phases apply everywhere.",
         "Select the effective mode and capabilities before application registration. The generated default-to-custom override is supported; repeated application assignments must not silently change authorization, session ownership or other behavior through last-writer order. Prefer one explicit effective registration and test each supported variant through normal startup.",
     ],
+    "runtimeEntrypoints": [
+        "Keep one normal service bootstrap for supported runtime modes of the same modeled service. Select mode and capabilities through service configuration, existing makers, DI and lifecycle hooks. Do not add another long-running CLI that constructs a second ServiceApp or reconstructs configuration, telemetry, signal handling and shutdown merely to activate an existing graph or attach a supervisor/control channel.",
+        "Own required clients, pools and control channels in the service's actual infrastructure and lifecycle phases. Preserve inherited contexts, startup validation, partial-initialization cleanup and joined shutdown. Inspect the selected backend's concrete startup ordering before wiring resources; a service locator, hidden lazy initializer or a wrapper that dispatches to the old bootstrap is not unification.",
+        "Trace actual binaries selected by container ENTRYPOINT, Compose, Helm, supervisors and acceptance runners. Migrate these callers with the implementation and remove superseded launchers when compatibility is not required. Verify each supported mode through the normal service entrypoint; compiling its generated main does not prove deployments use it.",
+        "One-shot migrations, diagnostics and genuinely independent processes can remain separate commands. Do not apply a blanket ban on commands or mistake a separately owned supervisor for a duplicate service bootstrap. This rule applies across backend languages using their native configuration, maker and lifecycle contracts.",
+    ],
     "messagesAndMakers": [
         "Pass each stage only the interfaces or restricted capabilities it needs through its maker. A service can own shared state and initialize it, but do not inject a global service scope or service locator into every function.",
         "Carry actual business input, intermediate plans and results as typed messages. An ID is appropriate for a real domain reference; it must not hide the current payload, a prepared result or executable continuation in a private context/global registry.",
@@ -133,6 +152,12 @@ IMPLEMENTATION_GUIDE = {
         "Internal helpers implementing an existing declared contract (schedule parsing, cancellation, transport startup retry) are not automatically hidden application behavior. Judge their semantics rather than deleting them merely because they are new.",
         "For general API/lifecycle/behavior changes, audit all applicable SDK implementations, generated handlers and language template sets. Keep C++ userver and C++ Coro independent. Report implemented, tested and unsupported cases separately; source edits alone do not prove parity.",
         "Use supported upstream APIs. Do not patch/vendor a framework or silently weaken a guarantee to simulate missing support; declare the implementation limitation and reassess the design. Such a fork requires a separate explicit decision.",
+    ],
+    "buildAndDeployment": [
+        "Use the generator-provided project entrypoints for builds, container/image preparation, Docker Compose and Kubernetes cluster/environment setup, deployment and teardown. Inspect the generated commands and their supported configuration before introducing a helper; do not assume target names or that every backend generates identical mechanisms.",
+        "Extend those same mechanisms for missing environment dependencies, local runs and tests using supported hooks, configuration, Compose overrides/profiles, Helm values or equivalent backend extension points. Scenario helpers may prepare isolated data and perform actions/assertions, but must delegate shared build/deployment/lifecycle work to the standard project path, not maintain a parallel stack of scripts, Dockerfiles or charts.",
+        "Keep ordinary commands, local launches and acceptance wired to the same build/deployment implementation and artifact contract; vary environment and test configuration rather than rebuilding substitute service binaries or duplicating setup. Preserve generated ownership and regeneration through supported project extensions, not edits that disappear on regeneration.",
+        "If the generated path lacks a necessary capability, extend it explicitly and verify the standard commands still work. Add reusable configurable behavior to the generator only when it benefits projects generally; keep project-specific services and policies in project extensions. Do not silently bypass a broken standard entrypoint and present an alternate deployment as its acceptance.",
     ],
     "generationAndVerification": [
         "Preserve template path/name headers and existing generation/ownership contracts. Put project-specific merge behavior in the destination project's supported merge hooks, not new writePolicy values or SDK behavior.",

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import glob
+import json
 import re
 import shlex
 import subprocess
@@ -18,13 +19,14 @@ VERIFICATIONS: Mapping[str, tuple[str, ...]] = {
     "lint": ("make", "lint"),
     "integration-test": ("make", "integration-test"),
     "merge-validate": ("make", "merge-validate"),
+    "architecture-check": ("make", "architecture-check", "ARCHITECTURE_CHECK_ARGS=--format json --diagnostic-limit 20"),
 }
 DEFAULT_VERIFICATION_TIMEOUT_SECONDS = 15 * 60
 MAX_VERIFICATION_OUTPUT = MAX_CAPTURED_OUTPUT
 _TASK_TITLE = re.compile(r"^# Task (\d+)/(\d+): `([^`]+)`$", re.MULTILINE)
 _TABLE_ROW = re.compile(r"^\|\s*([^|]+?)\s*\|\s*`?([^|`]+?)`?\s*\|$", re.MULTILINE)
 _TYPE_LINE = re.compile(r"^- (Input|Output|Key): `([^`]+)`(?:.*?`([^`]+)`)?.*$", re.MULTILINE)
-_RUN_COMMAND = re.compile(r"^- \[ \] Run `([^`]+)`", re.MULTILINE)
+_RUN_COMMAND = re.compile(r"^- \[[ xX]\] Run `([^`]+)`", re.MULTILINE)
 _COMPLETED = re.compile(
     r"^- \[x\] ([^\s]+/task\d+\.md)[ \t]+[-\u2013\u2014][ \t]+"
     r"(.+?)[ \t]+[-\u2013\u2014][ \t]+(.+?)[ \t]+[-\u2013\u2014][ \t]+done(?:[ \t]+[^\r\n]*)?$",
@@ -55,17 +57,17 @@ def inspect_business_tasks(workspace: Path) -> dict[str, Any]:
             task = _parse_task(workspace, path, completed)
             if task is not None:
                 tasks.append(task)
+    indexed = enrich_task_receipts(workspace, tasks)
     migrations = _migration_tasks(workspace)
     complete_count = sum(task["status"] == "complete" for task in tasks)
+    summary = {"total": len(tasks), "complete": complete_count, "pending": len(tasks) - complete_count, "migrations": len(migrations)}
+    if indexed:
+        summary["recordedUnverified"] = sum(task["status"] == "recorded_unverified" for task in tasks)
+        summary["orphaned"] = sum(task["status"] == "orphaned" for task in tasks)
     return {
         "schemaVersion": "1.0",
         "status": "success",
-        "summary": {
-            "total": len(tasks),
-            "complete": complete_count,
-            "pending": len(tasks) - complete_count,
-            "migrations": len(migrations),
-        },
+        "summary": summary,
         "tasks": tasks,
         "migrations": migrations,
         "verifications": available_verifications(workspace),
@@ -76,7 +78,7 @@ def available_verifications(workspace: Path) -> list[dict[str, Any]]:
     targets = _make_targets(workspace)
     result = []
     for identifier, command in VERIFICATIONS.items():
-        target = command[-1]
+        target = command[1]
         if target in targets:
             result.append({"id": identifier, "argv": list(command)})
     return result
@@ -140,6 +142,7 @@ def run_verification(
     verification: str,
     *,
     timeout_seconds: int = DEFAULT_VERIFICATION_TIMEOUT_SECONDS,
+    tasks: Sequence[str] = (),
     runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
@@ -155,6 +158,13 @@ def run_verification(
             "SA_VERIFICATION_UNAVAILABLE",
             f"workspace does not provide the {verification!r} generated Make target",
         )
+    if tasks:
+        if verification != "architecture-check":
+            raise BusinessTaskError("SA_VERIFICATION_NOT_ALLOWED", "Task selection is only supported by architecture-check")
+        known = {task["id"] for task in inspect_business_tasks(workspace)["tasks"] if task["status"] != "orphaned"}
+        if any(task not in known or re.fullmatch(r"spec/[A-Za-z0-9._/-]+/task[0-9]+\.md", task) is None for task in tasks):
+            raise BusinessTaskError("SA_VERIFICATION_NOT_ALLOWED", "Select known generated spec task paths")
+        command = (*command[:2], "ARCHITECTURE_CHECK_ARGS=--format json --diagnostic-limit 20 --verify-task " + " ".join(tasks))
     environment = {
         key: os.environ[key]
         for key in ("HOME", "LANG", "LC_ALL", "PATH", "TMPDIR")
@@ -177,7 +187,7 @@ def run_verification(
             f"verification exceeded the {timeout_seconds}-second timeout",
         ) from error
     duration_ms = max(0, round((monotonic() - started) * 1000))
-    return {
+    result = {
         "schemaVersion": "1.0",
         "status": "success" if completed.returncode == 0 else "failed",
         "verification": verification,
@@ -187,6 +197,42 @@ def run_verification(
         "stdout": _bounded(completed.stdout),
         "stderr": _bounded(completed.stderr),
     }
+    if verification == "architecture-check":
+        try:
+            report = json.loads(completed.stdout)
+            if not isinstance(report, dict) or "ruleCatalogVersion" not in report:
+                raise ValueError("Missing architecture rule status report")
+            result["architectureReport"] = report
+            result["stdout"] = ""
+        except (ValueError, TypeError):
+            result["status"] = "failed"
+            result["message"] = "Architecture checker did not return a complete JSON rule report"
+    return result
+
+
+def enrich_task_receipts(workspace: Path, tasks: list[dict[str, Any]]) -> bool:
+    """Expose logical owners and recorded evidence without claiming freshness."""
+    index_path = workspace / "spec/tasks.generated.json"
+    if not index_path.is_file():
+        return False
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    receipts = {item["path"]: item for item in index.get("tasks", [])}
+    evidence_path = workspace / "spec/verification.json"
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8")).get("tasks", {}) if evidence_path.is_file() else {}
+    for task in tasks:
+        receipt = receipts.get(task["id"])
+        if receipt is None:
+            task["status"] = "orphaned"
+            continue
+        if task["status"] == "complete":
+            # Progress is a recorded claim. Only the architecture checker can
+            # establish current source fingerprints and verification evidence.
+            task["status"] = "recorded_unverified"
+        task["taskId"] = receipt["id"]
+        task["uses"] = receipt.get("uses") or []
+        task["verificationState"] = "recorded_unverified" if receipt["id"] in evidence else "missing"
+        task["verificationIds"] = sorted(set(task["verificationIds"]) | {"architecture-check"})
+    return True
 
 
 def _parse_task(
