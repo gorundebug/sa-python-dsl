@@ -114,6 +114,8 @@ REVIEW_CHECKLIST = {
         "Endpoint consolidation is deliberate and limited to one request/response contract; genuine shared business boundaries remain explicit",
     ],
     "framework": [
+        "Substitutable external systems expose narrow domain-operation interfaces selected through normal makers/DI; vendor wire formats and authentication remain inside their adapters, not orchestration policy. Existing SDK/connector contracts are reused where sufficient",
+        "Test adapters implement the same contract while preserving the real application/controller and service lifecycle; resource state, failure/cancellation/uncertainty and confirmed cleanup are exercised, not fabricated. Protocol mocks and local substitutes are not evidence of real provider/hardware acceptance; boundary quality requires review, not only a static interface check",
         "Existing SDK contracts and canonical examples were inspected before custom orchestration or extensions",
         "Native transport/scheduling/result/error mechanisms are used where supported; no hidden parallel execution framework",
         "Makers inject only stage-specific capabilities; context and ID registries do not conceal business payload/control flow",

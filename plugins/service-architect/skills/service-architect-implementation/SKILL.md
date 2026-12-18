@@ -174,6 +174,27 @@ bootstrap of the same service. Verify configured modes through the normal entryp
 
 ## Select configured behavior in makers
 
+For a substitutable external system, define a narrow interface in terms of domain
+operations before binding business logic to a vendor or environment. Reuse the
+SDK/connector contract if it already supplies this boundary. Inject the selected
+adapter through normal makers and typed Dependencies; keep vendor SDKs, wire
+formats, authentication and response translation inside that adapter. Do not add
+interfaces for unrelated internal helpers merely to satisfy this guidance.
+
+For expensive or remote boundaries, provide a test adapter behind the same
+interface. Preserve the real service bootstrap, graph, orchestration policy,
+persistence and result/error lifecycle. For example, a local infrastructure
+adapter can create isolated containers instead of renting remote machines: it
+must report actual container state and confirm deletion, not fabricate successful
+processing or replace the controller being tested. Exercise shared contract
+scenarios where applicable, including cancellation, uncertain outcomes and cleanup.
+HTTP mocks test a vendor adapter's protocol; they alone do not establish this
+domain boundary or connected behavior. Run feasible local substitutes before
+paid/destructive acceptance without claiming they prove real provider or hardware
+behavior. Boundary choice and test fidelity require review, not a static pass
+merely because an interface declaration exists. See `configurationDrivenBehavior`
+in the implementation resource and the review checklist.
+
 When configuration changes an existing stage's behavior but preserves its
 input/output and process contract, keep the pipeline and inject a narrow behavior
 interface. The registered maker validates configuration, constructs the selected

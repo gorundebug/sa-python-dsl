@@ -123,6 +123,7 @@ generation:
                     assert review['lifecycleAndModules'] == REVIEW_CHECKLIST['lifecycleAndModules']
                     assert review['contractConsistency'] == REVIEW_CHECKLIST['contractConsistency']
                     assert review['execution'] == REVIEW_CHECKLIST['execution']
+                    assert review['framework'] == REVIEW_CHECKLIST['framework']
                     assert review['buildAndDeployment'] == REVIEW_CHECKLIST['buildAndDeployment']
                     assert not marker.exists()
 
