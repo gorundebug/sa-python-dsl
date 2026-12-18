@@ -114,6 +114,7 @@ REVIEW_CHECKLIST = {
         "Endpoint consolidation is deliberate and limited to one request/response contract; genuine shared business boundaries remain explicit",
     ],
     "framework": [
+        "Before external integration implementation, local/test substitution without changing business logic was checked; if substitution required rewriting the application process, the dependency boundary was reconsidered",
         "Business implementation review explicitly analyzes external systems/components, especially external APIs, cloud services and storage; alternative real/test implementations sharing a contract use a justified responsibility boundary and DI, not direct provider coupling or formal abstractions without a substitution need",
         "Substitutable external systems expose narrow domain-operation interfaces selected through normal makers/DI; vendor wire formats and authentication remain inside their adapters, not orchestration policy. Existing SDK/connector contracts are reused where sufficient",
         "Test adapters implement the same contract while preserving the real application/controller and service lifecycle; resource state, failure/cancellation/uncertainty and confirmed cleanup are exercised, not fabricated. Protocol mocks and local substitutes are not evidence of real provider/hardware acceptance; boundary quality requires review, not only a static interface check",

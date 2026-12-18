@@ -174,6 +174,11 @@ bootstrap of the same service. Verify configured modes through the normal entryp
 
 ## Select configured behavior in makers
 
+Before implementing an external integration, check whether it can be replaced by
+a local or test implementation without changing business logic. If not, revisit
+the dependency boundary before implementing the integration; do not make testing
+depend on rewriting the application process.
+
 When implementing business logic, explicitly analyze dependencies on external
 systems and components, especially external APIs, cloud services, storage and
 dependencies that need substitution in tests. If functionality has or needs
