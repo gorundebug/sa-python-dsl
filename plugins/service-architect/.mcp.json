@@ -3,11 +3,11 @@
     "service-architect": {
       "command": "uvx",
       "env": {
-        "SERVICE_ARCHITECT_DESIGNER_ASSET_BASE": "https://beta.gorundebug.com/mcp-ui/0.1.34"
+        "SERVICE_ARCHITECT_DESIGNER_ASSET_BASE": "https://beta.gorundebug.com/mcp-ui/0.1.35"
       },
       "args": [
         "--from",
-        "git+https://github.com/gorundebug/sa-python-dsl.git@e5ea3c744de583ddaccf989dd1e5c2eaa84be88b",
+        "git+https://github.com/gorundebug/sa-python-dsl.git@7aaacc6b0069e240329743c3f4d42bed5cac910b",
         "sa-dsl-mcp",
         "--workspace",
         "."

@@ -103,9 +103,17 @@ class YamlRoundTripTest(unittest.TestCase):
         self.assertEqual("generated_processorder.main:project", generated.entrypoint)
         self.assertIn("generated_processorder/main.py", generated.files)
         self.assertIn("generated_processorder/__init__.py", generated.files)
-        self.assertTrue(
-            any(path.endswith("/pipelines/automation.py") for path in generated.files)
-        )
+        automation_pipelines = {
+            Path(path).stem
+            for path in generated.files
+            if "/automation_service/pipelines/" in path and not path.endswith("/__init__.py")
+        }
+        self.assertEqual({
+            "submit_automation_jobs", "activity_job", "workflow_job",
+            "sequential_activity_a", "sequential_activity_b", "fan_out_activity_a",
+            "fan_out_activity_b", "fan_out_activity_c", "fan_out_workflow_job",
+            "scheduled_activity", "scheduled_workflow",
+        }, automation_pipelines)
 
     def test_filesystem_project_uses_the_in_memory_output(self) -> None:
         generated = yaml_to_python_files(CANONICAL_YAML, "generated_processorder")

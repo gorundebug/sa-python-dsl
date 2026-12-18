@@ -1,3 +1,13 @@
+# Claude/Codex plugin 0.1.51 release
+
+Shared deterministic architecture rules and `spec` task verification guidance.
+Runtime pin `7aaacc6b0069e240329743c3f4d42bed5cac910b`.
+All 781 Python tests and the pinned MCP handshake (21 tools, 8 resources)
+passed. The wheel contains all 66 runtime source and data files.
+Designer 0.1.35 combines the refreshed graph with SubStream call results.
+Its versioned assets are in MR !286 into beta. Publish the Claude/Codex
+archives after those assets become available at the pinned beta URL.
+
 # Claude/Codex plugin 0.1.50 release
 
 Two-phase VerifyConfig/ApplyConfig and typed Properties guidance, including four
