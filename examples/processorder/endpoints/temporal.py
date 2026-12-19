@@ -17,7 +17,6 @@ from processorder.packages.workflow import workflow_package
 endpoint_temporal_activity_schedule = connector_temporal.activity(
     'Temporal Activity Schedule',
     enabled=True,
-    tracing_enabled=False,
     function=Function(
         name='TemporalActivitySchedule',
         package=activity_package,
@@ -33,7 +32,6 @@ endpoint_temporal_activity_schedule = connector_temporal.activity(
 endpoint_activity_job = connector_temporal.activity(
     'Activity Job',
     enabled=True,
-    tracing_enabled=False,
     function=Function(
         name='ActivityJobEndpoint',
         package=activity_package,
@@ -48,7 +46,6 @@ endpoint_activity_job = connector_temporal.activity(
 endpoint_sequential_activity_a = connector_temporal.activity(
     'Sequential Activity A',
     enabled=True,
-    tracing_enabled=False,
     function=Function(
         name='SequentialActivityAEndpoint',
         package=activity_package,
@@ -63,7 +60,6 @@ endpoint_sequential_activity_a = connector_temporal.activity(
 endpoint_sequential_activity_b = connector_temporal.activity(
     'Sequential Activity B',
     enabled=True,
-    tracing_enabled=False,
     function=Function(
         name='SequentialActivityBEndpoint',
         package=activity_package,
@@ -78,7 +74,6 @@ endpoint_sequential_activity_b = connector_temporal.activity(
 endpoint_fan_out_activity_a = connector_temporal.activity(
     'Fan-Out Activity A',
     enabled=True,
-    tracing_enabled=False,
     function=Function(
         name='FanoutActivityAEndpoint',
         package=activity_package,
@@ -93,7 +88,6 @@ endpoint_fan_out_activity_a = connector_temporal.activity(
 endpoint_fan_out_activity_b = connector_temporal.activity(
     'Fan-Out Activity B',
     enabled=True,
-    tracing_enabled=False,
     function=Function(
         name='FanoutActivityBEndpoint',
         package=activity_package,
@@ -108,7 +102,6 @@ endpoint_fan_out_activity_b = connector_temporal.activity(
 endpoint_fan_out_activity_c = connector_temporal.activity(
     'Fan-Out Activity C',
     enabled=True,
-    tracing_enabled=False,
     function=Function(
         name='FanoutActivityCEndpoint',
         package=activity_package,

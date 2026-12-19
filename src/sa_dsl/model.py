@@ -1400,7 +1400,6 @@ class TemporalConnector(Connector):
         retry: RetryPolicy | None = None,
         schedule: TemporalSchedule | None = None,
         enabled: bool = True,
-        tracing_enabled: bool | None = None,
     ) -> Endpoint:
         if not isinstance(worker, ActivityWorker):
             raise DslValidationError("Temporal Activity worker must be an ActivityWorker")
@@ -1420,7 +1419,6 @@ class TemporalConnector(Connector):
             function=function,
             temporal_execution_type=TemporalExecutionType.ACTIVITY,
             enabled=enabled,
-            tracing_enabled=tracing_enabled,
             **worker.to_properties(),
             **timeouts.to_properties(),
             **(retry or RetryPolicy()).to_properties(),
