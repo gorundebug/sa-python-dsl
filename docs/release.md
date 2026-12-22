@@ -6,6 +6,11 @@ Runtime pin `2eed04d07a1827ddfcccefffbc224d0f1fc0bda7`.
 Designer MR !289 targets beta. JetBrains 0.1.49 and VS Code 0.1.41 bundle
 Designer 0.1.36 and managed CLI 0.1.31. Functional acceptance uses the previous
 29 conformance gates; heavy checks are not repeated for packaging.
+Both IDE packages are published and their GitHub asset digests match. The
+Claude/Codex and DSL artifacts are uploaded as a draft pending Designer beta
+deployment. Installed MCP handshake and package parity passed. Generator
+v0.2.203 was deployed to AWS beta and promoted to production using identical
+image digests. Both generation smoke tests passed.
 
 # Claude/Codex plugin 0.1.51 release
 

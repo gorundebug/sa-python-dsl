@@ -1,0 +1,66 @@
+{
+  "pluginVersion": "0.1.52",
+  "runtimePin": "2eed04d07a1827ddfcccefffbc224d0f1fc0bda7",
+  "designerVersion": "0.1.36",
+  "managedCliVersion": "0.1.31",
+  "sdkRelease": "v0.2.203",
+  "designerMergeRequest": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/289",
+  "artifacts": {
+    "codex": {
+      "file": "service-architect-codex-0.1.52.zip",
+      "sha256": "1e2351c71bb976f3bf0b57e636a92d1bae5cfe8193bb69383eb8b3364983ff9c",
+      "published": false,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.52"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.52.zip",
+      "sha256": "1e2351c71bb976f3bf0b57e636a92d1bae5cfe8193bb69383eb8b3364983ff9c",
+      "published": false,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.52"
+    },
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "99f26221ec049e3325ddb041402ef6d642c30bbb7c0c74e3274b986ff41cf2ed",
+      "published": false,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.52"
+    },
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.49.zip",
+      "sha256": "5091bb7fa292ff4e219199c029bbf408fe8264eb8cdbfd6124fc8165bbcba7c6",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.49"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.41.vsix",
+      "sha256": "84f9f64d0a4c843c665939d4ab89ccd71c16a1e12fc1516b04526dd14beb40ff",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.41"
+    }
+  },
+  "checks": {
+    "previousConformanceGatesPassed": 29,
+    "archiveSourceParity": "pass",
+    "wheelPythonSourceParity": {
+      "status": "pass",
+      "files": 66
+    },
+    "installedMCP": {
+      "tools": 21,
+      "resources": 8,
+      "status": "pass"
+    },
+    "designerBetaAssetParity": "pending merge and deployment",
+    "jetbrainsRuntimeSourceParity": {
+      "status": "pass",
+      "files": 66
+    },
+    "vscodeRuntimeSourceParity": {
+      "status": "pass",
+      "files": 66
+    },
+    "githubArtifactDigestParity": "pass",
+    "awsBetaGenerationSmoke": "pass",
+    "awsProductionGenerationSmoke": "pass",
+    "awsProductionUsesBetaImageDigests": true
+  }
+}
