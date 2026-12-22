@@ -1,3 +1,12 @@
+# Plugin 0.1.52 / Designer 0.1.36 release
+
+Temporary RocksDB and Aerospike JoinStorage, typed storage settings, ordered Split
+links and Convert are included in the coordinated SDK release v0.2.203.
+Runtime pin `2eed04d07a1827ddfcccefffbc224d0f1fc0bda7`.
+Designer MR !289 targets beta. JetBrains 0.1.49 and VS Code 0.1.41 bundle
+Designer 0.1.36 and managed CLI 0.1.31. Functional acceptance uses the previous
+29 conformance gates; heavy checks are not repeated for packaging.
+
 # Claude/Codex plugin 0.1.51 release
 
 Shared deterministic architecture rules and `spec` task verification guidance.
