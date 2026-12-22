@@ -55,6 +55,7 @@ STREAM_TYPES = {
     "Input",
     "SubStream",
     "Map",
+    "Convert",
     "Filter",
     "Join",
     "MultiJoin",
@@ -136,6 +137,7 @@ OUTPUT_TYPES = {
     "Input",
     "SubStream",
     "Map",
+    "Convert",
     "Join",
     "MultiJoin",
     "Process",
@@ -1174,7 +1176,17 @@ class Validator:
         )
 
     def validate_streams(self) -> None:
+        workflow_services = {
+            stream.service.key for stream in self.streams.values()
+            if stream.type == "Input" and stream.endpoint is not None
+            and stream.endpoint.connector.type == "Temporal"
+            and _prop(stream.endpoint, "temporalExecutionType") == "Workflow"
+        }
         for stream in self.streams.values():
+            if (stream.service.key in workflow_services
+                    and _prop(stream, "joinStorage") in {"RocksDB", "Aerospike"}):
+                self.add(UNSUPPORTED, "capability", f"Temporal Workflow graph requires HashMap storage for stream {stream.name!r}",
+                         self.stream_path(stream) + ".joinStorage", "stream", stream.name, field="joinStorage")
             for field, message in validate_query_bindings(stream):
                 self.add(RANGE, "schema", message, self.stream_path(stream) + "." + field,
                          "stream", stream.name)
@@ -1271,6 +1283,23 @@ class Validator:
                 "joinStorage",
                 stream.type in {"Join", "MultiJoin"},
             )
+            storage_settings = _prop(stream, "joinStorageConfig")
+            if storage_settings is not None:
+                storage_key = {"HashMap": "hashMap", "RocksDB": "rocksdb", "Aerospike": "aerospike"}.get(_prop(stream, "joinStorage"))
+                allowed = {"hashMap": set(), "rocksdb": {"path"}, "aerospike": {"hosts", "namespace", "set", "username", "password", "timeoutMs"}}
+                if (stream.type not in {"Join", "MultiJoin"} or storage_key is None
+                        or not isinstance(storage_settings, dict) or set(storage_settings) != {storage_key}
+                        or not isinstance(storage_settings[storage_key], dict)
+                        or set(storage_settings[storage_key]) - allowed[storage_key]):
+                    self.add(RANGE, "schema", "joinStorageConfig must match the selected storage",
+                             path + ".joinStorageConfig", "stream", stream.name, field="joinStorageConfig")
+                else:
+                    for field, value in storage_settings[storage_key].items():
+                        field_path = path + f".joinStorageConfig.{storage_key}.{field}"
+                        if field == "timeoutMs":
+                            self.minimum(value, 1, field_path, "stream", stream.name, field)
+                        elif not isinstance(value, str) or (field not in {"username", "password"} and not value.strip()):
+                            self.add(RANGE, "schema", f"{field} must be a valid string", field_path, "stream", stream.name, field=field)
             self.enum(
                 _prop(stream, "pattern"),
                 PROCESS_PATTERNS,
@@ -1287,9 +1316,12 @@ class Validator:
                 stream.name,
                 "duration",
             )
-            self.minimum(
-                _prop(stream, "ttl"), 0, path + ".ttl", "stream", stream.name, "ttl"
-            )
+            ttl = _prop(stream, "ttl")
+            if stream.type in {"Join", "MultiJoin"}:
+                self.required(ttl, path + ".ttl", "stream", stream.name, "ttl")
+                self.minimum(ttl, 1, path + ".ttl", "stream", stream.name, "ttl")
+            else:
+                self.minimum(ttl, 0, path + ".ttl", "stream", stream.name, "ttl")
             if stream.type in {"Sink", "Query"} and stream.endpoint is None:
                 self.add(
                     REQUIRED,
@@ -2053,6 +2085,7 @@ class Validator:
                 )
 
         persisted: set[tuple[str, str]] = set()
+        orders: set[tuple[str, str, int]] = set()
         for service in self.project.services.values():
             for link in service.links.values():
                 path = f"$.services.{service.key}.links.{link.key}"
@@ -2077,6 +2110,12 @@ class Validator:
                         link.key,
                         reason="undeclared-graph-edge",
                     )
+                order = _prop(link, "order")
+                if order is not None:
+                    if type(order) is not int or order <= 0 or link.source.type != "Split" or (service.key, link.source.key, order) in orders:
+                        self.add(RANGE, "semantic", "order must be a unique positive integer on an outgoing Split link", path + ".order", "link", link.key)
+                    else:
+                        orders.add((service.key, link.source.key, order))
                 semantics = _prop(link, "callSemantics")
                 self.enum(
                     semantics,

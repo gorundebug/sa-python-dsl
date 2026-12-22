@@ -42,7 +42,7 @@ class ComponentSemanticsTests(unittest.TestCase):
 
     def test_explicit_default_call_equals_inherited(self) -> None:
         project, _, fragments = self.model()
-        fragments[1][0].function_call(fragments[1][1], async_=False)
+        fragments[1][0].function_call(fragments[1][1])
         self.assertEqual(self.diagnostics(project), [])
 
     def test_internal_and_incoming_call_policy_belong_to_component(self) -> None:

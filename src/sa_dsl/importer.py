@@ -85,6 +85,7 @@ _STREAM_METHODS = {
     "Input": "input",
     "SubStream": "substream",
     "Map": "map",
+    "Convert": "convert",
     "Filter": "filter",
     "Join": "join",
     "MultiJoin": "multi_join",
@@ -900,12 +901,11 @@ def yaml_to_python_files(
                     f"Persisted link {edge[0]!r} -> {edge[1]!r} has no graph connection"
                 )
             semantics = link_values.get("callSemantics", CallSemantics.INHERITED.value)
-            if semantics == CallSemantics.INHERITED.value:
+            if semantics == CallSemantics.INHERITED.value and "order" not in link_values:
                 continue
             if (
                 semantics == default_call_semantics
-                and link_values.get("async", False) is False
-                and set(link_values) <= {"callSemantics", "async"}
+                and set(link_values) <= {"callSemantics"}
             ):
                 continue
             non_default_links[edge] = link_values
@@ -932,13 +932,14 @@ def yaml_to_python_files(
                 imports.append(
                     f"from {package}.{service_module} import {service_variable}"
                 )
-            semantics = link_values.pop("callSemantics")
+            semantics = link_values.pop("callSemantics", CallSemantics.INHERITED.value)
             if (
                 semantics == CallSemantics.TASK_POOL.value
                 and "priority" in link_values
             ):
                 semantics = CallSemantics.PRIORITY_TASK_POOL.value
             methods = {
+                CallSemantics.INHERITED.value: "ordered_call",
                 CallSemantics.FUNCTION_CALL.value: "function_call",
                 CallSemantics.TASK_POOL.value: "task_pool_call",
                 CallSemantics.PRIORITY_TASK_POOL.value: "priority_task_pool_call",

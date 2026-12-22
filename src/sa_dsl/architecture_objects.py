@@ -81,6 +81,11 @@ OBJECT_GUIDES = {
         "A meaningful stage transforms the message without collection expansion.",
         "The function emits multiple values or selects a branch.",
         [("Pipeline", "map")], semantics="operator-selection"),
+    "convert": _guide(
+        "Forward one value with a statically checked conversion or assignment.",
+        "The target language permits the conversion without business logic.",
+        "The conversion requires parsing, validation, or a business transformation; use Map.",
+        [("Pipeline", "convert")], semantics="operator-selection"),
     "filter": _guide(
         "Pass or discard a value according to a predicate.",
         "A business condition decides whether the message continues.",

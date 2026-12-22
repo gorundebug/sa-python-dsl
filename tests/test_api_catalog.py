@@ -15,7 +15,7 @@ class ApiCatalogTest(unittest.TestCase):
         self.assertIn("function_call", stream)
         function_call = json.loads(catalog_resource("authoring", "typed-api-Stream-function_call"))
         priority_call = json.loads(catalog_resource("authoring", "typed-api-Stream-priority_task_pool_call"))
-        self.assertIn("async_", function_call["signature"])
+        self.assertIn("order", function_call["signature"])
         self.assertIn("priority", priority_call["signature"])
         self.assertIn("flat_map_iterable", pipeline)
         self.assertNotIn("_stream", pipeline)

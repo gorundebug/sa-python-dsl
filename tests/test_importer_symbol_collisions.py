@@ -25,7 +25,7 @@ class ImporterSymbolCollisionTests(unittest.TestCase):
                                       'source': 'resultStream', 'valueType': 'result', 'functionName': 'Finish'},
                 }},
                 'links': {'resultStream_result_stream': {'from': 'resultStream', 'to': 'result_stream',
-                                                   'callSemantics': 'FunctionCall', 'async': False}},
+                                                   'callSemantics': 'FunctionCall'}},
             }},
             'types': {
                 'result': {'name': 'Result', 'type': 'string', 'useAlias': False},
@@ -37,22 +37,15 @@ class ImporterSymbolCollisionTests(unittest.TestCase):
             if 'functionName' in stream:
                 for field in ('functionPackage', 'functionDescription', 'functionInitializerGroup'):
                     stream.setdefault(field, '')
-        for default_semantics, asynchronous in (
-            ('FunctionCall', None), ('FunctionCall', False), ('FunctionCall', True),
-            ('ParallelCall', False),
-        ):
-            with self.subTest(default_semantics=default_semantics, asynchronous=asynchronous):
+        for default_semantics in ('FunctionCall', 'ParallelCall'):
+            with self.subTest(default_semantics=default_semantics):
                 worker = document['services']['worker']
                 worker['defaultCallSemantics'] = default_semantics
-                link = worker['links']['resultStream_result_stream']
-                link.pop('async', None)
-                if asynchronous is not None:
-                    link['async'] = asynchronous
                 generated = yaml_to_python_files(document, 'collision_roundtrip')
                 restored = yaml.safe_load(python_files_to_yaml(generated.files, generated.entrypoint))
                 service = restored['services']['worker']
                 self.assertEqual(document['services']['worker']['pipelines'], service['pipelines'])
-                if default_semantics == 'FunctionCall' and not asynchronous:
+                if default_semantics == 'FunctionCall':
                     self.assertFalse(service.get('links'))
                 else:
                     self.assertEqual(worker['links'], service['links'])

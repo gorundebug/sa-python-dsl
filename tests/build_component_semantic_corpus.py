@@ -62,11 +62,10 @@ PRICE = (*SERVICE, "pipelines", "update", "updatePrice")
 GROUP = (*SERVICE, "appearance", "components", "groups", "pricing")
 
 
-def policy(source: str, target: str, semantics: str, *, async_: bool = False) -> Edit:
+def policy(source: str, target: str, semantics: str) -> Edit:
     return Edit((*SERVICE, "links"), {
         f"{source}_{target}": {
             "from": source, "to": target, "callSemantics": semantics,
-            **({"async": async_} if semantics == "FunctionCall" else {}),
         },
     })
 
@@ -84,7 +83,6 @@ SCENARIOS = (
     ]),)),
     Scenario("explicit-default-call", True, (policy("updateLoad", "updatePrice", "FunctionCall"),)),
     Scenario("incoming-parallel", False, (policy("updateRequest", "updateLoad", "ParallelCall"),)),
-    Scenario("incoming-async", False, (policy("updateRequest", "updateLoad", "FunctionCall", async_=True),)),
     Scenario("internal-parallel", False, (policy("updateLoad", "updatePrice", "ParallelCall"),)),
     Scenario("outgoing-parallel", True, (policy("updatePrice", "updateResponse", "ParallelCall"),)),
     Scenario("function-name", False, (Edit((*LOAD, "functionName"), "LoadAnotherCustomer"),)),

@@ -10,7 +10,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Iterable, Literal, Mapping, Sequence
+from typing import Any, Iterable, Literal, Mapping, Sequence, TypedDict
 
 import yaml
 from .deployment import Deployment
@@ -145,6 +145,7 @@ class StreamType(str, Enum):
     INPUT = "Input"
     SUBSTREAM = "SubStream"
     MAP = "Map"
+    CONVERT = "Convert"
     FILTER = "Filter"
     JOIN = "Join"
     MULTI_JOIN = "MultiJoin"
@@ -201,6 +202,29 @@ class JoinStorageType(str, Enum):
     HASH_MAP = "HashMap"
     ROCKS_DB = "RocksDB"
     AEROSPIKE = "Aerospike"
+
+
+class HashMapJoinStorageConfig(TypedDict):
+    pass
+
+
+class RocksDBJoinStorageConfig(TypedDict, total=False):
+    path: str
+
+
+class AerospikeJoinStorageConfig(TypedDict, total=False):
+    hosts: str
+    namespace: str
+    set: str
+    username: str
+    password: str
+    timeoutMs: int
+
+
+class JoinStorageSettings(TypedDict, total=False):
+    hashMap: HashMapJoinStorageConfig
+    rocksdb: RocksDBJoinStorageConfig
+    aerospike: AerospikeJoinStorageConfig
 
 
 class ProcessPattern(str, Enum):
@@ -834,6 +858,16 @@ class Pipeline:
             appearance=appearance,
         )
 
+    def convert(
+        self,
+        name: str,
+        *,
+        value_type: TypeDefinition | DataType | str,
+        source: Stream | None = None,
+        appearance: Appearance | None = None,
+    ) -> Stream:
+        return self._stream(name, StreamType.CONVERT, value_type=value_type, source=source, appearance=appearance)
+
     def filter(
         self,
         name: str,
@@ -854,6 +888,7 @@ class Pipeline:
         value_type: TypeDefinition | DataType | str | None = None,
         join_type: JoinType | None = None,
         join_storage: JoinStorageType | None = None,
+        join_storage_config: JoinStorageSettings | None = None,
         ttl: int | None = None,
         renew_ttl: bool | None = None,
         source: Stream | None = None,
@@ -870,6 +905,7 @@ class Pipeline:
             appearance=appearance,
             join_type=join_type,
             join_storage=join_storage,
+            join_storage_config=join_storage_config,
             ttl=ttl,
             renew_ttl=renew_ttl,
         )
@@ -881,6 +917,7 @@ class Pipeline:
         function: Function,
         value_type: TypeDefinition | DataType | str | None = None,
         join_storage: JoinStorageType | None = None,
+        join_storage_config: JoinStorageSettings | None = None,
         ttl: int | None = None,
         renew_ttl: bool | None = None,
         source: Stream | None = None,
@@ -896,6 +933,7 @@ class Pipeline:
             sources=sources,
             appearance=appearance,
             join_storage=join_storage,
+            join_storage_config=join_storage_config,
             ttl=ttl,
             renew_ttl=renew_ttl,
         )
@@ -1552,13 +1590,13 @@ class Stream:
         self,
         target: Stream,
         *,
-        async_: bool | None = None,
+        order: int | None = None,
     ) -> Link:
         return self.service._link(
             self,
             target,
             call_semantics=CallSemantics.FUNCTION_CALL,
-            async_=async_,
+            order=order,
         )
 
     def task_pool_call(
@@ -1566,12 +1604,14 @@ class Stream:
         target: Stream,
         *,
         pool: Pool,
+        order: int | None = None,
     ) -> Link:
         return self.service._link(
             self,
             target,
             call_semantics=CallSemantics.TASK_POOL,
             pool=pool,
+            order=order,
         )
 
     def priority_task_pool_call(
@@ -1580,21 +1620,27 @@ class Stream:
         *,
         pool: Pool,
         priority: int,
+        order: int | None = None,
     ) -> Link:
         return self.service._link(
             self,
             target,
             call_semantics=CallSemantics.PRIORITY_TASK_POOL,
             pool=pool,
+            order=order,
             priority=priority,
         )
 
-    def parallel_call(self, target: Stream) -> Link:
+    def parallel_call(self, target: Stream, *, order: int | None = None) -> Link:
         return self.service._link(
             self,
             target,
             call_semantics=CallSemantics.PARALLEL_CALL,
+            order=order,
         )
+
+    def ordered_call(self, target: Stream, *, order: int) -> Link:
+        return self.service._link(self, target, order=order)
 
     def to_document(self) -> dict[str, Any]:
         return _document(
@@ -1654,7 +1700,7 @@ class Service:
         target: Stream,
         *,
         call_semantics: CallSemantics | str | None = CallSemantics.INHERITED,
-        async_: bool | None = None,
+        order: int | None = None,
         pool: Pool | None = None,
         priority: int | None = None,
     ) -> Link:
@@ -1667,6 +1713,13 @@ class Service:
                 f"Cannot configure link {source.key!r} -> {target.key!r}: "
                 "create the graph connection with >> or << first"
             )
+        if order is not None:
+            if source.type != StreamType.SPLIT.value:
+                raise DslValidationError("order is only supported on outgoing Split links")
+            if type(order) is not int or order <= 0:
+                raise DslValidationError("Split link order must be a positive integer")
+            if any(link.source is source and link.properties.get("order") == order for link in self.links.values()):
+                raise DslValidationError(f"duplicate Split link order {order}")
         link_key = f"{source.key}_{target.key}"
         if not link_key.strip():
             raise DslValidationError("A persisted link key must not be empty")
@@ -1678,7 +1731,7 @@ class Service:
             properties=_properties(
                 {
                     "call_semantics": call_semantics,
-                    "async_": async_,
+                    "order": order,
                     "pool_name": pool_name,
                     "priority": priority,
                 }

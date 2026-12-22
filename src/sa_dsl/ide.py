@@ -22,12 +22,12 @@ from .ide_implementations import implementation_targets
 
 
 STREAM_METHODS = frozenset({
-    "input", "substream", "map", "filter", "join", "multi_join", "process",
+    "input", "substream", "map", "convert", "filter", "join", "multi_join", "process",
     "delay", "flat_map", "flat_map_iterable", "key_by", "merge", "split",
     "case", "sink", "cycle_link", "error", "when",
 })
 LINK_METHODS = frozenset({
-    "function_call", "task_pool_call", "priority_task_pool_call", "parallel_call",
+    "function_call", "task_pool_call", "priority_task_pool_call", "parallel_call", "ordered_call",
 })
 SKIP_DIRS = frozenset({
     ".git", ".venv", "venv", "__pycache__", "build", "dist", ".service-architect",

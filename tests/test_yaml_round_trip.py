@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 
 from sa_dsl.browser import python_files_to_yaml
+from sa_dsl.code_generation import to_api_document
 from sa_dsl.importer import yaml_to_python_files, yaml_to_python_project
 
 
@@ -24,7 +25,7 @@ def normalized_document(document: dict) -> dict:
         links = []
         for link in (service.get("links") or {}).values():
             semantics = link.get("callSemantics", "Inherited")
-            if semantics in ("Inherited", default_semantics):
+            if semantics in ("Inherited", default_semantics) and "order" not in link:
                 continue
             normalized_link = dict(link)
             normalized_link.pop("key", None)
@@ -34,8 +35,8 @@ def normalized_document(document: dict) -> dict:
         service["links"] = sorted(
             links,
             key=lambda link: (
-                link.get("source", ""),
-                link.get("target", ""),
+                link.get("from", ""),
+                link.get("to", ""),
                 link.get("callSemantics", ""),
             ),
         )
@@ -43,6 +44,16 @@ def normalized_document(document: dict) -> dict:
 
 
 class YamlRoundTripTest(unittest.TestCase):
+    def test_convert_and_order_are_preserved_in_api_document(self) -> None:
+        document = yaml.safe_load(CANONICAL_YAML.read_text(encoding="utf-8"))
+        api_document = to_api_document(document)
+        convert = next(stream for stream in api_document["streams"] if stream["name"] == "Convert Order")
+        self.assertEqual(convert["type"], 20)
+        self.assertNotIn("functionName", convert)
+        split = next(stream for stream in api_document["streams"] if stream["name"] == "Split Pipeline")
+        ordered = [link["order"] for link in api_document["links"] if link["from"] == split["id"]]
+        self.assertEqual(sorted(ordered), [1, 2])
+
     def test_kafka_async_keyword_is_not_treated_as_a_variable_name(self) -> None:
         for enabled in (False, True):
             with self.subTest(async_enabled=enabled):
@@ -150,7 +161,7 @@ class YamlRoundTripTest(unittest.TestCase):
     def test_legacy_task_pool_priority_uses_typed_priority_call(self) -> None:
         document = yaml.safe_load(CANONICAL_YAML.read_text(encoding="utf-8"))
         link = document["services"]["orderService"]["links"][
-            "processOrder_splitPipeline"
+            "convertOrder_splitPipeline"
         ]
         link["callSemantics"] = "TaskPool"
 

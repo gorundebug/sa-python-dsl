@@ -38,7 +38,7 @@ def cases() -> list[Case]:
 class SharedComponentCorpusTests(unittest.TestCase):
     def test_canonical_component_contract(self) -> None:
         scenarios = cases()
-        self.assertEqual(len(scenarios), 24)
+        self.assertEqual(len(scenarios), 23)
         for case in scenarios:
             with self.subTest(case=case.name):
                 document = mapping(json_value(yaml.safe_load(case.yaml)))

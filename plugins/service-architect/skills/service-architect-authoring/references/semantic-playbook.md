@@ -108,16 +108,28 @@ type; MultiJoin value types may differ. Establish key and correlation behavior
 before adding either operator; arrival order is not correlation.
 
 Join accepts `INNER`, `LEFT`, `RIGHT`, or `OUTER`; MultiJoin has no `join_type`
-argument in the typed API. Both require configured storage. TTL is milliseconds;
-a positive TTL bounds retained state, and `renew_ttl` extends retention on new
-arrivals while the callback keeps the key. The join callback result determines
-whether retained values are complete and can be cleared.
+argument in the typed API. Configure HashMap, RocksDB, or Aerospike and a positive
+TTL in milliseconds. The service validates TTL at initialization and when
+reloading configuration. A message context deadline takes precedence, and
+`renew_ttl` extends retention on new arrivals while the callback keeps the key.
+All stores are temporary and instance-local in semantics. RocksDB offloads
+serialized values to local disk; Aerospike offloads them to a remote namespace.
+Backend settings use the typed `join_storage_config` argument and the generated
+`joinStorage` configuration group. Select exactly one backend configuration.
+A key generation's serialized values must fit in one Aerospike record. Active key
+and expiration metadata stay in the local process.
+A service restart begins with empty join state. Temporal Workflow graphs require HashMap storage; external database I/O runs in activities or ordinary service graphs. The callback's final error
+argument is empty on successful storage access. On failure it carries the error,
+input collections are empty, and the return value is ignored. The SDK logs and
+counts storage errors. On the normal path the callback result determines whether
+retained values are complete and can be cleared.
 
 ### Operator selection
 
 | Intent | Operator |
 |---|---|
-| Transform one input into one output | `map` |
+| Transform one input into one output with a Function | `map` |
+| Forward one value through a statically checked conversion or assignment | `convert` |
 | Retain or discard the input | `filter` |
 | Perform side-effect/output processing with an error output | `process` |
 | Produce zero or more outputs using a Function | `flat_map` |
@@ -137,10 +149,12 @@ Process merely because the business text says "process".
 
 | Intent | Typed API | Required arguments | Important exclusion |
 |---|---|---|---|
-| Invoke directly under function-call semantics | `source.function_call(target, async_=...)` | optional `async_` | Not a worker queue |
-| Submit to a worker pool | `source.task_pool_call(target, pool=workers)` | `pool` | Does not express priority |
-| Submit to a prioritized worker queue | `source.priority_task_pool_call(target, pool=workers, priority=n)` | `pool`, `priority` | Does not create fan-out |
-| Dispatch every incoming message without a pool | `source.parallel_call(target)` | none | Does not expand iterables or create graph branches |
+| Invoke directly under function-call semantics | `source.function_call(target, order=None)` | none | Not a worker queue |
+| Submit to a worker pool | `source.task_pool_call(target, pool=workers, order=None)` | `pool` | Does not express priority |
+| Submit to a prioritized worker queue | `source.priority_task_pool_call(target, pool=workers, priority=n, order=None)` | `pool`, `priority` | Does not create fan-out |
+| Dispatch every incoming message without a pool | `source.parallel_call(target, order=None)` | none | Does not expand iterables or create graph branches |
+
+For outgoing Split edges, optional `order` is a unique positive integer. Ordered branches dispatch first in ascending order, followed by unordered branches in declaration order. Use `source.ordered_call(target, order=1)` to preserve inherited call semantics.
 
 First declare the edge using `source >> target`, `target << source`, `source=`,
 `sources=`, or `from_sources()`. Only then call a specialized method. The call

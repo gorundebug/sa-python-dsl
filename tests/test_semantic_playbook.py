@@ -27,7 +27,7 @@ class SemanticPlaybookContractTest(unittest.TestCase):
         resource = json.loads(catalog_resource("semantics", "call-semantics"))
         values = resource["values"]
         self.assertEqual(
-            "source.priority_task_pool_call(target, pool=pool, priority=priority)",
+            "source.priority_task_pool_call(target, pool=pool, priority=priority, order=None)",
             values["PriorityTaskPool"]["api"],
         )
         self.assertIn(

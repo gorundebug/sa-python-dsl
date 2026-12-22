@@ -58,7 +58,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
         },
         "operators": {
             "operators": [
-                "Input", "SubStream", "Map", "Filter", "FlatMap", "FlatMapIterable", "KeyBy",
+                "Input", "SubStream", "Map", "Convert", "Filter", "FlatMap", "FlatMapIterable", "KeyBy",
                 "Join", "MultiJoin", "Merge", "Split", "Case", "When", "Process",
                 "Delay", "CycleLink", "Sink", "Query", "Error",
             ],
@@ -199,32 +199,32 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "values": {
                 "Inherited": {
                     "meaning": "Use the owning service default call semantics.",
-                    "api": "ordinary graph connection",
+                    "api": "ordinary graph connection, or source.ordered_call(target, order=1)",
                     "requires": [],
                 },
                 "FunctionCall": {
-                    "meaning": "Invoke the downstream stream directly; async_ is the only optional link property for this mode.",
-                    "api": "source.function_call(target, async_=None)",
+                    "meaning": "Invoke the downstream stream directly. Outgoing Split links may specify order.",
+                    "api": "source.function_call(target, order=None)",
                     "requires": [],
-                    "optional": ["async_"],
+                    "optional": ["order"],
                     "doesNotMean": ["worker queue", "collection fan-out"],
                 },
                 "TaskPool": {
                     "meaning": "Enqueue the downstream invocation in a named FIFO worker pool.",
-                    "api": "source.task_pool_call(target, pool=pool)",
+                    "api": "source.task_pool_call(target, pool=pool, order=None)",
                     "requires": ["pool"],
                     "doesNotMean": ["priority ordering", "collection fan-out"],
                 },
                 "PriorityTaskPool": {
                     "meaning": "Enqueue the downstream invocation in a named priority worker pool; larger priorities run first.",
-                    "api": "source.priority_task_pool_call(target, pool=pool, priority=priority)",
+                    "api": "source.priority_task_pool_call(target, pool=pool, priority=priority, order=None)",
                     "requires": ["pool", "priority"],
                     "priorityRange": [0, 255],
                     "doesNotMean": ["collection fan-out", "independent parallel branch"],
                 },
                 "ParallelCall": {
                     "meaning": "Dispatch every incoming message using runtime parallel-call semantics without a pool.",
-                    "api": "source.parallel_call(target)",
+                    "api": "source.parallel_call(target, order=None)",
                     "requires": [],
                     "doesNotMean": ["iterable expansion", "new graph branch", "worker-pool selection"],
                 },
@@ -233,7 +233,8 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
                 "Choose graph topology before invocation semantics.",
                 "Do not infer a method from the word parallel alone.",
                 "Declare the graph edge before calling a typed call-semantics method.",
-                "Omit a link override when it equals the service default call semantics.",
+                "Omit a link override when it equals the service default call semantics and no Split dispatch order is specified.",
+                "Split links may specify a unique positive order. Ordered branches dispatch first in increasing order; unordered branches retain declaration order. The order of completion of independently scheduled branches is unspecified.",
                 "Declare the specialized link where the graph connection is added.",
                 "A persisted Link must correspond to a real stream connection.",
             ],
@@ -279,8 +280,12 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "rules": [
                 "All inputs use the same comparable key type; MultiJoin value types may differ.",
                 "Arrival order is not correlation.",
-                "Positive TTL bounds retained state and renewTTL extends it on arrivals while the callback keeps the key.",
-                "Decide partial-failure behavior before connecting error paths.",
+                "All Join/MultiJoin storage strategies require a positive TTL in milliseconds, validated at service initialization. A context deadline takes precedence; renewTTL extends retention on arrivals while the callback keeps the key.",
+                "A Temporal Workflow graph must use HashMap; native database I/O belongs to an Activity or an ordinary service graph.",
+                "HashMap uses memory, RocksDB uses local disk, and Aerospike uses a remote database for serialized values. All are temporary stores isolated per running instance; a restart begins without retained keys.",
+                "External storage keeps active key and expiration metadata locally. Aerospike stores each key generation in a single record; the configured record size limit also limits the retained values for that key.",
+                "Join/MultiJoin business callbacks receive a final error argument. On storage failure values are empty, the return value is ignored, and the SDK logs and counts the failure.",
+                "Use the typed join_storage_config argument for initial backend settings. RocksDB uses rocksdb.path; Aerospike uses aerospike.hosts, namespace, set, username, password and timeoutMs. The generated runtime joinStorage group contains exactly one typed backend config. Supply credentials through environment variables.",
             ],
         },
         "error-handling": {
@@ -302,10 +307,10 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
         },
         "authoring-api": {
             "connectionMethods": [
-                "function_call(target, async_=None)",
-                "task_pool_call(target, pool=pool)",
-                "priority_task_pool_call(target, pool=pool, priority=priority)",
-                "parallel_call(target)",
+                "function_call(target, order=None)",
+                "task_pool_call(target, pool=pool, order=None)",
+                "priority_task_pool_call(target, pool=pool, priority=priority, order=None)",
+                "parallel_call(target, order=None)",
             ],
             "wiring": {
                 "source >> target": "Set the target primary source and return target.",
@@ -318,6 +323,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
         },
         "operator-selection": {
             "Map": "Transform one input into one output.",
+            "Convert": "Convert one value to the declared output type using the language type system. No user Function or maker. Python and TypeScript require static assignability; Go, Rust and C++ check their native conversion at compile time.",
             "Filter": "Retain or discard the input.",
             "Process": "Execute or collect with a dedicated error output; do not choose it from the business verb process alone.",
             "FlatMap": "Use a Function to emit zero or more outputs.",

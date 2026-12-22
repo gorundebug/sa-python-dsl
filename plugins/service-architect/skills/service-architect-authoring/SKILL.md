@@ -37,7 +37,7 @@ Pass business data in typed messages and inject narrow stage capabilities.
 A meaningful label on Process does not justify hidden transport orchestration.
 
 Separate cardinality, topology, and invocation semantics. `FlatMap` or
-`FlatMapIterable` expands one value into multiple values. `Split` broadcasts
+`FlatMapIterable` expands one value into multiple values. `Convert` forwards one value using the target language’s statically checked conversion or assignment, without a user function. `Split` broadcasts
 each existing value to multiple graph consumers. `PriorityTaskPool` selects a
 priority worker queue, while `ParallelCall` dispatches each incoming message
 without a pool; neither operation expands a collection. For boundaries chosen

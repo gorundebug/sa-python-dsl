@@ -164,9 +164,9 @@ class _ServiceGraph:
             if semantics in (None, "", "Inherited"):
                 semantics = service_properties.get("defaultCallSemantics")
             policy: dict[str, _JSONValue] = {"callSemantics": semantics}
-            if semantics == "FunctionCall":
-                policy["async"] = props.get("async", False)
-            elif semantics in ("TaskPool", "PriorityTaskPool"):
+            if source.type == "Split":
+                policy["order"] = props.get("order", 0)
+            if semantics in ("TaskPool", "PriorityTaskPool"):
                 policy["poolName"] = props.get("poolName", "Default")
                 if semantics == "PriorityTaskPool":
                     policy["priority"] = props.get("priority", 0)
