@@ -9,6 +9,10 @@ Designer MR !298 targets beta. JetBrains 0.1.50 and VS Code 0.1.42 share
 Designer 0.1.37 and managed CLI 0.1.32. The pinned MCP handshake passed with
 21 tools and 8 resources. Functional acceptance was completed before release;
 heavy checks are excluded from release packaging.
+All five artifacts have been published and their GitHub digests match.
+Designer beta assets match the packaged hashes after MR !298 merged.
+The coordinated release completed across all 22 repositories. Generator v0.2.204
+passed the beta and production generation smoke tests using identical images.
 
 # Plugin 0.1.52 / Designer 0.1.36 release
 
