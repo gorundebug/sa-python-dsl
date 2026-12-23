@@ -1,3 +1,15 @@
+# Plugin 0.1.53 / Designer 0.1.37 release
+
+Process `VisualStyle` replaces the obsolete execution pattern. The 20 optional
+styles are preserved by typed authoring, generated runtime configurations and
+status graphs. MCP includes the authored-intent selection guidance, including
+when to omit a style. SDK release v0.2.204; runtime pin
+`1b417de88be3f60938b1394019386d8f2008fe0b`.
+Designer MR !298 targets beta. JetBrains 0.1.50 and VS Code 0.1.42 share
+Designer 0.1.37 and managed CLI 0.1.32. The pinned MCP handshake passed with
+21 tools and 8 resources. Functional acceptance was completed before release;
+heavy checks are excluded from release packaging.
+
 # Plugin 0.1.52 / Designer 0.1.36 release
 
 Temporary RocksDB and Aerospike JoinStorage, typed storage settings, ordered Split
