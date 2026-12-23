@@ -132,7 +132,7 @@ GRPC_METHODS = {
 HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT"}
 JOIN_TYPES = {"Inner", "Left", "Right", "Outer", 1, 2, 3, 4}
 JOIN_STORAGES = {"HashMap", "RocksDB", "Aerospike", 1, 2, 3}
-PROCESS_PATTERNS = {"Execute", "Collect", 1, 2}
+VISUAL_STYLES = {"read", "report", "invoke", "authorize", "verify", "select", "prepare", "record", "reserve", "release", "admit", "reconcile", "publish", "await", "retry", "analyze", "route", "purge", "account", "authenticate"}
 OUTPUT_TYPES = {
     "Input",
     "SubStream",
@@ -1300,14 +1300,14 @@ class Validator:
                             self.minimum(value, 1, field_path, "stream", stream.name, field)
                         elif not isinstance(value, str) or (field not in {"username", "password"} and not value.strip()):
                             self.add(RANGE, "schema", f"{field} must be a valid string", field_path, "stream", stream.name, field=field)
-            self.enum(
-                _prop(stream, "pattern"),
-                PROCESS_PATTERNS,
-                path + ".pattern",
-                "stream",
-                stream.name,
-                "pattern",
-            )
+            visual_style = _prop(stream, "visualStyle")
+            if visual_style is not None:
+                if stream.type != "Process":
+                    self.add(RANGE, "schema", "visualStyle is only supported by Process",
+                             path + ".visualStyle", "stream", stream.name, field="visualStyle")
+                if not isinstance(visual_style, str) or visual_style not in VISUAL_STYLES:
+                    self.add(UNKNOWN_ENUM, "schema", f"stream {stream.name!r} has unknown visualStyle {visual_style!r}",
+                             path + ".visualStyle", "stream", stream.name, field="visualStyle", actual=visual_style)
             self.minimum(
                 _prop(stream, "duration"),
                 0,

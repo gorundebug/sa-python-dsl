@@ -2,6 +2,7 @@ from sa_dsl import (
     Appearance,
     Function,
     LOCAL_MODULE,
+    VisualStyle,
 )
 
 from processorder.endpoints.local_cron import endpoint_analytics_schedule
@@ -27,6 +28,7 @@ consume_order_processed = analytics_pipeline.input(
 
 count_order_processed = analytics_pipeline.process(
     'Count Order Processed',
+    visual_style=VisualStyle.ACCOUNT,
     function=Function(
         name='CountOrderProcessed',
         package=analytics_package,

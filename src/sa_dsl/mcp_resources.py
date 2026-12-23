@@ -325,7 +325,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "Map": "Transform one input into one output.",
             "Convert": "Convert one value to the declared output type using the language type system. No user Function or maker. Python and TypeScript require static assignability; Go, Rust and C++ check their native conversion at compile time.",
             "Filter": "Retain or discard the input.",
-            "Process": "Execute or collect with a dedicated error output; do not choose it from the business verb process alone.",
+            "Process": "Execute business processing with result and error collectors. Optional authored icon intent: servicegen://semantics/process-visual-style.",
             "FlatMap": "Use a Function to emit zero or more outputs.",
             "FlatMapIterable": "Expand an iterable input without a Function.",
             "KeyBy": "Produce KeyValue<K,V>; K must be comparable and enables keyed operations.",
@@ -335,9 +335,50 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "Delay": "Defer delivery using duration and delay Function semantics.",
             "CycleLink": "Close an intentional feedback loop while keeping the ordinary graph acyclic.",
         },
-        "process-patterns": {
-            "Execute": "Perform a side effect and synchronously emit zero or more results.",
-            "Collect": "Accumulate results and emit them in a batch.",
+        "process-visual-style": {
+            "contract": "An optional, authored hint on a Process node that records what the author intended the node to do. It is a reading aid for humans and agents that later modify the model. It provides no guarantee or evidence of behavior and does not influence code generation or runtime execution. The value is persisted for graph and status-page presentation. A judge may cross-check it against declared dependencies and topology and report contradictions; the field itself proves nothing.",
+            "factory": "pipeline.process(..., visual_style=VisualStyle.RESERVE)",
+            "omitWhenUnsure": [
+                "If no value is a clear match, omit the style. An absent style costs one glance at the description. A wrong style misleads readers of architecture diffs, change summaries and reviews. Leaving it empty is always correct and never a defect.",
+                "Do not choose the nearest value merely to fill the field. Classify the actual action, not the subject matter or the function name. A node dealing with payments qualifies as account only when it records or computes cost, usage or balance."
+            ],
+            "values": {
+                "read": "The node returns existing state. If it never ran, nothing in the system would differ.",
+                "prepare": "The node derives or builds a value for a later node. No durable effect of its own.",
+                "analyze": "The node runs native computation over media or data. Expensive, deterministic, no external effect.",
+                "verify": "The node compares a claim against an authoritative source and denies by default. Failure means refusal, not error.",
+                "authenticate": "The node establishes who the caller is.",
+                "authorize": "The node decides whether an actor may do something. Its output is a permission, not data.",
+                "select": "The node chooses among alternatives that were all already permitted.",
+                "route": "The node chooses which owner, instance or destination handles the work. The choice is an address.",
+                "admit": "The node decides whether work enters the system and binds it if so. A decision plus a claim.",
+                "reserve": "The node takes a claim on a bounded resource: quota, slot, capacity. A matching release must exist.",
+                "release": "The node returns a previously taken claim.",
+                "record": "The node writes durable state the system will later read back.",
+                "publish": "The node makes an already-written artifact available outside the producing component.",
+                "invoke": "The node calls a system outside this service's trust boundary. After a failure the outcome may be unknown.",
+                "await": "The node blocks until an external condition holds or a deadline expires.",
+                "retry": "The node repeats a previously failed attempt under an explicit policy.",
+                "reconcile": "The node compares two independent records of the same facts and resolves the difference.",
+                "account": "The node records or computes cost, usage or balance.",
+                "purge": "The node removes state that retention policy no longer requires.",
+                "report": "The node emits an observation outward. It must not influence control flow, and its failure must not fail the business path."
+            },
+            "howToChoose": [
+                "Ask what the node does to the world, not what it is about.",
+                "If the answer is a sentence with one verb, look for that verb in the values.",
+                "If two values fit, prefer the stronger effect: invoke over record, record over read.",
+                "If still choosing between two, or if the node does several unrelated things, omit the style. Consider whether the node should be split into independently meaningful stages."
+            ],
+            "oftenConfused": [
+                "authenticate establishes identity; authorize decides what that identity may do.",
+                "verify checks one claim against an authoritative source; reconcile compares two independent records of the same facts.",
+                "select picks a value among permitted options; route picks where the work goes.",
+                "record writes; publish exposes something already written.",
+                "reserve takes a claim only; admit decides and takes a claim.",
+                "read returns existing state; prepare computes something new from it.",
+                "report sends an observation nobody acts on; if downstream acts on its output, report is not appropriate."
+            ]
         },
         "pools": {
             "TaskPool": "Named FIFO worker queue.",

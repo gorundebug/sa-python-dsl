@@ -35,6 +35,9 @@ and canonical examples first. Keep each independent handler in its own named
 pipeline with fresh nodes; reuse function implementations, not handler nodes.
 Pass business data in typed messages and inject narrow stage capabilities.
 A meaningful label on Process does not justify hidden transport orchestration.
+When authoring a Process, read `servicegen://semantics/process-visual-style`
+for optional visual intent. Only choose a clear match to the actual stage purpose.
+Omit it if unsure.
 
 Separate cardinality, topology, and invocation semantics. `FlatMap` or
 `FlatMapIterable` expands one value into multiple values. `Convert` forwards one value using the target language’s statically checked conversion or assignment, without a user function. `Split` broadcasts

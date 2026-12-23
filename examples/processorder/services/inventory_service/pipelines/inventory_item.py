@@ -2,6 +2,7 @@ from sa_dsl import (
     Appearance,
     Function,
     LOCAL_MODULE,
+    VisualStyle,
 )
 
 from processorder.endpoints.inventory_service_api import endpoint_process_order_item
@@ -22,6 +23,7 @@ process_inventory_item = inventory_item_pipeline.input(
 
 get_inventory_item_data = inventory_item_pipeline.process(
     'Get Inventory Item Data',
+    visual_style=VisualStyle.ADMIT,
     function=Function(
         name='GetInventoryItemData',
         package=inventory_item_package,

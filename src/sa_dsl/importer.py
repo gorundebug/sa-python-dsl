@@ -40,7 +40,7 @@ from .model import (
     LocalType,
     Observability,
     Python,
-    ProcessPattern,
+    VisualStyle,
     ProgrammingLanguage,
     Project,
     ScheduleMissedRunPolicy,
@@ -77,7 +77,7 @@ _ENUM_FIELDS = {
     "missedRunPolicy": ScheduleMissedRunPolicy,
     "joinType": JoinType,
     "joinStorage": JoinStorageType,
-    "pattern": ProcessPattern,
+    "visualStyle": VisualStyle,
     "definitionFormat": TypeDefinitionFormat,
 }
 
@@ -262,7 +262,7 @@ def _dsl_imports(body: str) -> str:
         "Observability",
         "Python",
         "Package",
-        "ProcessPattern",
+        "VisualStyle",
         "ProgrammingLanguage",
         "Project",
         "ROOT_PACKAGE",

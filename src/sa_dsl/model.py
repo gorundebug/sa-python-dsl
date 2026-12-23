@@ -227,9 +227,29 @@ class JoinStorageSettings(TypedDict, total=False):
     aerospike: AerospikeJoinStorageConfig
 
 
-class ProcessPattern(str, Enum):
-    EXECUTE = "Execute"
-    COLLECT = "Collect"
+class VisualStyle(str, Enum):
+    """Optional Process presentation metadata. See servicegen://semantics/process-visual-style."""
+
+    READ = "read"
+    REPORT = "report"
+    INVOKE = "invoke"
+    AUTHORIZE = "authorize"
+    VERIFY = "verify"
+    SELECT = "select"
+    PREPARE = "prepare"
+    RECORD = "record"
+    RESERVE = "reserve"
+    RELEASE = "release"
+    ADMIT = "admit"
+    RECONCILE = "reconcile"
+    PUBLISH = "publish"
+    AWAIT = "await"
+    RETRY = "retry"
+    ANALYZE = "analyze"
+    ROUTE = "route"
+    PURGE = "purge"
+    ACCOUNT = "account"
+    AUTHENTICATE = "authenticate"
 
 
 class TypeDefinitionFormat(str, Enum):
@@ -943,7 +963,7 @@ class Pipeline:
         name: str,
         *,
         function: Function,
-        pattern: ProcessPattern | None = None,
+        visual_style: VisualStyle | None = None,
         value_type: TypeDefinition | DataType | str | None = None,
         source: Stream | None = None,
         appearance: Appearance | None = None,
@@ -954,7 +974,7 @@ class Pipeline:
             function=function,
             source=source,
             appearance=appearance,
-            pattern=pattern,
+            visual_style=visual_style,
             value_type=value_type,
         )
 

@@ -24,7 +24,7 @@ _WireType: TypeAlias = tuple[bool, str, str]
 
 _DISPLAY_TOPOLOGY = {
     "name", "description", "functionDescription", "source", "sources",
-    "errorStream", "endpoint", "appearance", "pipeline", "component",
+    "errorStream", "endpoint", "appearance", "pipeline", "component", "visualStyle",
 }
 
 

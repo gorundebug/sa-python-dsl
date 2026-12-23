@@ -45,7 +45,6 @@ _ENUM_VALUES = {
     "connectorType": {"HTTP": 1, "gRPC": 2, "Kafka": 3, "Custom": 4, "Cron": 5, "Temporal": 6, "NATS": 7, "JetStream": 8, "RabbitMQ": 9, "RedisStreams": 10, "Pulsar": 11, "PostgreSQLBun": 12, "PostgreSQLKysely": 13, "PostgreSQLSQLAlchemy": 14, "PostgreSQLSQLx": 15, "PostgreSQLUserver": 16, "PostgreSQLLibpq": 17, "S3AWS": 18, "S3Userver": 19},
     "joinType": {"Inner": 1, "Left": 2, "Right": 3, "Outer": 4},
     "joinStorage": {"HashMap": 1, "RocksDB": 2, "Aerospike": 3},
-    "processPattern": {"Execute": 1, "Collect": 2},
     "definitionFormat": {"Native": 1, "Protobuf": 2, "FlatBuffers": 3, "CapNProto": 4, "OpenAPI": 5},
     "grpcMethodType": {"NoStreaming": 1, "ClientStreaming": 2, "ServerStreaming": 4, "BidirectionalStreaming": 5},
 }
@@ -301,8 +300,6 @@ def to_api_document(document: Mapping[str, Any]) -> dict[str, Any]:
                 stream[key] = _enum("joinType", value)
             elif key == "joinStorage":
                 stream[key] = _enum("joinStorage", value)
-            elif key == "pattern":
-                stream[key] = _enum("processPattern", value)
             else:
                 stream[key] = value
         resolved_streams.append(stream)

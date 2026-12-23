@@ -141,9 +141,11 @@ retained values are complete and can be cleared.
 | Defer delivery by a computed/fixed duration contract | `delay` |
 | Close an intentional feedback loop | `cycle_link` |
 
-For Process, `EXECUTE` performs a side effect and may synchronously emit zero or
-more results. `COLLECT` accumulates and emits results in a batch. Do not choose
-Process merely because the business text says "process".
+Process invokes the business handler with result and error collectors.
+Use `visual_style=VisualStyle.RESERVE` or another value when the declared stage
+purpose clearly matches that style. For the complete selection guidance, read
+`servicegen://semantics/process-visual-style`. Omit the hint when unsure. This
+metadata affects only graph and status-page presentation.
 
 ## 3. Choose invocation semantics
 

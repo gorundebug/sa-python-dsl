@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 
 from sa_dsl.mcp_resources import catalog_resource
+from sa_dsl import VisualStyle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +55,14 @@ class SemanticPlaybookContractTest(unittest.TestCase):
         self.assertIn("FlatMapIterable or FlatMap", fan_out["shape"])
         self.assertIn("Optional Split broadcast", fan_out["shape"])
         self.assertIn("stable Temporal schedule ID", temporal["scheduled"])
+
+    def test_process_visual_style_guidance_matches_closed_enum(self) -> None:
+        resource = json.loads(catalog_resource("semantics", "process-visual-style"))
+        self.assertEqual(set(resource["values"]), {style.value for style in VisualStyle})
+        self.assertEqual(len(resource["values"]), 20)
+        self.assertIn("omit", resource["omitWhenUnsure"][0])
+        self.assertIn("status-page", resource["contract"])
+        self.assertEqual(len(resource["oftenConfused"]), 7)
 
     def test_operator_and_boundary_rules_match_typed_api(self) -> None:
         operators = json.loads(
