@@ -1,3 +1,17 @@
+# Plugin 0.1.54 / Designer 0.1.38 release
+
+Coordinated SDK and generator release v0.2.205 completed across all 22
+repositories. Canonical example dependency pins and lockfiles were refreshed.
+The DSL runtime pin is `958412ed947e49a2537c5dadd82e61ed44967533`.
+The release includes expanded architecture rules and MCP guidance, stricter
+model and generator validation, and updated connector and node selection guidance.
+
+Designer MR !305 merged into beta. The published 0.1.38 JS and CSS match the
+packaged hashes. JetBrains 0.1.51 and VS Code 0.1.43 share managed CLI 0.1.33.
+All five artifacts are published and their GitHub digests match. The wheel
+and both IDE packages contain all 73 pinned runtime files. The installed MCP
+handshake passed (21 tools, 8 resources). Heavy checks were not repeated.
+
 # Plugin 0.1.53 / Designer 0.1.37 release
 
 Process `VisualStyle` replaces the obsolete execution pattern. The 20 optional

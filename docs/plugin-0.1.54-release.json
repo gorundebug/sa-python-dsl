@@ -1,0 +1,69 @@
+{
+  "pluginVersion": "0.1.54",
+  "runtimePin": "958412ed947e49a2537c5dadd82e61ed44967533",
+  "designerVersion": "0.1.38",
+  "managedCliVersion": "0.1.33",
+  "sdkRelease": "v0.2.205",
+  "generatorCommit": "5a7f301bf6de2b2aa379c3c26552b530b4972b36",
+  "designerMergeRequest": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/305",
+  "artifacts": {
+    "codex": {
+      "file": "service-architect-codex-0.1.54.zip",
+      "sha256": "f7c64680d59a76f94143f437f260ff90c4ae14f2491c52279073596820c348cd",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.54"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.54.zip",
+      "sha256": "f7c64680d59a76f94143f437f260ff90c4ae14f2491c52279073596820c348cd",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.54"
+    },
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "3e03cd9cde1b0065a7b8f130d2f0ab2f82ee34b3d9e2eac033625353b8a9944d",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.54"
+    },
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.51.zip",
+      "sha256": "828f9ee51b98c9e5ba2a19f27d4858a6a1c871deab083ab02c23667e586ad085",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.51"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.43.vsix",
+      "sha256": "723e9eaaef9d07867974854e7eb62089a5a16a27f9bf2124c393cb8b41b9999c",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.43"
+    }
+  },
+  "checks": {
+    "archiveSourceParity": "pass",
+    "wheelPythonSourceParity": {
+      "status": "pass",
+      "files": 73
+    },
+    "installedMCP": {
+      "tools": 21,
+      "resources": 8,
+      "status": "pass"
+    },
+    "designerBetaAssetParity": "pass",
+    "designerAssetHashes": {
+      "designer.js": "964403e32197bcc96b50050264098a57f0c012abfcbb0d02ebc6dafb1acb1cf5",
+      "designer.css": "d294f692442b4477c7403833bbb68e989f86737ecab16fa3c561b8b896c65240"
+    },
+    "jetbrainsRuntimeSourceParity": {
+      "status": "pass",
+      "files": 73
+    },
+    "vscodeRuntimeSourceParity": {
+      "status": "pass",
+      "files": 73
+    },
+    "githubArtifactDigestParity": "pass",
+    "coordinatedRepositories": 22,
+    "heavyChecksRepeated": false
+  }
+}
