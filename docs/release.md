@@ -1,3 +1,17 @@
+# Plugin 0.1.55 / SDK v0.2.206 release
+
+Refined architecture rules, service composition and change-gate guidance.
+All 22 coordinated repositories were published at v0.2.206, with synchronized
+canonical example revisions. The DSL runtime pin is
+`098b24eaf4c7f442937fd3e573e6def84623a91f`.
+Designer 0.1.38 is unchanged; the published beta asset hashes were verified.
+JetBrains 0.1.52 and VS Code 0.1.44 share managed CLI 0.1.34.
+All five release artifacts are public and their GitHub digests match.
+The wheel and both IDE packages contain all 73 pinned runtime files.
+Installed MCP handshake passed (21 tools, 8 resources). Heavy checks were not
+repeated. The release script completed despite the existing unknown-revision
+messages for nested model_go modules during mixed-example go mod tidy -e.
+
 # Plugin 0.1.54 / Designer 0.1.38 release
 
 Coordinated SDK and generator release v0.2.205 completed across all 22
