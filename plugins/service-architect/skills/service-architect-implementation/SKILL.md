@@ -5,8 +5,7 @@ description: Implement, change or review generated Service Architect business co
 
 # Implement the modeled process
 
-Read `servicegen://authoring/implementation-guidelines` before changing sources,
-sinks, makers or lifecycle integration. Use `describe_architecture_object` and
+Read the choice topic named in the affected task before implementation and the action gate for the change. Use `describe_architecture_object` and
 cached capabilities to find the existing mechanism; read actual SDK contracts and
 canonical examples before deciding that a capability is missing. These resources
 are guidance, not an alternative DSL or proof of backend support.
@@ -37,7 +36,7 @@ that spans several actions.
 
 ## Architecture rules and task verification
 
-Read `servicegen://authoring/architecture-rules` (local copy: [architecture rules](references/architecture-rules.md)). The IDs are shared with the generated checker. Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Complete a connected capability, check the manual items when satisfied, and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task spec/owner/taskN.md"` for the affected tasks together. The checker records successful verification and progress; multiple task paths are supported. Read every rule status. `review_required` and `unverified` remain open review obligations even when no lint diagnostic is reported. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
+Use `servicegen://authoring/review-queue` for current review obligations. The shared rule IDs come from the generated checker and [architecture rules](references/architecture-rules.md). Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Follow `spec/implementation-order.md` and the implementation-order.md files in each service and pipeline directory; filenames identify functions and the order files describe the sequence from the graph inputs. Complete a connected capability, check the manual items when satisfied, and set `TASK_PATH` to the exact project-relative `path` in `spec/tasks.generated.json` (including its package prefix when present) and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task $TASK_PATH"` for the affected tasks together. The checker records successful verification and progress; multiple task paths are supported. After implementation, use `next_review_item(task=...)` and `answer_review_item` with exact citations and issued fingerprints, or the generated CLI. Read the linked guidance when a finding is returned, then fix and answer the new unit. Review every rule status. `review_required` and `unverified` remain open obligations; `gated` names the corresponding change gate. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
 
 ## Keep the model and code aligned
 
@@ -384,7 +383,7 @@ endpoints and result/error connections. A direct function test or YAML export is
 not proof of runtime wiring. Report implemented versus verified behavior separately
 and keep the functional plan current.
 
-Use `servicegen://authoring/review-checklist` before completion. For code-call
+Use the current review queue before completion. For code-call
 navigation, current Go IDE analysis runs only on Refresh over saved sources and
 resolved dependencies; it follows helper/interface calls to modeled business
 ancestors. Multiple ancestors mean multiple links, none means no business link.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -98,7 +98,38 @@
       "requirement": "Use the node-specific maker with the received context, concrete config, environment and typed Dependencies. Construct required capabilities during initialization; only share state through explicit dependencies. Missing required dependencies fail initialization.",
       "remediation": "Review construction, dependency validation, lifetime and capability selection through the actual maker.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "code.file",
+      "candidates": {
+        "code": {
+          "golang": {
+            "declares": "\\bfunc\\s+Make\\w+\\s*\\("
+          },
+          "python": {
+            "declares": "\\bdef\\s+make_\\w+\\s*\\("
+          },
+          "typescript": {
+            "declares": "\\b(?:function\\s+make\\w+|make\\w+\\s*=)\\s*\\("
+          },
+          "rust": {
+            "declares": "\\bfn\\s+make_\\w+\\s*\\("
+          },
+          "cppCoro": {
+            "declares": "\\bMake\\w+\\s*\\("
+          },
+          "cppUserver": {
+            "declares": "\\bMake\\w+\\s*\\("
+          }
+        }
+      },
+      "evidence": {
+        "cite": 2,
+        "ask": "For every required dependency cite its maker validation and where the customization supplies it. With no dependencies cite maker signature and initialization."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines",
+      "fingerprint": [
+        "maker-customization"
+      ]
     },
     {
       "id": "SA-CONTEXT-001",
@@ -128,7 +159,21 @@
       "requirement": "Use a single generated service bootstrap for supported service modes. Attach resources through the existing lifecycle and makers; verify actual deployment entrypoints.",
       "remediation": "Trace binaries and configuration through ENTRYPOINT, Compose, Helm, and normal service startup.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "service",
+      "candidates": {
+        "model": {
+          "all": true
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite one generated service bootstrap and lifecycle entrypoints plus supported mode evidence."
+      },
+      "guidance": "servicegen://semantics/service-composition",
+      "fingerprint": [
+        "implementation"
+      ]
     },
     {
       "id": "SA-LIFECYCLE-002",
@@ -138,7 +183,22 @@
       "requirement": "Emitting work does not mean downstream execution has completed. Preserve cancellation, ownership and result/error semantics across asynchronous edges, including zero-work and timeout paths.",
       "remediation": "Test delayed downstream consumption and explicit resource ownership through the generated path.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "selector": "async"
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite actual completion, cancellation or error handling for asynchronous work."
+      },
+      "guidance": "servicegen://semantics/call-semantics",
+      "fingerprint": [
+        "edges",
+        "implementation"
+      ]
     },
     {
       "id": "SA-CONFIG-001",
@@ -158,7 +218,35 @@
       "requirement": "VerifyConfig is pure and can reject a candidate. ApplyConfig repeats deterministic parsing and publishes state without an error return; unexpected failure is a programming violation.",
       "remediation": "Review both phases, verify rejection preserves the previous generation, and test the publication semantics.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "code.file",
+      "candidates": {
+        "code": {
+          "golang": {
+            "declares": "\\bRegisterConfigListener\\b"
+          },
+          "python": {
+            "declares": "\\bregister_config_listener\\b"
+          },
+          "typescript": {
+            "declares": "\\bregisterConfigListener\\b"
+          },
+          "rust": {
+            "declares": "\\bregister_config_listener\\b"
+          },
+          "cppCoro": {
+            "declares": "\\bregisterConfigListener\\b"
+          },
+          "cppUserver": {
+            "declares": "\\bregisterConfigListener\\b"
+          }
+        }
+      },
+      "evidence": {
+        "cite": 2,
+        "ask": "Cite pure Verify rejection and deterministic Apply publication without error return."
+      },
+      "guidance": "servicegen://semantics/service-composition"
     },
     {
       "id": "SA-GRAPH-001",
@@ -178,7 +266,21 @@
       "requirement": "Model meaningful stages and supported execution contracts. Keep cohesive algorithms in business code and carry typed business data through the graph instead of hidden ID registries.",
       "remediation": "Review the model and code together for hidden orchestration, typed data, errors and completion.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "model.pipeline",
+      "candidates": {
+        "model": {
+          "all": true
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite meaningful graph stages and the typed data connecting them."
+      },
+      "guidance": "servicegen://semantics/operator-selection",
+      "fingerprint": [
+        "implementation"
+      ]
     },
     {
       "id": "SA-QUERY-001",
@@ -188,7 +290,25 @@
       "requirement": "Use the native Query endpoint and infrastructure-owned client. Preserve supplied request context, emit zero or more results, release operation resources and represent completion explicitly where required.",
       "remediation": "Use generated Query contracts and test empty success, partial failure and cancellation.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "types": [
+            "Query"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite native client, request context, collector lifetime and operation completion."
+      },
+      "guidance": "servicegen://semantics/query",
+      "fingerprint": [
+        "endpoint",
+        "connector",
+        "implementation"
+      ]
     },
     {
       "id": "SA-TEMPORAL-001",
@@ -208,7 +328,15 @@
       "requirement": "Extend generated build, test, Compose and Kubernetes paths through their supported hooks and configuration. Verify the same service implementation through the normal entrypoint.",
       "remediation": "Use the generated targets and supported overrides; verify startup and teardown.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "change",
+      "candidates": "none",
+      "evidence": {
+        "cite": 1,
+        "ask": "Record verification at the corresponding change gate."
+      },
+      "guidance": "servicegen://semantics/project-surface",
+      "gate": "gate-added-a-build-target-or-an-environment"
     },
     {
       "id": "SA-VERIFY-001",
@@ -218,7 +346,15 @@
       "requirement": "Compilation or direct function tests alone do not prove generated endpoint, maker, graph and lifecycle behavior. Verify connected capability on a controlled bench before wiring it into a deployment, and report unverified paths.",
       "remediation": "Run the relevant normal build, test and integration targets and record actual results.",
       "verificationMode": "review",
-      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
+      "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.",
+      "subject": "change",
+      "candidates": "none",
+      "evidence": {
+        "cite": 1,
+        "ask": "Record verification at the corresponding change gate."
+      },
+      "guidance": "servicegen://authoring/review-checklist",
+      "gate": "gate-regenerated-or-merged"
     },
     {
       "id": "SA-ANALYSIS-001",
@@ -258,7 +394,38 @@
       "requirement": "Register one effective node-specific maker per supported mode, forward its actual context/config/environment, and use explicit typed dependencies. Do not select deployment modes with nil or a service locator.",
       "remediation": "Review effective registrations, initialization and all selected modes.",
       "verificationMode": "review",
-      "coverage": "Requires registration and dependency flow review."
+      "coverage": "Requires registration and dependency flow review.",
+      "subject": "code.file",
+      "candidates": {
+        "code": {
+          "golang": {
+            "declares": "\\bfunc\\s+Make\\w+\\s*\\("
+          },
+          "python": {
+            "declares": "\\bdef\\s+make_\\w+\\s*\\("
+          },
+          "typescript": {
+            "declares": "\\b(?:function\\s+make\\w+|make\\w+\\s*=)\\s*\\("
+          },
+          "rust": {
+            "declares": "\\bfn\\s+make_\\w+\\s*\\("
+          },
+          "cppCoro": {
+            "declares": "\\bMake\\w+\\s*\\("
+          },
+          "cppUserver": {
+            "declares": "\\bMake\\w+\\s*\\("
+          }
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite each maker registration or generated default, and show actual context/config/environment forwarding and explicit dependencies."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines",
+      "fingerprint": [
+        "maker-customization"
+      ]
     },
     {
       "id": "SA-CONTEXT-002",
@@ -268,7 +435,35 @@
       "requirement": "A child context carried into asynchronous downstream work must remain active until the actual owner completes, fails, times out or shuts down. Do not cancel it merely because Out returns.",
       "remediation": "Use the SDK completion/timeout paths and test delayed downstream consumption.",
       "verificationMode": "review",
-      "coverage": "Requires ownership/dataflow analysis and runtime evidence; simple local AST checks cannot prove this."
+      "coverage": "Requires ownership/dataflow analysis and runtime evidence; simple local AST checks cannot prove this.",
+      "subject": "code.file",
+      "candidates": {
+        "code": {
+          "golang": {
+            "declares": "\\bgo\\s+(?:func|[A-Za-z_]\\w*(?:\\.\\w+)*)\\s*\\(|\\berrgroup\\s*\\."
+          },
+          "python": {
+            "declares": "\\b(?:create_task|ensure_future|TaskGroup|start_soon)\\s*\\("
+          },
+          "typescript": {
+            "declares": "\\b(?:Promise\\.(?:all|race|allSettled)|setTimeout|setInterval|queueMicrotask)\\s*\\("
+          },
+          "rust": {
+            "declares": "\\b(?:tokio::spawn|spawn_local|JoinSet|join!)\\b"
+          },
+          "cppCoro": {
+            "declares": "\\b(?:co_spawn|AsyncNoSpan|Async|std::async|std::thread)\\s*\\("
+          },
+          "cppUserver": {
+            "declares": "\\b(?:co_spawn|AsyncNoSpan|Async|std::async|std::thread)\\s*\\("
+          }
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite where async work finishes and the context remains active until that owner completes."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines"
     },
     {
       "id": "SA-CONFIG-003",
@@ -278,7 +473,44 @@
       "requirement": "Adjustable scalar settings come from the concrete maker configuration and typed Properties. Defaults apply only to absent values; malformed or null properties fail validation.",
       "remediation": "Review config parsing, default semantics and listener behavior.",
       "verificationMode": "review",
-      "coverage": "Requires tracing settings and application policy."
+      "coverage": "Requires tracing settings and application policy.",
+      "subject": "code.file",
+      "candidates": {
+        "code": {
+          "golang": {
+            "declares": "\\b\\w+Dependencies\\b",
+            "scalarDependency": true
+          },
+          "python": {
+            "declares": "\\b\\w+Dependencies\\b",
+            "scalarDependency": true
+          },
+          "typescript": {
+            "declares": "\\b\\w+Dependencies\\b",
+            "scalarDependency": true
+          },
+          "rust": {
+            "declares": "\\b\\w+Dependencies\\b",
+            "scalarDependency": true
+          },
+          "cppCoro": {
+            "declares": "\\b\\w+Dependencies\\b",
+            "scalarDependency": true
+          },
+          "cppUserver": {
+            "declares": "\\b\\w+Dependencies\\b",
+            "scalarDependency": true
+          }
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite each scalar dependency and whether it is adjustable configuration or required explicit capability."
+      },
+      "guidance": "servicegen://semantics/service-composition",
+      "fingerprint": [
+        "maker-customization"
+      ]
     },
     {
       "id": "SA-DATA-001",
@@ -288,7 +520,21 @@
       "requirement": "Use struct_type for business records and custom_type for interfaces and genuinely opaque types. Carry actual typed data rather than private registries indexed by IDs.",
       "remediation": "Review message contracts and data ownership.",
       "verificationMode": "review",
-      "coverage": "Requires semantic model and implementation review."
+      "coverage": "Requires semantic model and implementation review.",
+      "subject": "model.type",
+      "candidates": {
+        "model": {
+          "types": [
+            "custom",
+            "custom_type"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the type definition and demonstrate a genuinely opaque or interface contract."
+      },
+      "guidance": "servicegen://semantics/boundaries"
     },
     {
       "id": "SA-API-001",
@@ -298,7 +544,18 @@
       "requirement": "Keep API contracts in their declared independent owning modules; service implementations import those modules. Do not substitute aliases to consumer-private types.",
       "remediation": "Inspect contract sources, imports, generated bindings and module dependencies.",
       "verificationMode": "review",
-      "coverage": "Requires module/type ownership and transport contract review."
+      "coverage": "Requires module/type ownership and transport contract review.",
+      "subject": "model.module",
+      "candidates": {
+        "model": {
+          "all": true
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the independent owning module and consuming contract import."
+      },
+      "guidance": "servicegen://semantics/project-surface"
     },
     {
       "id": "SA-SDK-001",
@@ -308,7 +565,15 @@
       "requirement": "Extend the SDK or DSL only for demonstrated reusable gaps. Use standard SDK mechanisms and explicit application capabilities before proposing new framework behavior.",
       "remediation": "Inspect existing SDK contracts and canonical examples; document reusable gaps.",
       "verificationMode": "review",
-      "coverage": "Requires design review across affected SDKs."
+      "coverage": "Requires design review across affected SDKs.",
+      "subject": "change",
+      "candidates": "none",
+      "evidence": {
+        "cite": 1,
+        "ask": "Record verification at the corresponding change gate."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines",
+      "gate": "gate-regenerated-or-merged"
     },
     {
       "id": "SA-ERROR-001",
@@ -318,7 +583,26 @@
       "requirement": "Preserve the original internal error cause. Context cancellation adds evidence; public API redaction must occur at the boundary. Visible state must not report success for an unsuccessful outcome.",
       "remediation": "Verify nested error classification, internal causes and public responses.",
       "verificationMode": "review",
-      "coverage": "Requires inspecting failure semantics and error-path tests."
+      "coverage": "Requires inspecting failure semantics and error-path tests.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "fields": [
+            "errorStream"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite how the original cause and public failure outcome are preserved."
+      },
+      "guidance": "servicegen://semantics/error-handling",
+      "fingerprint": [
+        "edges",
+        "implementation",
+        "error-path",
+        "pipeline"
+      ]
     },
     {
       "id": "SA-QUERY-002",
@@ -328,7 +612,25 @@
       "requirement": "Query handlers receive the supplied StreamContext in callbacks and native request builders. Do not retain borrowed collectors or framework context in native request state.",
       "remediation": "Inspect request state, resource cleanup and asynchronous completion.",
       "verificationMode": "review",
-      "coverage": "Requires request lifetime and runtime contract review."
+      "coverage": "Requires request lifetime and runtime contract review.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "types": [
+            "Query"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite native client, request context, collector lifetime and operation completion."
+      },
+      "guidance": "servicegen://semantics/query",
+      "fingerprint": [
+        "endpoint",
+        "connector",
+        "implementation"
+      ]
     },
     {
       "id": "SA-GRAPH-003",
@@ -338,7 +640,21 @@
       "requirement": "A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or startup/CLI trigger. Use modeled results, errors and supported execution operators.",
       "remediation": "Trace actual triggers and review possible call edges with their static limitations.",
       "verificationMode": "review",
-      "coverage": "Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve."
+      "coverage": "Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve.",
+      "subject": "model.pipeline",
+      "candidates": {
+        "model": {
+          "selector": "headless"
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the pipeline's identifiable supported startup or callable trigger."
+      },
+      "guidance": "servicegen://semantics/operator-selection",
+      "fingerprint": [
+        "edges"
+      ]
     },
     {
       "id": "SA-GO-STYLE-001",
@@ -358,7 +674,15 @@
       "requirement": "Model keys are unique and references project-owned objects. Value/key types, endpoint direction and joins obey the model validation contract. Validate the typed Python source and inspect diagnostics before generation.",
       "remediation": "Run validate_project and the semantic model diff.",
       "verificationMode": "review",
-      "coverage": "Validation is authoritative in the existing model/generator validator; this project analyzer checks integrity of the generated graph."
+      "coverage": "Validation is authoritative in the existing model/generator validator; this project analyzer checks integrity of the generated graph.",
+      "subject": "change",
+      "candidates": "none",
+      "evidence": {
+        "cite": 1,
+        "ask": "Record verification at the corresponding change gate."
+      },
+      "guidance": "servicegen://authoring/review-checklist",
+      "gate": "gate-added-a-node"
     },
     {
       "id": "SA-MODEL-002",
@@ -368,7 +692,26 @@
       "requirement": "Use operators according to their defined contracts: FlatMap changes cardinality, Split broadcasts and Case selects one ordered When. An error owner has at most one Error stream. Domain failure, retry and compensation remain explicit.",
       "remediation": "Validate the model and review actual emitted values and errors.",
       "verificationMode": "review",
-      "coverage": "Requires model validation and business/runtime checks."
+      "coverage": "Requires model validation and business/runtime checks.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "types": [
+            "Split",
+            "Case",
+            "FlatMap"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the cardinality/routing contract and ordered branches."
+      },
+      "guidance": "servicegen://semantics/operator-selection",
+      "fingerprint": [
+        "edges",
+        "implementation"
+      ]
     },
     {
       "id": "SA-MODEL-003",
@@ -378,7 +721,15 @@
       "requirement": "Call semantics belong to actual graph edges. Pool concurrency and capacities, priority direction, and result/error completion are intentional.",
       "remediation": "Review the execution and delivery contracts through generated runtime bindings.",
       "verificationMode": "review",
-      "coverage": "Requires model and runtime review."
+      "coverage": "Requires model and runtime review.",
+      "subject": "change",
+      "candidates": "none",
+      "evidence": {
+        "cite": 1,
+        "ask": "Record verification at the corresponding change gate."
+      },
+      "guidance": "servicegen://semantics/call-semantics",
+      "gate": "gate-connected-ports"
     },
     {
       "id": "SA-MODEL-004",
@@ -388,7 +739,25 @@
       "requirement": "Use supported Join storage, comparable keys, explicit correlation, TTL and renewal policies appropriate to the business retention requirements.",
       "remediation": "Review state lifecycle, limits, retries and late results.",
       "verificationMode": "review",
-      "coverage": "Requires model and runtime evidence."
+      "coverage": "Requires model and runtime evidence.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "fields": [
+            "joinStorage"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite join mode, storage, key correlation and TTL/renewal policy."
+      },
+      "guidance": "servicegen://semantics/operators",
+      "fingerprint": [
+        "edges",
+        "implementation",
+        "neighbor-implementation"
+      ]
     },
     {
       "id": "SA-MODEL-005",
@@ -398,7 +767,26 @@
       "requirement": "Use Temporal for durable orchestration, preserve deterministic Workflow semantics and explicit retry, timeout and ownership policies.",
       "remediation": "Review the Workflow/Activity graph and verify official replay and runtime behavior.",
       "verificationMode": "review",
-      "coverage": "Requires design and runtime review."
+      "coverage": "Requires design and runtime review.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "connector": [
+            "Temporal"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite workflow/activity role and retry, timeout and ownership policy; check deterministic work."
+      },
+      "guidance": "servicegen://semantics/temporal-orchestration",
+      "fingerprint": [
+        "endpoint",
+        "connector",
+        "implementation",
+        "pipeline"
+      ]
     },
     {
       "id": "SA-MODEL-006",
@@ -408,7 +796,24 @@
       "requirement": "Use supported Cron or bounded intervals for local schedules, stable Temporal schedule IDs and supported timezone, overlap and missed-run policies. Replica ownership and completion are explicit.",
       "remediation": "Validate schedule configuration and exercise start, cancellation and repeated executions.",
       "verificationMode": "review",
-      "coverage": "Requires model validation and runtime evidence."
+      "coverage": "Requires model validation and runtime evidence.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "selector": "schedule"
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite schedule policy, completion and replica ownership."
+      },
+      "guidance": "servicegen://semantics/local-scheduling",
+      "fingerprint": [
+        "endpoint",
+        "connector",
+        "implementation",
+        "deployment"
+      ]
     },
     {
       "id": "SA-MODEL-007",
@@ -418,7 +823,25 @@
       "requirement": "Only a modeled CycleLink closes a feedback path; termination or bounded progress must be defined.",
       "remediation": "Validate cycle structure and test its progress/termination conditions.",
       "verificationMode": "review",
-      "coverage": "Requires model and runtime review."
+      "coverage": "Requires model and runtime review.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "types": [
+            "CycleLink"
+          ]
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite feedback target and termination or bounded progress."
+      },
+      "guidance": "servicegen://semantics/cycles",
+      "fingerprint": [
+        "edges",
+        "implementation",
+        "pipeline"
+      ]
     },
     {
       "id": "SA-MODEL-008",
@@ -428,7 +851,22 @@
       "requirement": "Use the intended Input/Sink/Query direction and native contract; preserve explicit enablement and credential configuration. Keep secrets in runtime environment configuration.",
       "remediation": "Review endpoint, transport and deployment configuration.",
       "verificationMode": "review",
-      "coverage": "Requires model and deployment review."
+      "coverage": "Requires model and deployment review.",
+      "subject": "model.endpoint",
+      "candidates": {
+        "model": {
+          "all": true
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite endpoint definition and attachment or contract establishing direction, enablement and credential handling."
+      },
+      "guidance": "servicegen://authoring/endpoint-handlers",
+      "fingerprint": [
+        "attachments",
+        "connector"
+      ]
     },
     {
       "id": "SA-VERIFY-002",
@@ -438,7 +876,16 @@
       "requirement": "Resolved SubStream code calls are possible relationships, read-only and separate from authored model links. A displayed relationship is not proof of actual invocation or business success.",
       "remediation": "Check discovered identities, displayed relationships and runtime tests where applicable.",
       "verificationMode": "review",
-      "coverage": "Requires call analysis and runtime review."
+      "coverage": "Requires call analysis and runtime review.",
+      "subject": "model.node",
+      "candidates": {
+        "blocked": "declared call edges"
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the declared model field and its implementation."
+      },
+      "guidance": "servicegen://semantics/service-composition"
     },
     {
       "id": "SA-AUTHORITY-001",
@@ -448,7 +895,16 @@
       "requirement": "A service holds only the classes of external capability its responsibility requires. A maker that injects a capability outside that set widens the service's authority silently; state the intended scope so review can see the difference.",
       "remediation": "State the class on the service, or move the capability to the service that owns it.",
       "verificationMode": "review",
-      "coverage": "Requires reviewing generated maker dependencies against the intended scope: sql, objectStorage, outboundHttp, broker, workflow, filesystem, device, secrets, nativeLibrary. Automatic enforcement would require a declared capability scope on the service, which the model does not carry today."
+      "coverage": "Requires reviewing generated maker dependencies against the intended scope: sql, objectStorage, outboundHttp, broker, workflow, filesystem, device, secrets, nativeLibrary. Automatic enforcement would require a declared capability scope on the service, which the model does not carry today.",
+      "subject": "service",
+      "candidates": {
+        "blocked": "service capability scope"
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the declared model field and its implementation."
+      },
+      "guidance": "servicegen://semantics/service-composition"
     },
     {
       "id": "SA-MAKER-006",
@@ -458,7 +914,38 @@
       "requirement": "Every exported constructor in a user-owned implementation package is reachable from a registered maker, a generated entrypoint or a test. An unreferenced constructor is dead model intent, not a reserve.",
       "remediation": "Register it where it belongs or delete it.",
       "verificationMode": "review",
-      "coverage": "Requires a call-graph review of generated registrations; the architecture checker performs no reachability pass today, and reflection would remain unresolved rather than assumed reachable."
+      "coverage": "Requires a call-graph review of generated registrations; the architecture checker performs no reachability pass today, and reflection would remain unresolved rather than assumed reachable.",
+      "subject": "code.file",
+      "candidates": {
+        "code": {
+          "golang": {
+            "declares": "\\bfunc\\s+New[A-Z]\\w+\\s*(?:\\[[^]]+\\])?\\s*\\("
+          },
+          "python": {
+            "declares": "\\bdef\\s+new_\\w+\\s*\\("
+          },
+          "typescript": {
+            "declares": "\\bexport\\s+(?:async\\s+)?function\\s+new[A-Z]\\w+\\s*\\("
+          },
+          "rust": {
+            "declares": "\\bpub\\s+fn\\s+new\\s*\\("
+          },
+          "cppCoro": {
+            "declares": "\\bNew[A-Z]\\w+\\s*\\("
+          },
+          "cppUserver": {
+            "declares": "\\bNew[A-Z]\\w+\\s*\\("
+          }
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite each exported constructor and its reachable maker, entrypoint or test use."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines",
+      "fingerprint": [
+        "constructor-references"
+      ]
     },
     {
       "id": "SA-DATA-002",
@@ -468,7 +955,18 @@
       "requirement": "If data needed to execute a node is known at the emitting boundary, carry it in the typed message. Do not pass an identity and reconstruct known inputs from a receiver-side registry, global map, mirrored configuration or a separate synchronization channel.",
       "remediation": "Resolve the choice at its authoritative boundary and deliver the snapshot with the message.",
       "verificationMode": "review",
-      "coverage": "Authored contracts only. Runtime reconstruction inside a function body is not detected."
+      "coverage": "Authored contracts only. Runtime reconstruction inside a function body is not detected.",
+      "subject": "model.type",
+      "candidates": {
+        "model": {
+          "selector": "identifier-only"
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite actual typed fields and demonstrate no reconstruction of known input from a private registry."
+      },
+      "guidance": "servicegen://semantics/boundaries"
     },
     {
       "id": "SA-EFFECT-001",
@@ -478,7 +976,25 @@
       "requirement": "A node that commits an external effect on an at-least-once edge (retry policy, broker delivery, Temporal Activity, recovered schedule) must have an explicit deduplication basis. Absence of a stated basis is an unresolved duplicate effect, not a tolerated one.",
       "remediation": "State the stable key or receipt the effect deduplicates on, or move the effect behind a node that has one.",
       "verificationMode": "review",
-      "coverage": "Edges with retry or durability semantics in the model. The actual implementation is not verified."
+      "coverage": "Edges with retry or durability semantics in the model. The actual implementation is not verified.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "selector": "at-least-once"
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the explicit deduplication basis for external effects, or the absence of an external effect."
+      },
+      "guidance": "servicegen://semantics/service-composition",
+      "fingerprint": [
+        "endpoint",
+        "connector",
+        "edges",
+        "implementation",
+        "pipeline"
+      ]
     },
     {
       "id": "SA-LIFECYCLE-003",
@@ -488,7 +1004,23 @@
       "requirement": "An exit path confirms the release of the external resources its node owns. A requested delete, a sent cancellation or elapsed time is not proof of release. An unreachable owner is not proof that its work stopped.",
       "remediation": "Observe the resulting state, or record the release as unresolved.",
       "verificationMode": "review",
-      "coverage": "Modeled shutdown, error and cancellation paths."
+      "coverage": "Modeled shutdown, error and cancellation paths.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "selector": "external-resource"
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the release confirmation for the resource owned by this node."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines",
+      "fingerprint": [
+        "endpoint",
+        "connector",
+        "implementation"
+      ]
     },
     {
       "id": "SA-RETENTION-001",
@@ -498,7 +1030,22 @@
       "requirement": "Every persisted category has a declared lifecycle: a retention policy and the node that enforces it, or an explicit statement that it is authoritative live state. Unbounded growth by default is a defect, not a deferred decision.",
       "remediation": "Name the retiring node or declare the category permanent.",
       "verificationMode": "review",
-      "coverage": "Declared persistent stores and Join storage. Physical growth is not measured."
+      "coverage": "Declared persistent stores and Join storage. Physical growth is not measured.",
+      "subject": "model.node",
+      "candidates": {
+        "model": {
+          "selector": "storage"
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the retention policy and its enforcing stage or explicit authoritative live state."
+      },
+      "guidance": "servicegen://semantics/service-composition",
+      "fingerprint": [
+        "edges",
+        "implementation"
+      ]
     },
     {
       "id": "SA-OWNERSHIP-001",
@@ -508,7 +1055,16 @@
       "requirement": "When a node holds an external resource exclusively and its service runs in more than one instance, the model states how ownership is assigned and how a previous owner is fenced. Loss of contact with the previous owner is not a transfer condition.",
       "remediation": "Model the assignment and fencing path, or declare the resource shared.",
       "verificationMode": "review",
-      "coverage": "Services with more than one declared instance."
+      "coverage": "Services with more than one declared instance.",
+      "subject": "service",
+      "candidates": {
+        "blocked": "service instance count"
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Cite the declared model field and its implementation."
+      },
+      "guidance": "servicegen://semantics/service-composition"
     },
     {
       "id": "SA-CONFIG-004",
@@ -518,7 +1074,15 @@
       "requirement": "The effective configuration is layered: generated defaults, the generated shape, the environment values file, then the environment layer, deep-merged so any leaf of a lower layer is overridden above it, and re-decoded on reload. An operational value — a limit, timeout, retry count, capacity or interval — is changed in the override layer. Regeneration is for a shape that does not exist yet, or for a default that is a defect in every environment.",
       "remediation": "Move the value to the override layer and revert the model and generated defaults, or state why the shipped default is wrong for every environment.",
       "verificationMode": "review",
-      "coverage": "Requires reviewing why a generated default changed. The checker cannot distinguish an operational value from a corrected default, and a test asserting on the generated config maker alone asserts the bottom layer rather than the effective configuration."
+      "coverage": "Requires reviewing why a generated default changed. The checker cannot distinguish an operational value from a corrected default, and a test asserting on the generated config maker alone asserts the bottom layer rather than the effective configuration.",
+      "subject": "change",
+      "candidates": "none",
+      "evidence": {
+        "cite": 1,
+        "ask": "Record verification at the corresponding change gate."
+      },
+      "guidance": "servicegen://semantics/service-composition",
+      "gate": "gate-changed-a-configuration-value"
     }
   ],
   "groups": {
@@ -722,5 +1286,13 @@
         "SA-VERIFY-002"
       ]
     }
+  },
+  "taskGuidance": {
+    "default": "servicegen://semantics/operator-selection",
+    "endpoint": "servicegen://authoring/endpoint-handlers",
+    "query": "servicegen://semantics/query",
+    "schedule-source": "servicegen://semantics/local-scheduling",
+    "temporal-source": "servicegen://semantics/temporal-orchestration",
+    "temporal-sink": "servicegen://semantics/temporal-orchestration"
   }
 }

@@ -547,6 +547,14 @@ RESOURCE_CATALOG["authoring"].update(
             "reviewResource": "servicegen://authoring/review-checklist",
         },
         "review-checklist": REVIEW_CHECKLIST,
+        "review-queue": {
+            "purpose": "Review only the applicable rules for the artifact changed.",
+            "before": "Read the choice resource named in the task checklist.",
+            "after": "Run next_review_item with the stable task ID, or use the generated architecture-check --review-queue --task command.",
+            "answer": "Use answer_review_item with the issued subject and rule fingerprints, verdict, exact file/line/fragment citations, and a short note for a finding. CLI uses --review-answer.",
+            "finding": "Read the guidance URI returned for a finding, correct the artifact and answer the newly issued unit.",
+            "status": "inspect_review_queue reports counts. A missing, stale or blocked answer remains review_required; gated rules are checked at their action gates."
+        },
     }
 )
 RESOURCE_CATALOG["patterns"].update(PATTERN_CATALOG)

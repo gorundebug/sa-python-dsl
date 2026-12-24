@@ -7,6 +7,7 @@ import re
 import shlex
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -23,12 +24,12 @@ VERIFICATIONS: Mapping[str, tuple[str, ...]] = {
 }
 DEFAULT_VERIFICATION_TIMEOUT_SECONDS = 15 * 60
 MAX_VERIFICATION_OUTPUT = MAX_CAPTURED_OUTPUT
-_TASK_TITLE = re.compile(r"^# Task (\d+)/(\d+): `([^`]+)`$", re.MULTILINE)
+_TASK_TITLE = re.compile(r"^# Task(?: (\d+)/(\d+))?: `([^`]+)`$", re.MULTILINE)
 _TABLE_ROW = re.compile(r"^\|\s*([^|]+?)\s*\|\s*`?([^|`]+?)`?\s*\|$", re.MULTILINE)
 _TYPE_LINE = re.compile(r"^- (Input|Output|Key): `([^`]+)`(?:.*?`([^`]+)`)?.*$", re.MULTILINE)
 _RUN_COMMAND = re.compile(r"^- \[[ xX]\] Run `([^`]+)`", re.MULTILINE)
 _COMPLETED = re.compile(
-    r"^- \[x\] ([^\s]+/task\d+\.md)[ \t]+[-\u2013\u2014][ \t]+"
+    r"^- \[x\] ([^\s]+/task(?:\d+|-[^\s/]+)\.md)[ \t]+[-\u2013\u2014][ \t]+"
     r"(.+?)[ \t]+[-\u2013\u2014][ \t]+(.+?)[ \t]+[-\u2013\u2014][ \t]+done(?:[ \t]+[^\r\n]*)?$",
     re.MULTILINE,
 )
@@ -47,17 +48,15 @@ def inspect_business_tasks(workspace: Path) -> dict[str, Any]:
     progress = progress_path.read_text(encoding="utf-8") if progress_path.is_file() else ""
     # Task numbers change when generation adds/removes sorted functions.
     # Progress belongs to the function in its owner/runtime, not its old slot.
-    completed = {
-        (Path(path).parent.as_posix(), name, language)
-        for path, name, language in _COMPLETED.findall(progress)
-    }
+    completed = set(_COMPLETED.findall(progress))
     tasks: list[dict[str, Any]] = []
     if spec.is_dir():
-        for path in sorted(spec.glob("*/task*.md")):
+        for path in sorted(spec.rglob("task*.md")):
             task = _parse_task(workspace, path, completed)
             if task is not None:
                 tasks.append(task)
     indexed = enrich_task_receipts(workspace, tasks)
+    tasks.sort(key=lambda task: (task["owner"], task.get("pipeline", ""), task.get("index", 0), task["id"]))
     migrations = _migration_tasks(workspace)
     complete_count = sum(task["status"] == "complete" for task in tasks)
     summary = {"total": len(tasks), "complete": complete_count, "pending": len(tasks) - complete_count, "migrations": len(migrations)}
@@ -69,6 +68,10 @@ def inspect_business_tasks(workspace: Path) -> dict[str, Any]:
         "status": "success",
         "summary": summary,
         "tasks": tasks,
+        "implementationOrderFiles": [
+            path.relative_to(workspace).as_posix()
+            for path in sorted(spec.rglob("implementation-order.md"), key=lambda path: (len(path.parts), path))
+        ],
         "migrations": migrations,
         "verifications": available_verifications(workspace),
     }
@@ -162,7 +165,7 @@ def run_verification(
         if verification != "architecture-check":
             raise BusinessTaskError("SA_VERIFICATION_NOT_ALLOWED", "Task selection is only supported by architecture-check")
         known = {task["id"] for task in inspect_business_tasks(workspace)["tasks"] if task["status"] != "orphaned"}
-        if any(task not in known or re.fullmatch(r"spec/[A-Za-z0-9._/-]+/task[0-9]+\.md", task) is None for task in tasks):
+        if any(task not in known or re.fullmatch(r"spec/[A-Za-z0-9._/-]+/task(?:[0-9]+|-[A-Za-z0-9._-]+)\.md", task) is None for task in tasks):
             raise BusinessTaskError("SA_VERIFICATION_NOT_ALLOWED", "Select known generated spec task paths")
         command = (*command[:2], "ARCHITECTURE_CHECK_ARGS=--format json --diagnostic-limit 20 --verify-task " + " ".join(tasks))
     environment = {
@@ -217,6 +220,8 @@ def enrich_task_receipts(workspace: Path, tasks: list[dict[str, Any]]) -> bool:
         return False
     index = json.loads(index_path.read_text(encoding="utf-8"))
     receipts = {item["path"]: item for item in index.get("tasks", [])}
+    totals_by_owner = Counter(item["owner"] for item in receipts.values())
+    totals_by_pipeline = Counter((item["owner"], item.get("pipeline")) for item in receipts.values())
     evidence_path = workspace / "spec/verification.json"
     evidence = json.loads(evidence_path.read_text(encoding="utf-8")).get("tasks", {}) if evidence_path.is_file() else {}
     for task in tasks:
@@ -224,6 +229,13 @@ def enrich_task_receipts(workspace: Path, tasks: list[dict[str, Any]]) -> bool:
         if receipt is None:
             task["status"] = "orphaned"
             continue
+        if "pipeline" in receipt:
+            task["pipeline"] = receipt["pipeline"]
+            if "implementationOrder" in receipt:
+                task["implementationOrder"] = receipt["implementationOrder"]
+                task["index"] = receipt["implementationOrder"]
+            task["totalForPipeline"] = totals_by_pipeline[(receipt["owner"], receipt["pipeline"])]
+            task["totalForOwner"] = totals_by_owner[receipt["owner"]]
         if task["status"] == "complete":
             # Progress is a recorded claim. Only the architecture checker can
             # establish current source fingerprints and verification evidence.
@@ -263,13 +275,19 @@ def _parse_task(
             if identifier is not None
         }
     )
-    return {
+    task_path = path.relative_to(workspace / "spec")
+    owner = task_path.parts[0]
+    identity = (task_path.as_posix(), title.group(3), fields.get("language"))
+    recorded = identity in completed
+    if not path.name.startswith("task-"):
+        # Older numbered filenames can move when another function is inserted.
+        recorded = any(Path(previous).parts[0] == owner and name == identity[1] and language == identity[2]
+                       for previous, name, language in completed)
+    task = {
         "id": relative,
-        "index": int(title.group(1)),
-        "totalForOwner": int(title.group(2)),
         "name": title.group(3),
-        "status": "complete" if (path.parent.name, title.group(3), fields.get("language")) in completed else "pending",
-        "owner": path.parent.name,
+        "status": "complete" if recorded else "pending",
+        "owner": owner,
         "language": fields.get("language"),
         "kind": fields.get("kind"),
         "file": fields.get("file"),
@@ -277,6 +295,17 @@ def _parse_task(
         "types": types,
         "verificationIds": verification_ids,
     }
+    # Numbered documents from older releases still carry their old metadata.
+    # Named documents obtain ordering and totals exclusively from the index.
+    if title.group(1) is not None:
+        task["index"] = int(title.group(1))
+        if path.name.startswith("task-"):
+            task["totalForPipeline"] = int(title.group(2))
+        else:
+            task["totalForOwner"] = int(title.group(2))
+    if path.name.startswith("task-") and len(task_path.parts) > 2:
+        task["pipeline"] = task_path.parts[1]
+    return task
 
 
 def _verification_id(command: str) -> str | None:

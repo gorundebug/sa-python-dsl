@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.1.1`.
+Catalog version `1.2.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.

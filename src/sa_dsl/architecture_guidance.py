@@ -13,12 +13,12 @@ GUIDANCE_RESOURCES = {
 }
 
 SERVER_INSTRUCTIONS = """Service Architect uses typed Python as the editable architecture source;
-canonical YAML is generated interchange. Before model or implementation changes,
-read servicegen://authoring/business-modeling and
-servicegen://authoring/implementation-guidelines; use
-servicegen://authoring/review-checklist before completion. Read the shared rule
-catalog servicegen://authoring/architecture-rules, inspect_business_tasks for the
-project, and run the generated architecture-check verification. A rule absent
+canonical YAML is generated interchange. Inspect business tasks for the project.
+Before a change read the choice topic named by the task or the relevant action
+gate in servicegen://authoring/change-gates. After implementing, use
+servicegen://authoring/review-queue and next_review_item for affected tasks;
+record exact evidence using answer_review_item. Read a finding's guidance URI
+when returned and resolve it. Run the generated architecture-check verification. A rule absent
 from diagnostics can still require review or be unverified. Keep spec checklists
 and verified task progress current. Keep meaningful business
 stages visible without expanding source-code AST. Each independent handler owns

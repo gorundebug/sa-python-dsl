@@ -16,6 +16,7 @@ from mcp.server.mcpserver import Context
 from mcp.types import ToolAnnotations
 
 from .auth import load_env
+from .review_queue import ReviewCitation, compact_review_summary, run_review_command
 from .business_tasks import BusinessTaskError, inspect_business_tasks as inspect_tasks, run_verification as execute_verification
 from .designer import DEFAULT_ASSET_BASE, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
 from .doctor import diagnose_project
@@ -580,11 +581,47 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
         "project": {"name": manifest.name},
         "summary": result["summary"],
         "tasks": page,
+        "implementationOrderFiles": result["implementationOrderFiles"],
         "page": {"offset": offset, "limit": limit, "total": len(matched), "nextOffset": offset + limit if offset + limit < len(matched) else None},
         "migrations": result["migrations"],
         "verifications": result["verifications"],
         "diagnostics": [],
     }
+
+
+def _review_command(project_path: str, action: str, payload: dict[str, Any]) -> dict[str, Any]:
+    try:
+        manifest = load_manifest(_project_path(project_path))
+        destination = generation_directory(manifest, boundary_root=_workspace.root)
+        return run_review_command(destination, action, payload)
+    except (ManifestError, WorkspaceBoundaryError) as error:
+        return _manifest_failure("review-queue", error)
+    except BusinessTaskError as error:
+        return _failure("review-queue", error.code, str(error), error.path)
+    except OSError as error:
+        return _failure("review-queue", "SA_REVIEW_FAILED", str(error), "$.spec")
+
+
+@mcp.tool(title="Get one current review item", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+async def next_review_item(project_path: str = ".", owner: str | None = None, rule: str | None = None, task: str | None = None, subject: str | None = None) -> dict[str, Any]:
+    """Get one unanswered or stale review unit with source locations and both fingerprints. Use task for task-local review, or subject to revisit a specific finding or blocked item."""
+    return await anyio.to_thread.run_sync(lambda: _review_command(project_path, "next", {"owner": owner, "rule": rule, "task": task, "subject": subject}))
+
+
+@mcp.tool(title="Record review evidence", annotations=ToolAnnotations(open_world_hint=False, destructive_hint=False))
+async def answer_review_item(subject: str, rule: str, verdict: str, cite: list[ReviewCitation],
+                             subject_fingerprint: str, rule_fingerprint: str, note: str | None = None,
+                             project_path: str = ".") -> dict[str, Any]:
+    """Return the issued fingerprints and exact citations (file, line, fragment). The checker validates and records the answer. A finding returns its guidance URI."""
+    payload = {"subject": subject, "rule": rule, "verdict": verdict, "cite": cite,
+               "subject_fingerprint": subject_fingerprint, "rule_fingerprint": rule_fingerprint, "note": note or ""}
+    return await anyio.to_thread.run_sync(lambda: _review_command(project_path, "answer", payload))
+
+
+@mcp.tool(title="Inspect review queue counts", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+async def inspect_review_queue(project_path: str = ".", rule: str | None = None) -> dict[str, Any]:
+    """Return per-rule counts and statuses without returning review subjects."""
+    return compact_review_summary(await anyio.to_thread.run_sync(lambda: _review_command(project_path, "summary", {"rule": rule})))
 
 
 @mcp.tool(

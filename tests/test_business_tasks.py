@@ -33,6 +33,27 @@ TASK = """# Task 1/1: `MakeOrder`
 
 
 class BusinessTasksTest(unittest.TestCase):
+    def test_named_tasks_are_discovered_in_pipelines_and_progress_is_per_path(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sa-named-tasks-") as temporary:
+            workspace = Path(temporary)
+            spec = workspace / "spec"
+            for pipeline in ("orders", "refunds"):
+                directory = spec / "worker" / pipeline
+                directory.mkdir(parents=True)
+                (directory / "task-MakeOrder.md").write_text(TASK.replace("Task 1/1:", "Task:"), encoding="utf-8")
+                (directory / "implementation-order.md").write_text("1. [MakeOrder](task-MakeOrder.md)\n", encoding="utf-8")
+            (spec / "implementation-order.md").write_text("1. Worker\n", encoding="utf-8")
+            (spec / "progress.md").write_text("- [x] worker/orders/task-MakeOrder.md — MakeOrder — Go — done\n", encoding="utf-8")
+            result = inspect_business_tasks(workspace)
+            self.assertEqual(2, result["summary"]["total"])
+            self.assertEqual(1, result["summary"]["complete"])
+            self.assertEqual(["complete", "pending"], [task["status"] for task in result["tasks"]])
+            self.assertEqual(3, len(result["implementationOrderFiles"]))
+            for task in result["tasks"]:
+                self.assertNotIn("index", task)
+                self.assertNotIn("totalForOwner", task)
+                self.assertNotIn("totalForPipeline", task)
+
     def test_adjacent_progress_lines_are_all_counted(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sa-progress-lines-") as temporary:
             workspace = Path(temporary)

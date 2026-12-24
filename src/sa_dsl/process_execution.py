@@ -6,6 +6,7 @@ import os
 import signal
 import subprocess
 import threading
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Mapping
@@ -23,6 +24,7 @@ def run_bounded_process(
     text: bool,
     timeout: float,
     check: bool,
+    input: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Drain both pipes, retain bounded prefixes, and own the process group.
 
@@ -31,12 +33,16 @@ def run_bounded_process(
     Timeout includes descendants retaining pipes after the direct child exits.
     """
     deadline = time.monotonic() + timeout
-    process = subprocess.Popen(
-        command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        start_new_session=os.name == "posix",
-        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
-    )
+    with tempfile.TemporaryFile() as request:
+        if input is not None:
+            request.write(input.encode("utf-8"))
+            request.seek(0)
+        process = subprocess.Popen(
+            command, cwd=cwd, env=env, stdin=request if input is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=os.name == "posix",
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
+        )
     output = ["", ""]
     errors: list[OSError] = []
 

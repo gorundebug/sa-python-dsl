@@ -86,6 +86,11 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
             "then": ["validate_project", "the build and test targets"],
             "done": "The interaction is one operation of the seven, a transactional unit was not split into several nodes, and the selected runtime's limits for this backend are known.",
         },
+        "answered a review unit": {
+            "read": ["the rule requirement and evidence question in the issued unit; open the cited artifact locations"],
+            "then": ["record the answer using answer_review_item or the generated architecture-check --review-answer command; inspect the current queue"],
+            "done": "Each citation is an exact fragment at its stated path and line. Return both issued fingerprints. A finding directs the next read to its guidance URI; after correction, answer the fresh unit. A blocked or stale unit remains outstanding."
+        },
         "regenerated or merged": {
             "read": ["servicegen://semantics/project-surface, the ownership boundary", "the integrity manifest, before editing any file"],
             "then": ["the merge preview target before the merge", "the merge validation target", "the architecture-check target for generated-file integrity"],
