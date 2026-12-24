@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "languages": [
     "golang",
     "cppCoro",
@@ -509,6 +509,16 @@
       "remediation": "Model the assignment and fencing path, or declare the resource shared.",
       "verificationMode": "review",
       "coverage": "Services with more than one declared instance."
+    },
+    {
+      "id": "SA-CONFIG-004",
+      "title": "Change an operational value in the override layer",
+      "check": "configuration-layer",
+      "severity": "review",
+      "requirement": "The effective configuration is layered: generated defaults, the generated shape, the environment values file, then the environment layer, deep-merged so any leaf of a lower layer is overridden above it, and re-decoded on reload. An operational value — a limit, timeout, retry count, capacity or interval — is changed in the override layer. Regeneration is for a shape that does not exist yet, or for a default that is a defect in every environment.",
+      "remediation": "Move the value to the override layer and revert the model and generated defaults, or state why the shipped default is wrong for every environment.",
+      "verificationMode": "review",
+      "coverage": "Requires reviewing why a generated default changed. The checker cannot distinguish an operational value from a corrected default, and a test asserting on the generated config maker alone asserts the bottom layer rather than the effective configuration."
     }
   ],
   "groups": {
@@ -555,7 +565,8 @@
       "configurationAudit": [
         "SA-CONFIG-001",
         "SA-CONFIG-002",
-        "SA-CONFIG-003"
+        "SA-CONFIG-003",
+        "SA-CONFIG-004"
       ],
       "contractConsistency": [
         "SA-MAKER-002",
@@ -660,7 +671,8 @@
         "SA-CONFIG-002",
         "SA-CONFIG-003",
         "SA-CONTEXT-001",
-        "SA-VERIFY-001"
+        "SA-VERIFY-001",
+        "SA-CONFIG-004"
       ],
       "identity": [
         "SA-MODEL-001"

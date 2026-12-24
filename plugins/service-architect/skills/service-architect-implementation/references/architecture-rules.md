@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.1.0`.
+Catalog version `1.1.1`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -505,6 +505,16 @@ Verification: `review`. Services with more than one declared instance.
 
 Model the assignment and fencing path, or declare the resource shared.
 
+## SA-CONFIG-004 – Change an operational value in the override layer
+
+Check: `configuration-layer`. Severity: `review`.
+
+The effective configuration is layered: generated defaults, the generated shape, the environment values file, then the environment layer, deep-merged so any leaf of a lower layer is overridden above it, and re-decoded on reload. An operational value — a limit, timeout, retry count, capacity or interval — is changed in the override layer. Regeneration is for a shape that does not exist yet, or for a default that is a defect in every environment.
+
+Verification: `review`. Requires reviewing why a generated default changed. The checker cannot distinguish an operational value from a corrected default, and a test asserting on the generated config maker alone asserts the bottom layer rather than the effective configuration.
+
+Move the value to the override layer and revert the model and generated defaults, or state why the shipped default is wrong for every environment.
+
 ## Guidance section rule IDs
 
 ### implementation
@@ -515,7 +525,7 @@ Model the assignment and fencing path, or declare the resource shared.
 - `functionImplementations` — SA-MAKER-001, SA-MAKER-002, SA-MAKER-003, SA-GO-STYLE-001
 - `makerDependencies` — SA-MAKER-003, SA-MAKER-004, SA-MAKER-005, SA-GO-STYLE-001, SA-MAKER-006
 - `configurationDrivenBehavior` — SA-MAKER-004, SA-MAKER-005, SA-CONFIG-003
-- `configurationAudit` — SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003
+- `configurationAudit` — SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003, SA-CONFIG-004
 - `contractConsistency` — SA-MAKER-002, SA-MAKER-003, SA-MAKER-004, SA-CONTEXT-001, SA-VERIFY-001, SA-DATA-002
 - `makerLifecycle` — SA-MAKER-003, SA-MAKER-005, SA-LIFECYCLE-001, SA-LIFECYCLE-003
 - `runtimeEntrypoints` — SA-LIFECYCLE-001, SA-DELIVERY-001
@@ -535,7 +545,7 @@ Model the assignment and fencing path, or declare the resource shared.
 - `framework` — SA-TRANSPORT-001, SA-SDK-001, SA-API-001, SA-MAKER-003, SA-DATA-001
 - `buildAndDeployment` — SA-DELIVERY-001
 - `lifecycleAndModules` — SA-MAKER-001, SA-MAKER-003, SA-MAKER-005, SA-GO-STYLE-001, SA-GRAPH-003, SA-API-001, SA-GENERATED-001, SA-LIFECYCLE-003, SA-MAKER-006
-- `contractConsistency` — SA-MAKER-002, SA-MAKER-004, SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003, SA-CONTEXT-001, SA-VERIFY-001
+- `contractConsistency` — SA-MAKER-002, SA-MAKER-004, SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003, SA-CONTEXT-001, SA-VERIFY-001, SA-CONFIG-004
 - `identity` — SA-MODEL-001
 - `types` — SA-MODEL-001, SA-DATA-001, SA-DATA-002
 - `boundaries` — SA-MODEL-008, SA-AUTHORITY-001

@@ -66,6 +66,11 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
             "then": ["the build and test targets", "the architecture-check target for the maker rules"],
             "done": "The instance is constructed in the maker of the stage that uses it, the received context and environment are forwarded unchanged, and the stage receives capabilities rather than the service.",
         },
+        "changed a configuration value": {
+            "read": ["servicegen://semantics/service-composition, the configuration layers and where to change a value"],
+            "then": ["for an override: nothing is regenerated, so confirm the effective configuration rather than the generated default", "for a model default: the merge preview, the merge validation and the architecture-check target, because generator-owned files changed"],
+            "done": "An operational value was changed in the override layer. A model default was changed only because the shape did not exist, or because the shipped default is wrong for every environment, and that reason is stated.",
+        },
         "read configuration from code": {
             "read": ["servicegen://semantics/service-composition, the three configuration cases"],
             "then": ["the build and test targets", "for a listener: an actual reload, confirming that verification is pure, that apply publishes one immutable value, and that a rejected candidate leaves the previous one in place"],

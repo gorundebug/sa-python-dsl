@@ -73,7 +73,8 @@ SERVICE_COMPOSITION: Mapping[str, Any] = {
     "configuration": {
         "threeCases": {
             "atWiring": "The generated wiring hands each maker a statically selected named config field for its own node. Read the stage's settings from it and from its typed properties reader. Never resolve a maker's configuration by name or id at this point.",
-            "atReload": "Inside a config listener, verify and apply receive the whole new runtime snapshot. Locate your own node in it by the id you captured at construction. This by-id lookup is the intended mechanism, not a violation.",
+            "atReload": "Inside a config listener, verify and apply receive the whole new runtime snapshot, a different object from the configuration the maker received. Locate your own node in it by the id you captured in the maker at construction. This by-id lookup is the intended mechanism, not a violation, and it is the right one: a name is a display label an author may change for readability without touching the node, and a lookup by a renamed name returns nothing rather than an error, because the accessors are plain map reads.",
+            "idLifetime": "The id of a node, endpoint or connector is computed during code generation from traversal order and is not stored in the canonical YAML. It is valid for one run of one generated topology: inserting a node earlier in a pipeline renumbers everything after it. Capturing it in the maker is correct precisely because it does not outlive the process, since the generated configuration type is rebuilt with the binary. Never persist it, carry it in a message, hand it to another service or write it into configuration by hand. Lasting identity is the object's key in the model, not its id.",
             "never": "A business function must not search the runtime configuration for its own node while handling a message. Its settings arrived through its maker; searching for them again by name is the failure this distinction exists to prevent.",
         },
         "twoPhase": "A listener registers a pure verification phase and an infallible apply phase. Verify creates nothing and retains nothing. Apply repeats the same deterministic parsing, publishes one immutable settings value atomically, and treats an unexpected parsing failure as a contract violation rather than returning quietly. Readers load that value once per coherent operation.",
@@ -90,6 +91,23 @@ SERVICE_COMPOSITION: Mapping[str, Any] = {
                 "CppCoro": "environment.configListenerEnvironment(kind, id, name)",
             },
             "registrationWindow": "Registration is valid during construction only.",
+        },
+        "layers": {
+            "order": [
+                "the generated defaults baked from the model, returned by the generated config maker",
+                "the generated configuration shape",
+                "the environment's values file",
+                "the environment layer applied last",
+            ],
+            "merge": "A deep merge: maps are merged and scalars are replaced, so any leaf of a lower layer is overridden by a higher one without touching the model.",
+            "reload": "The same layers are re-decoded on reload, with a watcher on the override directory. A value changed there takes effect without a restart, let alone a regeneration.",
+        },
+        "whereToChange": {
+            "rule": "Change an operational value in the override layer. Regenerate only when the shape does not exist yet, or when the shipped default would be wrong in every environment.",
+            "overrideLayer": "A limit, a timeout, a retry count, a capacity, an interval — anything whose right value depends on the environment or on operational experience. The placeholder already exists; only the value changes.",
+            "modelDefault": "A new setting, endpoint or node, because there is no placeholder to override yet; or a default that is a defect for every consumer of this model, which is a design decision rather than an operational one.",
+            "cost": "Changing a default by regeneration instead touches generator-owned files and so requires the merge preview, the merge validation and the architecture check; it can carry unrelated generator changes along; it bakes one environment's number into the artifact every environment shares; and it gives up the live reload the override layer has.",
+            "tests": "A test that asserts on the generated config maker alone asserts the bottom layer. Assert on the effective configuration loaded through the ordinary overlays instead.",
         },
         "scalarsVersusCapabilities": "Adjustable scalar settings travel in the node's own configuration and properties. Dependencies carry external capabilities. Do not use dependencies as a second transport for configuration, and do not turn a resource's own immutable limits into independent node knobs.",
     },

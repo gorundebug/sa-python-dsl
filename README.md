@@ -9,7 +9,7 @@ listening port is required.
 
 An agent writing straight into a service tree leaves you half a million lines to
 review and no way to see the shape of what it built. Here it edits a typed graph
-instead: the model is validated against 50 architecture rules before anything is
+instead: the model is validated against 51 architecture rules before anything is
 generated, the diagram is the model rather than a drawing of it, and the service
 code for six runtimes is derived from it — so a change of intent shows up as a
 change in the graph, not as a diff you have to read.
