@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.0.1`.
+Catalog version `1.1.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -209,7 +209,7 @@ Use the generated targets and supported overrides; verify startup and teardown.
 
 Check: `runtime-verification`. Severity: `review`.
 
-Compilation or direct function tests alone do not prove generated endpoint, maker, graph and lifecycle behavior. Verify connected capability and report unverified paths.
+Compilation or direct function tests alone do not prove generated endpoint, maker, graph and lifecycle behavior. Verify connected capability on a controlled bench before wiring it into a deployment, and report unverified paths.
 
 Verification: `review`. Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance.
 
@@ -309,7 +309,7 @@ Inspect existing SDK contracts and canonical examples; document reusable gaps.
 
 Check: `error-cause`. Severity: `review`.
 
-Preserve the original internal error cause. Context cancellation adds evidence; public API redaction must occur at the boundary.
+Preserve the original internal error cause. Context cancellation adds evidence; public API redaction must occur at the boundary. Visible state must not report success for an unsuccessful outcome.
 
 Verification: `review`. Requires inspecting failure semantics and error-path tests.
 
@@ -331,7 +331,7 @@ Check: `pipeline-trigger`. Severity: `review`.
 
 A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or startup/CLI trigger. Use modeled results, errors and supported execution operators.
 
-Verification: `review`. Requires model and call-site review, including dynamic or startup invocations.
+Verification: `review`. Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve.
 
 Trace actual triggers and review possible call edges with their static limitations.
 
@@ -435,23 +435,93 @@ Verification: `review`. Requires call analysis and runtime review.
 
 Check discovered identities, displayed relationships and runtime tests where applicable.
 
+## SA-AUTHORITY-001 – Declare the service capability scope
+
+Check: `service-authority`. Severity: `review`.
+
+A service holds only the classes of external capability its responsibility requires. A maker that injects a capability outside that set widens the service's authority silently; state the intended scope so review can see the difference.
+
+Verification: `review`. Requires reviewing generated maker dependencies against the intended scope: sql, objectStorage, outboundHttp, broker, workflow, filesystem, device, secrets, nativeLibrary. Automatic enforcement would require a declared capability scope on the service, which the model does not carry today.
+
+State the class on the service, or move the capability to the service that owns it.
+
+## SA-MAKER-006 – No unwired constructors
+
+Check: `maker-registration-reachability`. Severity: `review`.
+
+Every exported constructor in a user-owned implementation package is reachable from a registered maker, a generated entrypoint or a test. An unreferenced constructor is dead model intent, not a reserve.
+
+Verification: `review`. Requires a call-graph review of generated registrations; the architecture checker performs no reachability pass today, and reflection would remain unresolved rather than assumed reachable.
+
+Register it where it belongs or delete it.
+
+## SA-DATA-002 – Carry execution inputs with the message
+
+Check: `task-contained-inputs`. Severity: `review`.
+
+If data needed to execute a node is known at the emitting boundary, carry it in the typed message. Do not pass an identity and reconstruct known inputs from a receiver-side registry, global map, mirrored configuration or a separate synchronization channel.
+
+Verification: `review`. Authored contracts only. Runtime reconstruction inside a function body is not detected.
+
+Resolve the choice at its authoritative boundary and deliver the snapshot with the message.
+
+## SA-EFFECT-001 – Declare the deduplication basis of a committing node
+
+Check: `effect-idempotency`. Severity: `review`.
+
+A node that commits an external effect on an at-least-once edge (retry policy, broker delivery, Temporal Activity, recovered schedule) must have an explicit deduplication basis. Absence of a stated basis is an unresolved duplicate effect, not a tolerated one.
+
+Verification: `review`. Edges with retry or durability semantics in the model. The actual implementation is not verified.
+
+State the stable key or receipt the effect deduplicates on, or move the effect behind a node that has one.
+
+## SA-LIFECYCLE-003 – Confirm release of owned resources
+
+Check: `release-confirmation`. Severity: `review`.
+
+An exit path confirms the release of the external resources its node owns. A requested delete, a sent cancellation or elapsed time is not proof of release. An unreachable owner is not proof that its work stopped.
+
+Verification: `review`. Modeled shutdown, error and cancellation paths.
+
+Observe the resulting state, or record the release as unresolved.
+
+## SA-RETENTION-001 – Declare the lifecycle owner of persisted data
+
+Check: `persistence-retention`. Severity: `review`.
+
+Every persisted category has a declared lifecycle: a retention policy and the node that enforces it, or an explicit statement that it is authoritative live state. Unbounded growth by default is a defect, not a deferred decision.
+
+Verification: `review`. Declared persistent stores and Join storage. Physical growth is not measured.
+
+Name the retiring node or declare the category permanent.
+
+## SA-OWNERSHIP-001 – Fence transfer of an exclusively owned resource
+
+Check: `exclusive-ownership`. Severity: `review`.
+
+When a node holds an external resource exclusively and its service runs in more than one instance, the model states how ownership is assigned and how a previous owner is fenced. Loss of contact with the previous owner is not a transfer condition.
+
+Verification: `review`. Services with more than one declared instance.
+
+Model the assignment and fencing path, or declare the resource shared.
+
 ## Guidance section rule IDs
 
 ### implementation
 
 - `workflow` — SA-TASK-001, SA-TASK-002, SA-TASK-003, SA-TASK-004, SA-TASK-005, SA-GENERATED-001, SA-MODEL-001, SA-VERIFY-001
-- `frameworkFirst` — SA-TRANSPORT-001, SA-GRAPH-002, SA-SDK-001
+- `frameworkFirst` — SA-TRANSPORT-001, SA-GRAPH-002, SA-SDK-001, SA-AUTHORITY-001
 - `handlerOwnership` — SA-GRAPH-001, SA-GRAPH-003, SA-MODEL-002
 - `functionImplementations` — SA-MAKER-001, SA-MAKER-002, SA-MAKER-003, SA-GO-STYLE-001
-- `makerDependencies` — SA-MAKER-003, SA-MAKER-004, SA-MAKER-005, SA-GO-STYLE-001
+- `makerDependencies` — SA-MAKER-003, SA-MAKER-004, SA-MAKER-005, SA-GO-STYLE-001, SA-MAKER-006
 - `configurationDrivenBehavior` — SA-MAKER-004, SA-MAKER-005, SA-CONFIG-003
 - `configurationAudit` — SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003
-- `contractConsistency` — SA-MAKER-002, SA-MAKER-003, SA-MAKER-004, SA-CONTEXT-001, SA-VERIFY-001
-- `makerLifecycle` — SA-MAKER-003, SA-MAKER-005, SA-LIFECYCLE-001
+- `contractConsistency` — SA-MAKER-002, SA-MAKER-003, SA-MAKER-004, SA-CONTEXT-001, SA-VERIFY-001, SA-DATA-002
+- `makerLifecycle` — SA-MAKER-003, SA-MAKER-005, SA-LIFECYCLE-001, SA-LIFECYCLE-003
 - `runtimeEntrypoints` — SA-LIFECYCLE-001, SA-DELIVERY-001
-- `messagesAndMakers` — SA-DATA-001, SA-MAKER-003, SA-CONTEXT-001
-- `businessNodeReview` — SA-LIFECYCLE-002, SA-CONTEXT-002, SA-ERROR-001, SA-VERIFY-001
-- `completionAndStartup` — SA-GRAPH-003, SA-LIFECYCLE-001, SA-LIFECYCLE-002, SA-MODEL-005, SA-MODEL-006
+- `messagesAndMakers` — SA-DATA-001, SA-MAKER-003, SA-CONTEXT-001, SA-DATA-002
+- `businessNodeReview` — SA-LIFECYCLE-002, SA-CONTEXT-002, SA-ERROR-001, SA-VERIFY-001, SA-EFFECT-001, SA-OWNERSHIP-001
+- `completionAndStartup` — SA-GRAPH-003, SA-LIFECYCLE-001, SA-LIFECYCLE-002, SA-MODEL-005, SA-MODEL-006, SA-LIFECYCLE-003
 - `boundariesAndReuse` — SA-GRAPH-002, SA-API-001, SA-QUERY-001, SA-QUERY-002, SA-VERIFY-002
 - `errorCauses` — SA-ERROR-001
 - `sdkChanges` — SA-SDK-001, SA-TEMPORAL-001
@@ -464,16 +534,16 @@ Check discovered identities, displayed relationships and runtime tests where app
 - `handlerOwnership` — SA-GRAPH-001, SA-GRAPH-003
 - `framework` — SA-TRANSPORT-001, SA-SDK-001, SA-API-001, SA-MAKER-003, SA-DATA-001
 - `buildAndDeployment` — SA-DELIVERY-001
-- `lifecycleAndModules` — SA-MAKER-001, SA-MAKER-003, SA-MAKER-005, SA-GO-STYLE-001, SA-GRAPH-003, SA-API-001, SA-GENERATED-001
+- `lifecycleAndModules` — SA-MAKER-001, SA-MAKER-003, SA-MAKER-005, SA-GO-STYLE-001, SA-GRAPH-003, SA-API-001, SA-GENERATED-001, SA-LIFECYCLE-003, SA-MAKER-006
 - `contractConsistency` — SA-MAKER-002, SA-MAKER-004, SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003, SA-CONTEXT-001, SA-VERIFY-001
 - `identity` — SA-MODEL-001
-- `types` — SA-MODEL-001, SA-DATA-001
-- `boundaries` — SA-MODEL-008
+- `types` — SA-MODEL-001, SA-DATA-001, SA-DATA-002
+- `boundaries` — SA-MODEL-008, SA-AUTHORITY-001
 - `cardinality` — SA-MODEL-002
-- `execution` — SA-MODEL-003, SA-LIFECYCLE-002, SA-CONTEXT-002
-- `state` — SA-MODEL-004
+- `execution` — SA-MODEL-003, SA-LIFECYCLE-002, SA-CONTEXT-002, SA-OWNERSHIP-001
+- `state` — SA-MODEL-004, SA-RETENTION-001
 - `failure` — SA-MODEL-002, SA-ERROR-001
-- `durability` — SA-MODEL-005, SA-TEMPORAL-001
+- `durability` — SA-MODEL-005, SA-TEMPORAL-001, SA-EFFECT-001
 - `scheduling` — SA-MODEL-006
 - `cycles` — SA-MODEL-007
 - `proof` — SA-MODEL-001, SA-TASK-002, SA-TASK-003, SA-VERIFY-001, SA-VERIFY-002

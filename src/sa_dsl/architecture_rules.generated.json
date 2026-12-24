@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -215,7 +215,7 @@
       "title": "Exercise the connected generated path",
       "check": "runtime-verification",
       "severity": "review",
-      "requirement": "Compilation or direct function tests alone do not prove generated endpoint, maker, graph and lifecycle behavior. Verify connected capability and report unverified paths.",
+      "requirement": "Compilation or direct function tests alone do not prove generated endpoint, maker, graph and lifecycle behavior. Verify connected capability on a controlled bench before wiring it into a deployment, and report unverified paths.",
       "remediation": "Run the relevant normal build, test and integration targets and record actual results.",
       "verificationMode": "review",
       "coverage": "Requires explicit design review and/or runtime evidence; the architecture checker does not decide compliance."
@@ -315,7 +315,7 @@
       "title": "Preserve original internal errors",
       "check": "error-cause",
       "severity": "review",
-      "requirement": "Preserve the original internal error cause. Context cancellation adds evidence; public API redaction must occur at the boundary.",
+      "requirement": "Preserve the original internal error cause. Context cancellation adds evidence; public API redaction must occur at the boundary. Visible state must not report success for an unsuccessful outcome.",
       "remediation": "Verify nested error classification, internal causes and public responses.",
       "verificationMode": "review",
       "coverage": "Requires inspecting failure semantics and error-path tests."
@@ -338,7 +338,7 @@
       "requirement": "A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or startup/CLI trigger. Use modeled results, errors and supported execution operators.",
       "remediation": "Trace actual triggers and review possible call edges with their static limitations.",
       "verificationMode": "review",
-      "coverage": "Requires model and call-site review, including dynamic or startup invocations."
+      "coverage": "Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve."
     },
     {
       "id": "SA-GO-STYLE-001",
@@ -439,6 +439,76 @@
       "remediation": "Check discovered identities, displayed relationships and runtime tests where applicable.",
       "verificationMode": "review",
       "coverage": "Requires call analysis and runtime review."
+    },
+    {
+      "id": "SA-AUTHORITY-001",
+      "title": "Declare the service capability scope",
+      "check": "service-authority",
+      "severity": "review",
+      "requirement": "A service holds only the classes of external capability its responsibility requires. A maker that injects a capability outside that set widens the service's authority silently; state the intended scope so review can see the difference.",
+      "remediation": "State the class on the service, or move the capability to the service that owns it.",
+      "verificationMode": "review",
+      "coverage": "Requires reviewing generated maker dependencies against the intended scope: sql, objectStorage, outboundHttp, broker, workflow, filesystem, device, secrets, nativeLibrary. Automatic enforcement would require a declared capability scope on the service, which the model does not carry today."
+    },
+    {
+      "id": "SA-MAKER-006",
+      "title": "No unwired constructors",
+      "check": "maker-registration-reachability",
+      "severity": "review",
+      "requirement": "Every exported constructor in a user-owned implementation package is reachable from a registered maker, a generated entrypoint or a test. An unreferenced constructor is dead model intent, not a reserve.",
+      "remediation": "Register it where it belongs or delete it.",
+      "verificationMode": "review",
+      "coverage": "Requires a call-graph review of generated registrations; the architecture checker performs no reachability pass today, and reflection would remain unresolved rather than assumed reachable."
+    },
+    {
+      "id": "SA-DATA-002",
+      "title": "Carry execution inputs with the message",
+      "check": "task-contained-inputs",
+      "severity": "review",
+      "requirement": "If data needed to execute a node is known at the emitting boundary, carry it in the typed message. Do not pass an identity and reconstruct known inputs from a receiver-side registry, global map, mirrored configuration or a separate synchronization channel.",
+      "remediation": "Resolve the choice at its authoritative boundary and deliver the snapshot with the message.",
+      "verificationMode": "review",
+      "coverage": "Authored contracts only. Runtime reconstruction inside a function body is not detected."
+    },
+    {
+      "id": "SA-EFFECT-001",
+      "title": "Declare the deduplication basis of a committing node",
+      "check": "effect-idempotency",
+      "severity": "review",
+      "requirement": "A node that commits an external effect on an at-least-once edge (retry policy, broker delivery, Temporal Activity, recovered schedule) must have an explicit deduplication basis. Absence of a stated basis is an unresolved duplicate effect, not a tolerated one.",
+      "remediation": "State the stable key or receipt the effect deduplicates on, or move the effect behind a node that has one.",
+      "verificationMode": "review",
+      "coverage": "Edges with retry or durability semantics in the model. The actual implementation is not verified."
+    },
+    {
+      "id": "SA-LIFECYCLE-003",
+      "title": "Confirm release of owned resources",
+      "check": "release-confirmation",
+      "severity": "review",
+      "requirement": "An exit path confirms the release of the external resources its node owns. A requested delete, a sent cancellation or elapsed time is not proof of release. An unreachable owner is not proof that its work stopped.",
+      "remediation": "Observe the resulting state, or record the release as unresolved.",
+      "verificationMode": "review",
+      "coverage": "Modeled shutdown, error and cancellation paths."
+    },
+    {
+      "id": "SA-RETENTION-001",
+      "title": "Declare the lifecycle owner of persisted data",
+      "check": "persistence-retention",
+      "severity": "review",
+      "requirement": "Every persisted category has a declared lifecycle: a retention policy and the node that enforces it, or an explicit statement that it is authoritative live state. Unbounded growth by default is a defect, not a deferred decision.",
+      "remediation": "Name the retiring node or declare the category permanent.",
+      "verificationMode": "review",
+      "coverage": "Declared persistent stores and Join storage. Physical growth is not measured."
+    },
+    {
+      "id": "SA-OWNERSHIP-001",
+      "title": "Fence transfer of an exclusively owned resource",
+      "check": "exclusive-ownership",
+      "severity": "review",
+      "requirement": "When a node holds an external resource exclusively and its service runs in more than one instance, the model states how ownership is assigned and how a previous owner is fenced. Loss of contact with the previous owner is not a transfer condition.",
+      "remediation": "Model the assignment and fencing path, or declare the resource shared.",
+      "verificationMode": "review",
+      "coverage": "Services with more than one declared instance."
     }
   ],
   "groups": {
@@ -456,7 +526,8 @@
       "frameworkFirst": [
         "SA-TRANSPORT-001",
         "SA-GRAPH-002",
-        "SA-SDK-001"
+        "SA-SDK-001",
+        "SA-AUTHORITY-001"
       ],
       "handlerOwnership": [
         "SA-GRAPH-001",
@@ -473,7 +544,8 @@
         "SA-MAKER-003",
         "SA-MAKER-004",
         "SA-MAKER-005",
-        "SA-GO-STYLE-001"
+        "SA-GO-STYLE-001",
+        "SA-MAKER-006"
       ],
       "configurationDrivenBehavior": [
         "SA-MAKER-004",
@@ -490,12 +562,14 @@
         "SA-MAKER-003",
         "SA-MAKER-004",
         "SA-CONTEXT-001",
-        "SA-VERIFY-001"
+        "SA-VERIFY-001",
+        "SA-DATA-002"
       ],
       "makerLifecycle": [
         "SA-MAKER-003",
         "SA-MAKER-005",
-        "SA-LIFECYCLE-001"
+        "SA-LIFECYCLE-001",
+        "SA-LIFECYCLE-003"
       ],
       "runtimeEntrypoints": [
         "SA-LIFECYCLE-001",
@@ -504,20 +578,24 @@
       "messagesAndMakers": [
         "SA-DATA-001",
         "SA-MAKER-003",
-        "SA-CONTEXT-001"
+        "SA-CONTEXT-001",
+        "SA-DATA-002"
       ],
       "businessNodeReview": [
         "SA-LIFECYCLE-002",
         "SA-CONTEXT-002",
         "SA-ERROR-001",
-        "SA-VERIFY-001"
+        "SA-VERIFY-001",
+        "SA-EFFECT-001",
+        "SA-OWNERSHIP-001"
       ],
       "completionAndStartup": [
         "SA-GRAPH-003",
         "SA-LIFECYCLE-001",
         "SA-LIFECYCLE-002",
         "SA-MODEL-005",
-        "SA-MODEL-006"
+        "SA-MODEL-006",
+        "SA-LIFECYCLE-003"
       ],
       "boundariesAndReuse": [
         "SA-GRAPH-002",
@@ -571,7 +649,9 @@
         "SA-GO-STYLE-001",
         "SA-GRAPH-003",
         "SA-API-001",
-        "SA-GENERATED-001"
+        "SA-GENERATED-001",
+        "SA-LIFECYCLE-003",
+        "SA-MAKER-006"
       ],
       "contractConsistency": [
         "SA-MAKER-002",
@@ -587,10 +667,12 @@
       ],
       "types": [
         "SA-MODEL-001",
-        "SA-DATA-001"
+        "SA-DATA-001",
+        "SA-DATA-002"
       ],
       "boundaries": [
-        "SA-MODEL-008"
+        "SA-MODEL-008",
+        "SA-AUTHORITY-001"
       ],
       "cardinality": [
         "SA-MODEL-002"
@@ -598,10 +680,12 @@
       "execution": [
         "SA-MODEL-003",
         "SA-LIFECYCLE-002",
-        "SA-CONTEXT-002"
+        "SA-CONTEXT-002",
+        "SA-OWNERSHIP-001"
       ],
       "state": [
-        "SA-MODEL-004"
+        "SA-MODEL-004",
+        "SA-RETENTION-001"
       ],
       "failure": [
         "SA-MODEL-002",
@@ -609,7 +693,8 @@
       ],
       "durability": [
         "SA-MODEL-005",
-        "SA-TEMPORAL-001"
+        "SA-TEMPORAL-001",
+        "SA-EFFECT-001"
       ],
       "scheduling": [
         "SA-MODEL-006"

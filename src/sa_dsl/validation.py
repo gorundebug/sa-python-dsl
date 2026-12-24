@@ -161,6 +161,34 @@ FUNCTION_TYPES = {
     "Case",
 }
 ERROR_OUTPUT_TYPES = {"Input", "Process", "Sink", "Query"}
+JOIN_STREAM_TYPES = {"Join", "MultiJoin"}
+SOURCES_TYPES = {"Input", "Join", "MultiJoin", "Merge"}
+# A stream field is accepted only on the types whose typed-API factory exposes
+# it. The authoring API is the contract; imported YAML obeys the same surface.
+FUNCTION_FIELDS = {
+    "functionName",
+    "functionPackage",
+    "functionDescription",
+    "functionInitializerGroup",
+    "functionModule",
+    "publicFunction",
+}
+STREAM_FIELD_TYPES: dict[str, set[str]] = {
+    "functionName": FUNCTION_TYPES,
+    "functionPackage": FUNCTION_TYPES,
+    "functionDescription": FUNCTION_TYPES,
+    "functionInitializerGroup": FUNCTION_TYPES,
+    "functionModule": FUNCTION_TYPES,
+    "publicFunction": FUNCTION_TYPES,
+    "valueType": OUTPUT_TYPES,
+    "keyType": {"KeyBy"},
+    "duration": {"Delay"},
+    "joinType": {"Join"},
+    "joinStorage": JOIN_STREAM_TYPES,
+    "joinStorageConfig": JOIN_STREAM_TYPES,
+    "ttl": JOIN_STREAM_TYPES,
+    "renewTTL": JOIN_STREAM_TYPES,
+}
 
 
 def _text(value: Any) -> str:
@@ -339,16 +367,28 @@ class Validator:
                 generated[identifier] = value.name
 
     def validate(self) -> list[Diagnostic]:
-        from .connector_directions import unsupported_direction
+        from .connector_directions import unavailable_connector, unsupported_direction
         for stream in self.streams.values():
             direction = {"Input": "source", "Sink": "sink", "Query": "query"}.get(stream.type)
             if not direction or stream.endpoint is None:
                 continue
-            reason = unsupported_direction(stream.service.programming_language, stream.endpoint.connector.type, direction)
+            connector_type = stream.endpoint.connector.type
+            # Temporal keeps its own message in validate_connectors.
+            if connector_type != "Temporal":
+                missing = unavailable_connector(
+                    stream.service.programming_language, connector_type
+                )
+                if missing:
+                    self.add(UNSUPPORTED, "capability", missing,
+                             self.stream_path(stream) + ".endpoint", "stream", stream.name,
+                             feature="connector", connector=connector_type,
+                             language=stream.service.programming_language)
+                    continue
+            reason = unsupported_direction(stream.service.programming_language, connector_type, direction)
             if reason:
                 self.add(UNSUPPORTED, "capability", reason, self.stream_path(stream) + ".endpoint",
                          "stream", stream.name, feature=direction, direction=direction,
-                         connector=stream.endpoint.connector.type, language=stream.service.programming_language)
+                         connector=connector_type, language=stream.service.programming_language)
         self.required(
             self.project.name, "$.settings.name", "settings", self.project.name, "name"
         )
@@ -1322,7 +1362,7 @@ class Validator:
                 self.minimum(ttl, 1, path + ".ttl", "stream", stream.name, "ttl")
             else:
                 self.minimum(ttl, 0, path + ".ttl", "stream", stream.name, "ttl")
-            if stream.type in {"Sink", "Query"} and stream.endpoint is None:
+            if stream.type in {"Input", "Sink", "Query"} and stream.endpoint is None:
                 self.add(
                     REQUIRED,
                     "schema",
@@ -1356,15 +1396,59 @@ class Validator:
                     transformationType=stream.type,
                     field="functionName",
                 )
-            if stream.type in FUNCTION_TYPES or (
-                stream.type == "Input" and stream.endpoint is None
-            ):
+            if stream.type in FUNCTION_TYPES:
                 self.required(
                     _prop(stream, "functionName"),
                     path + ".functionName",
                     "stream",
                     stream.name,
                     "functionName",
+                )
+            if stream.type == "Delay":
+                self.required(
+                    _prop(stream, "duration"),
+                    path + ".duration",
+                    "stream",
+                    stream.name,
+                    "duration",
+                )
+            for field, accepted in STREAM_FIELD_TYPES.items():
+                if stream.type in accepted or not _prop(stream, field):
+                    continue
+                if field in FUNCTION_FIELDS and stream.type in {"Error", "SubStream"}:
+                    # Both already report a precise message of their own.
+                    continue
+                self.add(
+                    UNKNOWN_FIELD,
+                    "schema",
+                    f"{field} does not apply to {stream.type}",
+                    path + "." + field,
+                    "stream",
+                    stream.name,
+                    transformationType=stream.type,
+                    field=field,
+                )
+            if stream.sources and stream.type not in SOURCES_TYPES:
+                self.add(
+                    UNKNOWN_FIELD,
+                    "schema",
+                    f"stream {stream.name!r} of type {stream.type} accepts one source, not additional sources",
+                    path + ".sources",
+                    "stream",
+                    stream.name,
+                    transformationType=stream.type,
+                    field="sources",
+                )
+            if stream.type == "Merge" and stream.source is not None:
+                self.add(
+                    UNKNOWN_FIELD,
+                    "schema",
+                    f"Merge stream {stream.name!r} declares its inputs through sources, not a single source",
+                    path + ".source",
+                    "stream",
+                    stream.name,
+                    transformationType=stream.type,
+                    field="source",
                 )
             module = _prop(stream, "functionModule")
             if (

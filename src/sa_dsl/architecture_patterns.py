@@ -5,6 +5,8 @@ from typing import Any, Mapping
 
 PATTERN_CATALOG: Mapping[str, dict[str, Any]] = {
     "index": {
+        "nodeSelectionResource": "servicegen://semantics/node-selection",
+        "connectorSelectionResource": "servicegen://semantics/connector-selection",
         "selectionRule": "Choose meaningful business-stage boundaries using servicegen://authoring/business-modeling before selecting a recipe. Recipes describe graph-visible semantics, not a requirement to expose internal calls or conditions.",
         "implementationResource": "servicegen://authoring/implementation-guidelines",
         "topics": [

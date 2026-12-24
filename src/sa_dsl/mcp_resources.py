@@ -6,6 +6,13 @@ from typing import Any, Mapping
 from .architecture_guidance import ARCHITECTURE_RULES, GUIDANCE_RESOURCES, IMPLEMENTATION_GUIDE
 from .api_catalog import build_connector_capabilities, build_typed_api_catalog
 from .architecture_patterns import PATTERN_CATALOG, REVIEW_CHECKLIST
+from .change_gates import CHANGE_GATES, STEP_LEAVES, SUBSYSTEM_GATES
+from .connector_selection import CONNECTOR_SELECTION
+from .endpoint_handlers import ENDPOINT_HANDLERS
+from .incremental_adoption import INCREMENTAL_ADOPTION
+from .project_surface import PROJECT_SURFACE
+from .service_composition import SERVICE_COMPOSITION
+from .node_selection import NODE_SELECTION
 from .architecture_objects import architecture_object_index, describe_architecture_object
 from .query_examples import QUERY_EXAMPLES
 
@@ -76,6 +83,27 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
                 "PostgreSQL": ["Rows", "Execute"],
                 "S3": ["GetObject", "HeadObject", "ListObjects", "PutObject", "DeleteObject"],
             },
+            "handlersResource": "servicegen://authoring/endpoint-handlers",
+            "transactions": {
+                "limit": "These seven operations are the whole set. There is no transaction operation and no begin, commit, rollback or savepoint, and one endpoint executes one native operation per message. A unit of work that must commit several statements together is therefore not expressible as several Query nodes.",
+                "consequence": "A read-modify-write under a lock, a quota reservation, an ownership fencing step or an atomic admission stays inside the stage that owns it. That is why such work legitimately has no connector in the model; it is not an omission to correct by splitting it into Query nodes.",
+                "whatIsPossible": "A transaction within one Query endpoint is expressible today, because the endpoint lifecycle is application-owned: open the transaction in BeginRequest from the connector pool, keep it in the handler state, build the modeled statement from the transaction rather than from the pool, and commit or roll back in EndRequest according to the error it receives.",
+                "mechanics": [
+                    "BeginRequest returns the context, the handler state and an error. The state is the application's own type and reaches both the operation and EndRequest.",
+                    "The error EndRequest receives is the combined outcome: the operation's own error, or the operation context's cancellation or timeout. A nil error is the commit condition and a non-nil error is the rollback condition.",
+                    "EndRequest runs on the context BeginRequest returned, not on the operation context, so a commit issued there is not cancelled by the operation timeout. The handler therefore controls the commit deadline through the context it returns.",
+                    "A failed BeginRequest is not followed by EndRequest. Anything it acquired, including an opened transaction, is released on its own failure path.",
+                    "Returning no context from BeginRequest is itself an error; return a real derived context.",
+                    "The query builders the adapter accepts are interfaces, so a builder created from the transaction satisfies them and the supplied pool handle can be ignored.",
+                ],
+                "cost": [
+                    "Statements executed inside BeginRequest or EndRequest are not nodes. The graph shows one operation while the transaction contains several, which is the readability loss the model exists to avoid. Accept it for the transaction's own bookkeeping, such as acquiring the lock, a guard read and the commit; do not hide a business stage there.",
+                    "The transaction is held for the whole invocation. Result mapping happens inside the operation and a synchronous downstream consumer delays it, so a slow stage behind the Query extends the lock.",
+                    "One endpoint and one connector. No transaction spans two stores, so a PostgreSQL and S3 pair still needs compensation.",
+                    "No durability: a process failure rolls the transaction back, which is correct, but a unit that must survive a restart remains Temporal's work.",
+                ],
+                "beforeUsingIt": "Decide whether the work is a single operation with transactional bookkeeping, which fits here, or a business process of several stages, which belongs in the stage that owns it until the model can express a transactional scope.",
+            },
             "libraries": {
                 "GoLang": "PostgreSQLBun", "TypeScript": "PostgreSQLKysely",
                 "Python": "PostgreSQLSQLAlchemy", "Rust": "PostgreSQLSQLx",
@@ -139,6 +167,8 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
         },
         "substreams": {
             "purpose": "Declare a small service-local graph callable from business code without a transport endpoint.",
+            "adoptionResource": "servicegen://semantics/incremental-adoption",
+            "adoption": "This is also the mechanism for moving an existing application onto the framework one process at a time: it is the only graph entry without a transport, and its accessor exists whether or not the calling code is in the graph.",
             "language": "Go, Python, TypeScript, Rust, C++/userver and C++/Coro; requires matching runtime and generator versions.",
             "languages": ["GoLang", "Python", "TypeScript", "Rust", "CppCoro", "CppUserver"],
             "workflowLanguages": ["GoLang", "Python", "TypeScript"],
@@ -163,6 +193,9 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             ],
         },
         "transports": {
+            "selectionResource": "servicegen://semantics/connector-selection",
+            "handlersResource": "servicegen://authoring/endpoint-handlers",
+            "rule": "These are profiles, not a selection procedure. For the choice between connectors, how many to declare, and when Custom is permitted, read servicegen://semantics/connector-selection.",
             "connectors": ["HTTP", "gRPC", "Kafka", "Custom", "Cron", "Temporal", "NATS", "JetStream", "RabbitMQ", "RedisStreams", "Pulsar"],
             "brokerProfiles": BROKER_GUIDANCE,
             "capabilitiesResource": "servicegen://workspace/current/capabilities",
@@ -321,11 +354,20 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "factoryRule": "Use the concrete factory for the entity type and only parameters exposed by its typed signature.",
             "referenceRule": "Pass project-owned objects for types, modules, packages, pools, pipelines, endpoints, connectors, and streams; do not recreate serialized keys.",
         },
+        "node-selection": NODE_SELECTION,
+        "connector-selection": CONNECTOR_SELECTION,
+        "incremental-adoption": INCREMENTAL_ADOPTION,
+        "service-composition": SERVICE_COMPOSITION,
+        "project-surface": PROJECT_SURFACE,
         "operator-selection": {
+            "selectionResource": "servicegen://semantics/node-selection",
+            "rule": "These are definitions, not a selection procedure. For adjacent choices read servicegen://semantics/node-selection.",
+            "Input": "Admit messages from a concrete connector Endpoint; owns an error output. PostgreSQL and S3 endpoints reject Input and require Query.",
+            "SubStream": "Service-local callable entry whose declared source supplies its result. No endpoint and no function.",
             "Map": "Transform one input into one output.",
             "Convert": "Convert one value to the declared output type using the language type system. No user Function or maker. Python and TypeScript require static assignability; Go, Rust and C++ check their native conversion at compile time.",
             "Filter": "Retain or discard the input.",
-            "Process": "Execute business processing with result and error collectors. Optional authored icon intent: servicegen://semantics/process-visual-style.",
+            "Process": "Execute business processing with result and error collectors. Not the place for an external effect that a Sink or Query would declare: an egress performed inside a Process leaves no endpoint and no destination in the model. Optional authored icon intent: servicegen://semantics/process-visual-style.",
             "FlatMap": "Use a Function to emit zero or more outputs.",
             "FlatMapIterable": "Expand an iterable input without a Function.",
             "KeyBy": "Produce KeyValue<K,V>; K must be comparable and enables keyed operations.",
@@ -334,6 +376,12 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "Case": "Return the zero-based index of exactly one ordered When branch.",
             "Delay": "Defer delivery using duration and delay Function semantics.",
             "CycleLink": "Close an intentional feedback loop while keeping the ordinary graph acyclic.",
+            "Join": "Combine one primary and exactly one additional keyed source; Inner, Left, Right or Outer.",
+            "MultiJoin": "Combine one primary and one or more ordered additional keyed sources; no join type.",
+            "When": "A typed branch of a Case; it does not evaluate its own condition.",
+            "Sink": "Submit messages through a concrete connector Endpoint; owns an error output. Transport connectors only; PostgreSQL and S3 endpoints reject Sink and require Query. It declares an output type, so a request/response call such as gRPC is a Sink.",
+            "Query": "Request-driven PostgreSQL or S3 operation emitting zero or more results; owns an error output.",
+            "Error": "Consume the error output of an Input, Process, Sink or Query. No function.",
         },
         "process-visual-style": {
             "contract": "An optional, authored hint on a Process node that records what the author intended the node to do. It is a reading aid for humans and agents that later modify the model. It provides no guarantee or evidence of behavior and does not influence code generation or runtime execution. The value is persisted for graph and status-page presentation. A judge may cross-check it against declared dependencies and topology and report contradictions; the field itself proves nothing.",
@@ -453,9 +501,18 @@ RESOURCE_CATALOG["authoring"].update(
         "typed-api": build_typed_api_catalog(),
         "connector-capabilities": build_connector_capabilities(),
         "implementation-guidelines": IMPLEMENTATION_GUIDE,
+        "change-gates": CHANGE_GATES,
+        "change-gates-subsystems": SUBSYSTEM_GATES,
+        "endpoint-handlers": ENDPOINT_HANDLERS,
         "architecture-rules": ARCHITECTURE_RULES,
         "business-modeling": {
             "implementationResource": GUIDANCE_RESOURCES["implementation"],
+            "nodeSelectionResource": "servicegen://semantics/node-selection",
+            "connectorSelectionResource": "servicegen://semantics/connector-selection",
+            "adoptionResource": "servicegen://semantics/incremental-adoption",
+            "compositionResource": "servicegen://semantics/service-composition",
+            "projectSurfaceResource": "servicegen://semantics/project-surface",
+            "changeGatesResource": "servicegen://authoring/change-gates",
             "purpose": "Reduce the context needed to understand a system, simplify changes, accelerate review, and communicate explicit constraints on agent changes to functionality. The graph is not intended to represent or generate all application code.",
             "rules": [
                 "Code generation is a supporting capability, not the graph's purpose or a measure of model completeness. Optimize for concise understanding, change impact, and reviewable behavioral contracts.",
@@ -520,6 +577,9 @@ for _class_name, _class in _TYPED_API["classes"].items():
             "class": _class_name,
             **_method,
         }
+
+for _slug, _leaf in STEP_LEAVES.items():
+    RESOURCE_CATALOG["authoring"][f"gate-{_slug}"] = _leaf
 
 RESOURCE_CATALOG["semantics"]["http-grpc"] = {
     "intent": "An HTTP request invokes a unary gRPC operation in another service and receives its result.",

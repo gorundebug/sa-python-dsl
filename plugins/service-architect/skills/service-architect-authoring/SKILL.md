@@ -29,6 +29,31 @@ the relevant `servicegen://semantics/{topic}` resources. Do not select an API
 method from a keyword alone: classify the trigger, cardinality, execution
 boundary, completion behavior, durability, correlation, and failure path first.
 
+Before adding or changing a node type, read
+`servicegen://semantics/node-selection`. It holds the structural facts the
+validation contract enforces, the discriminating question for each adjacent
+pair of types, and the list of steps that must not become nodes at all. Choose
+the business-stage boundary first, then the type, then the call semantics.
+
+After each authoring action, read the matching leaf of
+`servicegen://authoring/change-gates`: it names what to check for a node added,
+an endpoint added or ports connected, and nothing else.
+
+Before adding a connector or an endpoint, read
+`servicegen://semantics/connector-selection`. A connector is one externally
+configured connection and an endpoint is one operation on it, so a second
+connector of the same type needs a second configuration, not a second
+operation. The same resource records which connectors each service language
+carries, which storage profile belongs to each language, and the rule that
+Custom is used only when no standard connector can express the boundary.
+
+When the task is to move existing code onto the framework rather than to
+author a new model, read `servicegen://semantics/incremental-adoption` first.
+A SubStream is the only graph entry without a transport and its accessor exists
+whether or not the calling code is in the graph, so one business process is
+ported at a time. Do not publish an HTTP or gRPC endpoint so that code in the
+same service can call the graph.
+
 Before wiring sources, sinks, makers or startup, read
 `servicegen://authoring/implementation-guidelines`. Inspect existing SDK contracts
 and canonical examples first. Keep each independent handler in its own named

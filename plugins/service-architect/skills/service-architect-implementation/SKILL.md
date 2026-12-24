@@ -11,6 +11,30 @@ cached capabilities to find the existing mechanism; read actual SDK contracts an
 canonical examples before deciding that a capability is missing. These resources
 are guidance, not an alternative DSL or proof of backend support.
 
+## Where initialization goes, and what the project already provides
+
+Before changing a maker, a dependency, configuration access or the service entry
+point, read `servicegen://semantics/service-composition`. It holds the phase
+ladder of the generated bootstrap, the names of the hooks that are yours in each
+runtime, the rule that a stage receives only the capabilities it needs, and the
+three distinct ways configuration is reached — a statically selected field at
+wiring, a by-id lookup inside a reload listener, and never a search by name from
+a business function.
+
+Before adding a build target, a script, a Compose file or an environment setup,
+read `servicegen://semantics/project-surface`. The file name is the ownership
+boundary, the root Makefile is yours and already includes the generated one, and
+the common command set is the same in every language pack — run the help target
+before adding anything. Production, staging and tests share one setup path and
+differ only in their values file.
+
+`servicegen://authoring/change-gates` is the validation index: it maps the action
+you just performed — a node added, an endpoint added, a handler implemented — to
+one small leaf naming exactly what to read and what to run. Read the leaf for your
+action rather than the whole document; each is under a kilobyte. The subsystem
+view at `servicegen://authoring/change-gates-subsystems` is for planning a change
+that spans several actions.
+
 ## Architecture rules and task verification
 
 Read `servicegen://authoring/architecture-rules` (local copy: [architecture rules](references/architecture-rules.md)). The IDs are shared with the generated checker. Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Complete a connected capability, check the manual items when satisfied, and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task spec/owner/taskN.md"` for the affected tasks together. The checker records successful verification and progress; multiple task paths are supported. Read every rule status. `review_required` and `unverified` remain open review obligations even when no lint diagnostic is reported. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
@@ -278,6 +302,18 @@ When hooks require project build inputs, name them explicitly through
 `SERVICEGEN_MERGE_ENV_ALLOWLIST`; do not implicitly pass API credentials or the
 entire caller environment. Verify actual hook execution, preserved project
 overrides and rejected hook failures, not just archive generation success.
+
+## Implement an endpoint handler against its contract
+
+Before writing any handler, read `servicegen://authoring/endpoint-handlers`. The
+compiler checks the signature and nothing else. Which callbacks run sequentially
+and which run concurrently, and what handler state may therefore be shared; that
+a failed BeginRequest is not followed by EndRequest, so it releases what it
+acquired itself; that completion is not acknowledgement and a processed message
+still needs the explicit one its connector defines; that asynchronous send
+callbacks outlive EndRequest and must not have their state released under them;
+and that EndRequest returns an error on gRPC but not on Kafka or the brokers —
+all of these are runtime contracts that a build never reports.
 
 ## Implement request-driven storage with Query
 

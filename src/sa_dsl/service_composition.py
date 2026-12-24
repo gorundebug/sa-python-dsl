@@ -1,0 +1,139 @@
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+
+# Phases, hook names and the configuration access paths are read from the
+# generated service bootstrap and the language packs. The ordering invariant is
+# pinned by generated tests in each pack. Anti-patterns are review guidance.
+SERVICE_COMPOSITION: Mapping[str, Any] = {
+    "purpose": "Place initialization in the phase that owns it, pass each stage only the capabilities it needs, and read configuration where it is handed to you.",
+    "phases": {
+        "note": "The generated bootstrap builds the runtime in a fixed order. Two of its steps are yours. Initialization placed in the wrong step either runs before its infrastructure exists or after the graph has been built.",
+        "order": [
+            "1. generated maker defaults are registered",
+            "2. YOURS: custom makers init — override makers here, before connectors, clients and functions exist",
+            "3. connectors are created",
+            "4. the HTTP mux maker runs, if overridden",
+            "5. clients are created",
+            "6. function makers run — each receives its own config, environment and dependencies",
+            "7. YOURS: custom functions init — cross-cutting setup over already wired functions",
+            "8. the graph is built: streams init, build, endpoints init, finish",
+            "9. YOURS: start — after the pipeline exists",
+            "10. the service app and its servers start",
+        ],
+        "invariant": "custom makers init runs before every function maker, and custom functions init runs after all of them. Each language pack generates a test asserting that order.",
+        "hookNames": {
+            "GoLang": "customMakersInit, customFunctionsInit, start, stop",
+            "Python": "custom_makers_init, custom_functions_init, on_start, on_stop",
+            "TypeScript": "customMakersInit, customFunctionsInit, onStart, onStop",
+            "Rust": "custom_makers_init, custom_functions_init",
+            "CppUserver": "customMakersInit, customFunctionsInit, serviceStarted, serviceStopping",
+            "CppCoro": "customMakersInit, customFunctionsInit, serviceStarted, serviceStopping",
+        },
+        "whereTheyLive": "The user-owned service file in the generated app package, next to the generated files. It is the only file there that the integrity manifest does not protect, which is how you can tell it is yours.",
+    },
+    "hooks": {
+        "customMakersInit": {
+            "belongs": "Replacing a generated maker with your own closure, selecting the effective implementation of a configured behavior, and service-owned resources that every later phase needs.",
+            "doesNot": "Anything that reads a connector, a client or a wired function: none of them exist yet.",
+        },
+        "customFunctionsInit": {
+            "belongs": "Setup that needs the fully wired functions, such as handing one function a reference another function owns.",
+            "doesNot": "Constructing what a function maker should have constructed. A dependency a stage needs belongs in that stage's maker.",
+        },
+        "start": {
+            "belongs": "Work that needs a built pipeline, and starting owned background activity.",
+            "doesNot": "Building business instances. By this point every maker has already run.",
+        },
+        "stop": {
+            "belongs": "Releasing what start acquired, and joining what it launched.",
+            "doesNot": "Reporting release that was requested but not observed.",
+        },
+        "serviceDependencies": {
+            "belongs": "The metrics, logs, tracing and delay-pool engines. The generated file already switches them on the configured environment value.",
+            "doesNot": "Application objects. It is not a place to pass business dependencies into the service.",
+        },
+    },
+    "dependencies": {
+        "contract": "Every generated business function owns an initially empty, user-editable dependencies type, supplied as the final argument of its own maker. The generated default wrapper passes nothing. Your override closure in custom makers init forwards the received context, config and environment to the same maker and supplies populated dependencies.",
+        "narrow": "A stage receives the interfaces or restricted capabilities it needs, declared next to its maker. A service may own shared state and initialize it; it must not inject a service scope or a locator into every function.",
+        "forwarding": "Forward the context and the environment the maker callback received, unchanged. Substituting either one is not a simplification: the environment carries this node's identity, see configuration below.",
+        "validation": "Required dependencies are validated at maker initialization and fail there with a clear error. A stage needing none accepts an empty value.",
+        "guidelinesResource": "servicegen://authoring/implementation-guidelines",
+        "handlersResource": "servicegen://authoring/endpoint-handlers",
+    },
+    "streamWiring": {
+        "question": "How does one stage call another modeled pipeline?",
+        "answer": "Through the typed accessor of a SubStream, passed into the maker as an ordinary dependency field. The maker closure captures the accessor during construction; the receiving type holds it as a field and invokes it later, after the graph is bound.",
+        "shape": "The field's type is the callable SubStream of its argument and result types. Name the field after the modeled SubStream, not after the graph or the recovery it participates in.",
+        "severalStreams": "A stage that coordinates several pipelines takes several such fields. That is the supported way to connect streams through dependency injection; it does not require the caller to appear in the graph.",
+        "adoptionResource": "servicegen://semantics/incremental-adoption",
+    },
+    "configuration": {
+        "threeCases": {
+            "atWiring": "The generated wiring hands each maker a statically selected named config field for its own node. Read the stage's settings from it and from its typed properties reader. Never resolve a maker's configuration by name or id at this point.",
+            "atReload": "Inside a config listener, verify and apply receive the whole new runtime snapshot. Locate your own node in it by the id you captured at construction. This by-id lookup is the intended mechanism, not a violation.",
+            "never": "A business function must not search the runtime configuration for its own node while handling a message. Its settings arrived through its maker; searching for them again by name is the failure this distinction exists to prevent.",
+        },
+        "twoPhase": "A listener registers a pure verification phase and an infallible apply phase. Verify creates nothing and retains nothing. Apply repeats the same deterministic parsing, publishes one immutable settings value atomically, and treats an unexpected parsing failure as a contract violation rather than returning quietly. Readers load that value once per coherent operation.",
+        "makerEnvironment": {
+            "why": "The register-listener call carries only the listener, so nothing in it says which node registered. The generated wiring therefore wraps the environment with this node's identity: kind, name, id and the configuration generation at construction time.",
+            "effect": "That identity labels the listener's metrics and log fields and indexes several listeners of one node. It does not expose runtime configuration to business code.",
+            "sameConfigTwice": "This is why the generated call passes the same config field twice: once as the maker's own typed configuration, once to stamp the identity onto the environment. Both are the same statically selected field. It is not duplication to simplify away.",
+            "names": {
+                "GoLang": "runtime.StreamMakerEnvironment / runtime.EndpointMakerEnvironment",
+                "Python": "config_listener_environment(environment, kind, config, generation)",
+                "TypeScript": "configListenerEnvironment(environment, { kind, id, name, initialGeneration })",
+                "Rust": "environment.config_listener_environment(kind, id, name)",
+                "CppUserver": "environment.configListenerEnvironment(kind, id, name)",
+                "CppCoro": "environment.configListenerEnvironment(kind, id, name)",
+            },
+            "registrationWindow": "Registration is valid during construction only.",
+        },
+        "scalarsVersusCapabilities": "Adjustable scalar settings travel in the node's own configuration and properties. Dependencies carry external capabilities. Do not use dependencies as a second transport for configuration, and do not turn a resource's own immutable limits into independent node knobs.",
+    },
+    "notInMain": {
+        "rule": "The generated entry point is a thin call into the service start function with a context, an optional dependency object, a done channel and the configuration paths. Everything else belongs to a phase hook.",
+        "consequence": "Initialization written in the entry point runs outside the phase ladder, so it cannot see the configuration, the environment or the graph that the hooks receive, and it is invisible to the tests that assert hook order.",
+        "oneBootstrap": "Keep one bootstrap per modeled service and select modes through configuration and makers. A second long-running command that rebuilds configuration, telemetry and shutdown to activate the same graph is not a mode.",
+    },
+    "antiPatterns": [
+        "Constructing business instances in the entry point instead of a maker.",
+        "Constructing them in custom functions init because the maker felt crowded; the stage then has a dependency its maker does not declare.",
+        "Eagerly constructing in a configuration phase and returning a cached object from the registered callback.",
+        "Deferring mandatory initialization into execution behind a once-only guard.",
+        "Injecting the service, or a bag that can reach it, as a stage dependency.",
+        "Searching the runtime configuration by name from a business function instead of using the configuration its maker received.",
+        "Replacing the received environment or context with a substitute, which silently detaches the node identity the wrapper attached.",
+        "Passing a scalar setting through dependencies because reaching the node configuration seemed harder.",
+    ],
+    "reviewQuestions": [
+        "Is every business instance constructed in the maker of the stage that uses it?",
+        "Does any stage receive more authority than it needs, or anything that can reach the whole service?",
+        "Does every maker closure forward the context and environment it received, unchanged?",
+        "Does any business function read configuration by searching for its own node?",
+        "Does every config listener keep verification pure and publish one immutable value in apply?",
+        "Does the entry point contain anything other than the call into the service start function?",
+    ],
+    "relatedResources": [
+        "servicegen://authoring/implementation-guidelines",
+        "servicegen://semantics/project-surface",
+        "servicegen://semantics/incremental-adoption",
+        "servicegen://semantics/node-selection",
+        "servicegen://semantics/connector-selection",
+        "servicegen://authoring/change-gates",
+        "servicegen://authoring/review-checklist",
+    ],
+    "verification": {
+        "enforced": [
+            "Hook order: each language pack generates a test asserting that custom makers init precedes the function makers and custom functions init follows them.",
+            "Ownership of the generated files around the user-owned service file, through the integrity manifest and SA-GENERATED-001.",
+        ],
+        "notEnforced": [
+            "Which phase a particular initialization belongs to.",
+            "Whether a stage was given more capability than it needs.",
+            "Whether a business function searches configuration by name.",
+        ],
+    },
+}
