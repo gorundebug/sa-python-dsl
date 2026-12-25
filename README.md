@@ -9,10 +9,10 @@ listening port is required.
 
 An agent writing straight into a service tree leaves you half a million lines to
 review and no way to see the shape of what it built. Here it edits a typed graph
-instead: the model is validated against 51 architecture rules before anything is
-generated, the diagram is the model rather than a drawing of it, and the service
-code for six runtimes is derived from it — so a change of intent shows up as a
-change in the graph, not as a diff you have to read.
+instead: the architecture rule catalog covers 52 rules, including 7 enforced
+automatically, 11 partially checked, and 34 requiring review. The diagram is
+derived from the model, as is the service code for six runtimes, so a change of
+intent shows up in the graph.
 
 This holds at scale: models in active use reach thousands of nodes across several
 services, mix Go and C++ coroutines in one description, and cover throughput
