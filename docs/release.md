@@ -1,3 +1,29 @@
+# Plugin 0.1.58 / SDK v0.2.209 release
+
+Request identity now travels with the SDK context, and result callbacks are
+bound to their originating messages. The six canonical examples and runtime
+contract excerpts are synchronized with v0.2.209. The coordinated release
+completed across all 22 repositories. Runtime pin
+`c8e85ca696d4402e5520bf3ddd953ebf6657a28f`. JetBrains 0.1.55 and VS Code 0.1.47
+share managed CLI 0.1.37 and embedded Designer 0.1.38. All five artifacts are
+public, with matching GitHub digests. The wheel and both IDE packages contain
+83 identical pinned runtime files. Installed MCP handshake passed (29 tools,
+11 resources). Landing MR !329 is merged; browser DSL and canonical YAML
+are in MR !332 targeting beta.
+
+**Rust migration:** Before upgrading to v0.2.209, remove `get_stream_id` from
+Sink handler implementations. The method is no longer in the trait and the
+runtime carries the ID from the context. The canonical Rust example has been
+updated accordingly.
+
+Targeted DSL, Go runtime and generator checks passed. Heavy checks were not
+repeated. Existing review citations moved or changed in 230 locations after
+implementation changes; review acceptance was not repeated for the release.
+AWS beta and production passed generation, status, ZIP-download and capabilities
+checks using identical immutable images. The existing mixed-example
+`go mod tidy -e` unknown-revision messages remain; the coordinated release
+script completed successfully.
+
 # Plugin 0.1.57 / SDK v0.2.208 release
 
 Browser sign-in for generation and persisted access credentials, including
