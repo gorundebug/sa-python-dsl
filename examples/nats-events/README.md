@@ -128,8 +128,8 @@ go test ./internal/codegenerator -run '^TestTypeScriptNATSCanonicalExample$' -co
 
 The test compiles the fresh generated service against the local TypeScript SDK,
 starts an isolated broker, verifies Core and JetStream output and feedback,
-checks JetStream acknowledgment, then stops the service and broker. Sink
-`getStreamId` preserves the incoming context ID so feedback reaches its request.
+checks JetStream acknowledgment, then stops the service and broker. The
+SDK sends the stream ID of the context, so feedback reaches its request.
 
 ## Python generated graph acceptance
 

@@ -18,9 +18,6 @@ export type PublishDurableEventSinkHandlerState = undefined;
 
 /** Encode Event and publish through the native endpoint. Emit exactly one PublicationOutcome for each event, preserving EventID and the caller context. Use asynchronous publication with its callback; represent failed or unknown delivery as Accepted=false with a reason. Do not open a second broker client. */
 export class PublishDurableEventSink implements NATSSinkEndpointHandler<PublishDurableEventSinkHandlerState, Event, PublicationOutcome, Error> {
-  public getStreamId(context: MessageContext, value: Readonly<Event>): string { return context.streamId() ?? value.ID; }
-
-
   public beginRequest(context: MessageContext, _stream: NATSSinkStreamContext<Event, PublicationOutcome, Error>): { readonly context: MessageContext; readonly state: PublishDurableEventSinkHandlerState } {
     return { context, state: undefined };
   }

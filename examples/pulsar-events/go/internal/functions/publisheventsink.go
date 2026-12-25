@@ -29,13 +29,6 @@ func (ep *PublishEventSink) OnError(ctx context.Context, stream runtime.Stream, 
 	}
 }
 
-func (ep *PublishEventSink) GetStreamID(ctx context.Context, value types.Event) string {
-	if id, ok := runtime.StreamIdFromContext(ctx); ok {
-		return id.GetID()
-	}
-	return value.ID
-}
-
 func (ep *PublishEventSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, PublishEventSinkHandlerState, error) {
 	return ctx, PublishEventSinkHandlerState{}, nil
 }

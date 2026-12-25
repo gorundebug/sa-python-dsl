@@ -28,7 +28,6 @@ struct PublishCoreEventSink final {
     return {std::move(context), {}};
   }
 
-  std::string getStreamId(servicelib::MessageContext context, const nats_events::event_processor::types::Event&) const { return std::string{context.streamId()}; }
   // Set value/headers and call send with a delivery-to-result mapping, or use
   // sendSync then out. Do not conflate ordinary results and typed errors.
   // send reports local admission only. sendSync also flushes; neither confirms processing.

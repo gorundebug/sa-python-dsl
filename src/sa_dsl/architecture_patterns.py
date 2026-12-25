@@ -127,6 +127,8 @@ REVIEW_CHECKLIST = {
         "SDK changes have a demonstrated reusable gap and an explicit implementation/verification matrix across applicable backends",
     ],
     "buildAndDeployment": [
+        "Build, test, lint and code generation run in Docker through make targets; new tools were added to a Dockerfile, not installed on the developer's machine",
+        "Everything the project needs exists in both Compose and Kubernetes, stateful services in Kubernetes come from operators, and both deployments were tested; a deployment that was not run is reported",
         "Builds, container/image preparation, Compose and Kubernetes lifecycle use generator-provided project entrypoints; ordinary, local and acceptance commands share the same implementation and artifact contract",
         "Missing environment and test requirements extend supported hooks/configuration/Compose profiles or overrides/Helm values; scenario helpers delegate deployment instead of maintaining independent build or deployment stacks",
         "Regeneration preserves project extensions; reusable configurable generator improvements stay project-independent, and broken standard commands are fixed and verified rather than bypassed",

@@ -13,9 +13,6 @@ from pyservicelib_gorundebug.runtime.common import Stream
 class PublishDurableEventSink:
     """Encode Event and publish through the native endpoint. Emit exactly one PublicationOutcome for each event, preserving EventID and the caller context. Use asynchronous publication with its callback; represent failed or unknown delivery as Accepted=false with a reason. Do not open a second broker client."""
 
-    def get_stream_id(self, value: Event) -> str:
-        return value.ID
-
     def begin_request(self, stream: Stream) -> None:
         del stream
         return None

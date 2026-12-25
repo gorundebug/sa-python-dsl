@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.3.0`.
+Catalog version `1.3.1`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -39,7 +39,7 @@ Reconcile the task with its generated function identity and current model.
 
 Check: `task-progress`. Severity: `error`.
 
-For an implementation change, identify and complete the affected tasks in spec. Record completion only when their checklist is satisfied and required verification has succeeded.
+For an implementation change, identify and complete the affected tasks in spec. Record completion only when their checklist is satisfied and required verification has succeeded. The task of an HTTP or gRPC Input also needs a completed call example: a command that calls this endpoint and the response it returned.
 
 Verification: `enforced`. Directly changed implementation/test/task paths against the selected Git baseline; indirect/shared changes are reported separately.
 
@@ -51,7 +51,7 @@ Check: `task-evidence`. Severity: `error`.
 
 Completion must have successful verification evidence matching the task and code snapshot. A checked box alone is insufficient.
 
-Verification: `enforced`. Recorded successful generated Make commands and input fingerprints for affected tasks. Functional acceptance still depends on test quality and review.
+Verification: `enforced`. Recorded successful generated Make commands and input fingerprints for affected tasks. For HTTP and gRPC Inputs also the presence of a completed call example for this endpoint with a recorded response; the checker does not run it. Functional acceptance still depends on test quality and review.
 
 Run the generated task verification command for the affected tasks after finishing the connected change.
 

@@ -29,7 +29,6 @@ struct PublishCoreEventSink final {
     co_return servicelib::BeginResult<State>{std::move(context), {}};
   }
 
-  boost::asio::awaitable<std::string> getStreamId(servicelib::MessageContext context, const nats_events::event_processor::types::Event&) const { co_return std::string{context.streamId()}; }
   // Set value and call send with a delivery-to-result mapping, or use
   // sendSync then out. Do not conflate ordinary results and typed errors.
   // Core confirms a server flush, not durable storage or downstream processing.

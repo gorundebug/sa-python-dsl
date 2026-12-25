@@ -252,3 +252,14 @@ def test_fully_placed_projects_are_untouched():
     _, pipeline = _pipeline(project, "a")
     _map(pipeline, "Placed", appearance=Appearance(x=1, y=2))
     assert automatic_positions(project.services.values()) == {}
+
+
+def test_request_identity_leaves_the_stream_id_to_the_runtime() -> None:
+    from sa_dsl.endpoint_handlers import ENDPOINT_HANDLERS
+
+    assert "GetStreamID" not in ENDPOINT_HANDLERS["methods"]
+    identity = ENDPOINT_HANDLERS["requestIdentity"]
+    assert "x-stream-id" in identity["sinks"]["messageSinks"][0]
+    # The method of older SDKs is named only where the difference is explained.
+    mentions = [text for text in identity["exceptions"] if "GetStreamID" in text]
+    assert len(mentions) == 1 and "v0.2.208" in mentions[0]

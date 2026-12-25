@@ -40,7 +40,16 @@ init_project first. Never ask for a
 password or a key in chat. Use the generated project entrypoints
 for builds, container preparation, Docker Compose and Kubernetes; extend their
 supported hooks/profiles/values for local and test environments instead of
-creating independent build or deployment paths."""
+creating independent build or deployment paths. Build, test, lint and generate
+code in Docker through make; do not install tools or packages on the developer's
+machine or call pytest, go test, npm, cargo or cmake there. If a target is missing
+or marked [host], add a Docker target to the root Makefile; if a tool is missing,
+add it to the Dockerfile. Test every deployment change in both Compose and
+Kubernetes. Add databases, brokers and similar services to Kubernetes through their
+operators. See containers and kubernetesEnvironment in
+servicegen://semantics/project-surface. Before writing an endpoint handler or a
+function that splits or joins messages, read requestIdentity in
+servicegen://authoring/endpoint-handlers: the stream ID in the context returns results to the waiting request."""
 
 IMPLEMENTATION_GUIDE = {
     "purpose": "Implement the modeled process using existing SDK execution contracts, with cohesive business code and independently editable handler flows.",
@@ -169,6 +178,8 @@ IMPLEMENTATION_GUIDE = {
         "Use supported upstream APIs. Do not patch/vendor a framework or silently weaken a guarantee to simulate missing support; declare the implementation limitation and reassess the design. Such a fork requires a separate explicit decision.",
     ],
     "buildAndDeployment": [
+        "Build, test, lint, format, generate code and run the project in Docker, through make. Do not install tools or packages on the developer's machine or call language tools there directly. When a target is missing or runs on the host, add a Docker target to the root Makefile; when a tool is missing, add it to the Dockerfile and rebuild the image. servicegen://semantics/project-surface, section containers, holds the steps and an example.",
+        "Test Kubernetes as well as Compose: a change of services, configuration, images or environment is finished only after both deployments passed. Add databases, brokers, caches and similar services to Kubernetes through their operators and custom resources, installed from a root Makefile target that kubernetes-up depends on. servicegen://semantics/project-surface, section kubernetesEnvironment, holds the steps and an example.",
         "Use the generator-provided project entrypoints for builds, container/image preparation, Docker Compose and Kubernetes cluster/environment setup, deployment and teardown. Run the generated help target and inspect the supported configuration before introducing a helper: the common command set is uniform across the language packs, while per-service and per-module targets follow the project's own content. servicegen://semantics/project-surface holds the ownership boundary and the extension points.",
         "Extend those same mechanisms for missing environment dependencies, local runs and tests using supported hooks, configuration, Compose overrides/profiles, Helm values or equivalent backend extension points. Scenario helpers may prepare isolated data and perform actions/assertions, but must delegate shared build/deployment/lifecycle work to the standard project path, not maintain a parallel stack of scripts, Dockerfiles or charts.",
         "Keep ordinary commands, local launches and acceptance wired to the same build/deployment implementation and artifact contract; vary environment and test configuration rather than rebuilding substitute service binaries or duplicating setup. Preserve generated ownership and regeneration through supported project extensions, not edits that disappear on regeneration.",

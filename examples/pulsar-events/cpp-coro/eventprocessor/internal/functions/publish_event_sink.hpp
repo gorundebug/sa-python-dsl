@@ -33,11 +33,6 @@ struct PublishEventSink final {
     co_return servicelib::BeginResult<State>{std::move(context), {}};
   }
 
-  boost::asio::awaitable<std::string>
-  getStreamId(servicelib::MessageContext context,
-              const pulsar_events::event_processor::types::Event &) const {
-    co_return std::string{context.streamId()};
-  }
   // Set native message fields and admit an async delivery-to-result mapping, or
   // use sendSync then out. Do not conflate ordinary results and typed errors.
   // Accepted carries the native broker MessageId, not a downstream processing

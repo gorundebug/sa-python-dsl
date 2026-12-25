@@ -57,7 +57,7 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
             "done": "The stage's own contract is unchanged, the body holds no configuration lookup by name, and no external effect appears that the model does not declare.",
         },
         "implemented an endpoint handler": {
-            "read": ["servicegen://authoring/endpoint-handlers, in full, before writing anything", "the selected runtime's own handler interface, because signatures differ by connector"],
+            "read": ["servicegen://authoring/endpoint-handlers, in full, before writing anything; requestIdentity explains how a result returns to the waiting request", "the selected runtime's own handler interface, because signatures differ by connector"],
             "then": ["the build and test targets", "a reading of the diff for: state shared between the sequential and the concurrent callbacks, release on the BeginRequest failure path, explicit acknowledgement, and state captured by asynchronous callbacks"],
             "done": "Every rule in the handler resource that applies to this connector has been checked by reading, because none of them is checked by the build.",
         },
@@ -99,7 +99,7 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
         "added a build target or an environment": {
             "read": ["servicegen://semantics/project-surface, the extension points and the single setup path", "the generated help target, before adding anything"],
             "then": ["the build, test and lint targets", "each delivery path the change affects, through its own generated target"],
-            "done": "Nothing duplicates a generated target, and environments differ only in their values file.",
+            "done": "New build, test and lint targets run in Docker, nothing duplicates a generated target, new environment dependencies exist in Compose and in Kubernetes, and environments differ only in their values file.",
         },
     },
     "gates": {

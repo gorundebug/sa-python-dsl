@@ -31,14 +31,6 @@ func (ep *PublishDurableEventSink) OnError(ctx context.Context, stream runtime.S
 	}
 }
 
-// GetStreamID supplies correlation metadata; it does not group requests or state.
-func (ep *PublishDurableEventSink) GetStreamID(ctx context.Context, value types.Event) string {
-	if id, ok := runtime.StreamIdFromContext(ctx); ok {
-		return id.GetID()
-	}
-	return value.ID
-}
-
 // BeginRequest runs for each input value. Preserve the supplied context.
 // // Encode Event and publish through the native endpoint. Emit exactly one PublicationOutcome for each event, preserving
 // EventID and the caller context. Use asynchronous publication with its callback; represent failed or unknown delivery

@@ -114,6 +114,7 @@ CONNECTOR_SELECTION: Mapping[str, Any] = {
             "chooseActivity": "An operation called by orchestration, with its own worker task queue, concurrency and timeouts.",
             "chooseWorkflow": "Durable orchestration of steps, waiting, retries and compensation.",
             "trap": "A service that admits a Temporal Workflow input accepts only HashMap join storage anywhere in that service; RocksDB and Aerospike are rejected there.",
+            "identity": "A Temporal Sink starts one execution per request by default. If one request sends it several messages, its handler must return a different message ID for each: requestIdentity.sinks.temporal in servicegen://authoring/endpoint-handlers.",
         },
         "Custom vs a standard connector": {
             "question": "Does a connector exist for this protocol?",

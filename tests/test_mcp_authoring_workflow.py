@@ -32,8 +32,10 @@ class McpAuthoringWorkflowTest(unittest.IsolatedAsyncioTestCase):
             business = workspace / "business.py"
             business.write_text("# User-owned business implementation\nVALUE = 17\n")
             business_before = business.read_bytes()
-            server = StdioServerParameters(command=sys.executable,
-                args=["-m", "sa_dsl.mcp_server", "--workspace", str(workspace)], cwd=workspace)
+            # Like the plugin: "python -m" would put the project directory first on
+            # sys.path, and its "types" package would hide the standard module.
+            server = StdioServerParameters(command=str(Path(sys.executable).with_name("sa-dsl-mcp")),
+                args=["--workspace", str(workspace)], cwd=workspace)
             async with stdio_client(server) as (reader, writer):
                 async with ClientSession(reader, writer) as session:
                     await session.initialize()

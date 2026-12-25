@@ -44,7 +44,7 @@ that spans several actions.
 
 ## Architecture rules and task verification
 
-Use `servicegen://authoring/review-queue` for current review obligations. The shared rule IDs come from the generated checker and [architecture rules](references/architecture-rules.md). Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Follow `spec/implementation-order.md` and the implementation-order.md files in each service and pipeline directory; filenames identify functions and the order files describe the sequence from the graph inputs. Complete a connected capability, check the manual items when satisfied, and set `TASK_PATH` to the exact project-relative `path` in `spec/tasks.generated.json` (including its package prefix when present) and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task $TASK_PATH"` for the affected tasks together. The checker records successful verification and progress; multiple task paths are supported. After implementation, use `next_review_item(task=...)` and `answer_review_item` with exact citations and issued fingerprints, or the generated CLI. Read the linked guidance when a finding is returned, then fix and answer the new unit. Review every rule status. `review_required` and `unverified` remain open obligations; `gated` names the corresponding change gate. A `review_pending` status of `run_verification` means the code passed and only review questions are open: answer them, do not rework the code. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
+Use `servicegen://authoring/review-queue` for current review obligations. The shared rule IDs come from the generated checker and [architecture rules](references/architecture-rules.md). Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Follow `spec/implementation-order.md` and the implementation-order.md files in each service and pipeline directory; filenames identify functions and the order files describe the sequence from the graph inputs. Complete a connected capability, check the manual items when satisfied, and set `TASK_PATH` to the exact project-relative `path` in `spec/tasks.generated.json` (including its package prefix when present) and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task $TASK_PATH"` for the affected tasks together. The task of an HTTP or gRPC Input can contain a `Call example`: complete the command with a valid request, run it against the running project and record the response there. The checker does not accept such a task without it, but does not run the command itself; never write a response you did not receive. The checker records successful verification and progress; multiple task paths are supported. After implementation, use `next_review_item(task=...)` and `answer_review_item` with exact citations and issued fingerprints, or the generated CLI. Read the linked guidance when a finding is returned, then fix and answer the new unit. Review every rule status. `review_required` and `unverified` remain open obligations; `gated` names the corresponding change gate. A `review_pending` status of `run_verification` means the code passed and only review questions are open: answer them, do not rework the code. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
 
 ## Keep the model and code aligned
 
@@ -324,6 +324,17 @@ callbacks outlive EndRequest and must not have their state released under them;
 and that EndRequest returns an error on gRPC but not on Kafka or the brokers —
 all of these are runtime contracts that a build never reports.
 
+One request has one stream ID, but can become many messages. Two requests must never
+share a stream ID, so never build it from a business key. Two active messages must
+never share the pair of stream ID and message ID. The stream ID lives
+in the context and leads a result back to the waiting request; the message ID,
+which you choose, selects the callback inside it. The runtime itself sends the stream
+ID with published messages and restores it at the consumer; a Sink handler has no
+method for it. Always pass on the context you received. Read `requestIdentity` in the same resource before you split, join or
+publish messages of a request that waits for an answer. A Temporal Sink builds the
+Workflow ID from its message ID: when one request sends it several messages, each
+needs its own ID, or only the first one is executed.
+
 ## Implement request-driven storage with Query
 
 For Query work, read `servicegen://semantics/query` for the selected backend's
@@ -362,6 +373,40 @@ traits, and delegate delivery to the ordinary graph collector.
 Authoring support alone does not prove runtime acceptance for a target language.
 
 ## Use the generated build and deployment path
+
+Build, test, lint, format, generate code and run the project in Docker, through
+`make`. The developer's machine needs only make, Docker and git.
+
+- Do not install compilers, packages, CLI tools or databases on it, and do not
+  call `pytest`, `go test`, `tsc`, `npm`, `cargo` or `cmake` there directly.
+- Start with `make help`. `[host]` marks a target that runs on the developer's
+  machine; for an unmarked one read the recipe.
+- If a target is missing or runs on the host, add a Docker target to the root
+  Makefile. To make the standard command use it, write
+  `override LANG_TEST_TARGETS := docker-test` before
+  `include make.generated.mk`. Without `override` it has no effect.
+- A merge keeps the root Makefile and files you add, such as `Dockerfile.test`. It
+  replaces the Dockerfiles the generator provides, so prefer your own file. In an
+  application project keep a provided one you deliberately changed by exiting
+  with code 10 for its path in `scripts/merge_file.sh`. Add no such exceptions in
+  canonical example projects.
+- If a tool or library is missing, add it to the Dockerfile and rebuild the
+  image. Start databases and brokers with Compose.
+
+Test Kubernetes as well as Compose. A change of services, configuration, images
+or environment is finished only after both deployments passed; if one was not run,
+say so.
+
+- Add databases, brokers, caches and similar services to Kubernetes through their
+  operators and custom resources, not a hand-written StatefulSet. Check first what
+  the generated scripts already install.
+- Install them from a root Makefile target and make it a prerequisite of
+  `kubernetes-up` and `kubernetes-deploy`.
+- Run `helm` and `kubectl` from the project's containers.
+- Check with `make kubernetes-up`, then `make kubernetes-test` for repeats.
+
+The `containers` and `kubernetesEnvironment` sections of
+`servicegen://semantics/project-surface` have the full steps and examples.
 
 Use the generator-provided project entrypoints for builds, container/image
 preparation, Docker Compose and Kubernetes cluster/environment setup, deployment

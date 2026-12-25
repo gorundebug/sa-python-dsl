@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from .request_identity import REQUEST_IDENTITY
+
 
 # Every statement here is taken from the handler interface documentation in the
 # SDK: datasource/*, datasink/*, dataquery/* and their per-connector packages.
@@ -20,6 +22,7 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
         "handlerState": "The state is the application's own type. It is created in BeginRequest and reaches every later callback of that request. The SDK neither inspects nor releases it.",
         "contextRule": "Derive from the context you were given and return a derived one; never substitute a fresh root. The context carries the request's cancellation, deadline, tracing and node identity.",
     },
+    "requestIdentity": REQUEST_IDENTITY,
     "threadSafety": {
         "rule": "This is the first thing to get right, and the usual mistake.",
         "sequential": "BeginRequest, ConsumeMessage, Eof and EndRequest are called sequentially, by one task per request or message. Nothing needs synchronizing among them.",
@@ -32,8 +35,7 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
         "ConsumeMessage": "The admitted message. On a source it converts and emits into the graph; on a sink it converts the outgoing value and calls Send. Returning an error ends the request and skips Eof.",
         "Eof": "End of the inbound message stream. For unary and server-streaming it is called once, right after the single successful ConsumeMessage; for client-streaming and bidirectional it is called when the client closes its send side. It is not called if ConsumeMessage returned an error.",
         "EndRequest": "Finalise. It receives the error that stopped the pipeline, or nothing on success. Whether it may return an error differs by connector; see differences below.",
-        "GetMessageID": "Correlates an inbound pipeline result with the message that originated it, so the framework routes the result to the right callback. It receives the result value, not the incoming message. It may be called concurrently.",
-        "GetStreamID": "A sink method. It receives the outgoing value and returns the session identity, which is a different identity from the one GetMessageID returns. The names are close and the directions are opposite.",
+        "GetMessageID": "Correlates an inbound pipeline result with the message that originated it, so the framework routes the result to the right callback. It receives the result value, not the incoming message. It may be called concurrently. A Temporal Sink has a method of the same name that chooses the Workflow ID instead: requestIdentity.sinks.temporal.",
         "HandleResponse": "A sink method for a received response: convert it and push it into the pipeline. Returning non-nil aborts further receiving.",
         "OnError": "Transport and consumer-group errors, including failures that happen before any message or handler state exists. It may run concurrently with requests and must return promptly. It does not select the retry policy and it acknowledges nothing.",
         "Concurrency": "The maximum number of messages processed in parallel. It is called on every incoming message, so the limit can change at runtime; zero means unlimited.",
@@ -45,7 +47,7 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
     },
     "byDirection": {
         "source": ["BeginRequest", "ConsumeMessage", "GetMessageID", "EndRequest", "plus Eof, OnError, Concurrency or RestoreCheckpoint where the connector has them"],
-        "sink": ["BeginRequest", "ConsumeMessage", "EndRequest", "plus GetStreamID, HandleResponse or OnError where the connector has them"],
+        "sink": ["BeginRequest", "ConsumeMessage", "EndRequest", "plus HandleResponse or OnError where the connector has them"],
         "query": ["BeginRequest", "EndRequest", "plus the operation's own BuildQuery or BuildRequest and HandleRow or HandleResult"],
     },
     "connectorDifferences": [
@@ -60,9 +62,13 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
     },
     "languages": {
         "note": "The same lifecycle exists in every runtime under its own spelling.",
-        "spellings": "GoLang BeginRequest/ConsumeMessage/GetMessageID/EndRequest; Python begin_request/consume_message/get_message_id/end_request; TypeScript beginRequest/consumeMessage/endRequest; Rust begin_request/consume_message/get_message_id/end_request; C++ follows its own pack. Read the selected runtime's interface before writing against a signature remembered from another.",
+        "spellings": "GoLang BeginRequest/ConsumeMessage/GetMessageID/EndRequest; Python begin_request/consume_message/get_message_id/end_request; TypeScript beginRequest/consumeMessage/getMessageId/endRequest; Rust begin_request/consume_message/get_message_id/end_request; C++ follows its own pack. Read the selected runtime's interface before writing against a signature remembered from another.",
     },
     "reviewQuestions": [
+        "For an HTTP or gRPC Input whose task has a `Call example`: does the command send a valid request to this endpoint, and is the recorded response one that was really returned?",
+        "Does every result keep the stream ID of the request that waits for it, through splits, joins and sinks, and does GetMessageID return an ID that was registered before Collect?",
+        "Can two different requests get the same stream ID, for example because code puts an order or customer ID into the context as the stream ID?",
+        "Can two active messages of one request get the same message ID, so that the second callback replaces the first?",
         "Is any handler state reached both from ConsumeMessage and from GetMessageID or a result callback without synchronization?",
         "Does BeginRequest release what it acquired on its own failure path, knowing EndRequest will not run?",
         "Does any callback substitute a fresh context root instead of deriving from the one it received?",

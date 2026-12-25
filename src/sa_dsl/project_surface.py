@@ -9,11 +9,13 @@ from typing import Any, Mapping
 PROJECT_SURFACE: Mapping[str, Any] = {
     "purpose": "Add project-specific build, delivery and environment work through the generated project's own extension points, and configure every environment through one setup path.",
     "ownership": {
-        "rule": "The file name is the ownership boundary. A name containing `generated` belongs to the generator and is replaced on merge; everything else is yours. The generated integrity manifest lists the protected files exactly, and SA-GENERATED-001 enforces it.",
+        "rule": "The file name is the ownership boundary. A name containing `generated` belongs to the generator and is replaced on merge. Other files are yours to edit, but a merge also replaces those listed in scripts/merge-overwrite.txt, among them the Dockerfiles the generator provides, unless you keep them as described in keepOnMerge. The generated integrity manifest lists the protected files exactly, and SA-GENERATED-001 enforces it.",
+        "keepOnMerge": "Replacing these files is the intended default: they stay in step with the generator and nobody has to carry them over. Canonical example projects rely on it, so add no exceptions there; a lasting change to them belongs in the generator templates. Only in an application project where you deliberately changed a listed file, before the next merge make scripts/merge_file.sh exit with code 10 for each listed file you changed, for example `case \"$1\" in Dockerfile.python) exit 10 ;; esac` before its final exit. That script is yours and is never overwritten. Editing merge-overwrite.txt does not help: a merge uses the incoming list. Run `make merge-check ARCHIVE=...` first: OVR marks a file that would be replaced. The root Makefile and files you add under a new name are not touched.",
         "yours": [
             "the root Makefile, which the generator emits containing only an include of its own makefile",
             "the service file in the generated app package, holding the phase hooks",
             "the non-generated Compose files",
+            "the Dockerfiles without `generated` in the name, and any you add",
             "the service configuration shape and the environment values file",
             "any further file you add that is not named generated",
         ],
@@ -27,9 +29,36 @@ PROJECT_SURFACE: Mapping[str, Any] = {
     "makeSurface": {
         "rule": "Project-specific work is added to the root Makefile, not to a new script stack. The generated makefile is included from it and exposes its extension points as variables.",
         "variables": "The generated makefile declares per-language target lists, among them the build, test, lint, fmt, gen, clean, tools, docker build, docker dev build and integration target lists, and defines its other settings with conditional assignment.",
-        "pattern": "Set or override a target list before including the generated makefile, then add your own targets after it. Overriding the docker build list with a project target is how a project substitutes its own runtime image build while leaving the generated compile and test targets untouched.",
+        "pattern": "To replace a target list, assign it with the make `override` directive before including the generated makefile, for example `override LANG_TEST_TARGETS := docker-test`, then add your own targets after the include. Without `override` the generated makefile resets the list, and an assignment after the include comes too late. The value replaces the list of every language, so name everything that must still run.",
         "bundleHook": "The bundle build additionally includes an optional project makefile fragment from the bundle directory, if present.",
         "discovery": "Run the help target before adding anything. Sixty-seven targets are identical across all six language packs, so a target you need most likely exists.",
+    },
+    "containers": {
+        "rule": "Build, test, lint, format, generate code and run the project in Docker, through make. The developer's machine needs only make, Docker and git: do not install compilers, language packages, CLI tools or databases on it, and do not call pytest, go test, tsc, npm, cargo or cmake there directly.",
+        "steps": [
+            "Run `make help` and use the existing target if it runs in Docker.",
+            "Check where a target runs: read its recipe. `[host]` in the help text means the developer's machine, and targets without a mark can use it too, including lint, fmt, gen and tools. In C++ projects the C++ targets already run in Docker.",
+            "If the target is missing or runs on the host, add a Docker target to the root Makefile and put it in the matching target list, as in the example. The standard command, and run_verification with it, then uses the container.",
+            "If a tool, system package or library is missing, add it to the Dockerfile of the image and rebuild the image. Never install it on the host, and do not install it by hand in a running container: that is lost.",
+            "If a test needs a database, broker or another service, start it with Compose and connect over its network.",
+        ],
+        "image": "Reuse the development image that `make docker-build-dev` builds if it has what you need. Otherwise add a separate Dockerfile such as Dockerfile.test: a merge does not touch it, while a changed project Dockerfile must be kept through ownership.keepOnMerge. Pin versions, and keep downloaded packages and build caches in named volumes so that repeated runs are fast.",
+        "example": "override LANG_TEST_TARGETS := docker-test\ninclude make.generated.mk\n\n.PHONY: docker-test\ndocker-test: ## [Docker] Run all tests\n\tdocker build -f Dockerfile.test -t myproject-test .\n\tdocker run --rm myproject-test",
+        "exceptions": "`make architecture-check` already runs in Docker. Sign-in, git and merging a generated archive stay on the host. If something can only run on the host, say why and ask before installing anything.",
+    },
+    "kubernetesEnvironment": {
+        "rule": "Everything the project needs to run must exist in Kubernetes as well as in Compose. Add databases, brokers, caches and similar stateful services to Kubernetes through their operators: install the operator, then describe the instance with its custom resource.",
+        "why": "The operator creates, upgrades and recovers the instance and its credentials. Do not write your own StatefulSet for such a service. If it has no maintained operator, use its official Helm chart and say so.",
+        "generatorProvides": "Check kubernetes/README.generated.md and scripts/kubernetes.generated.sh first: the infrastructure of modeled connectors is already installed, among it the RabbitMQ and Redis operators when the model uses them, and the Vault Secrets Operator.",
+        "steps": [
+            "Install the operator with Helm at a pinned chart version, in its own namespace, and wait until it is ready.",
+            "Keep the custom resources in new files under kubernetes/, without `generated` in the name, and wait for their Ready condition.",
+            "Give services the credentials through a Secret and the chart's `secretEnvFrom`. Put addresses and other plain settings in <service>/helm/values.yaml.",
+            "Install all of it from a target in the root Makefile and make it a prerequisite of kubernetes-up and kubernetes-deploy, so that the standard commands create the whole environment.",
+            "Run helm and kubectl from the project's containers, as in the example. Do not install them on the developer's machine or use the kubectl context found there.",
+        ],
+        "example": ".PHONY: kubernetes-env\nkubernetes-env: ## Install the PostgreSQL operator and the project database\n\tbash scripts/kubernetes.generated.sh infra-up\n\tdocker compose -f docker-compose.kubernetes.yml --profile tools run --rm --no-deps helm upgrade --install cnpg cloudnative-pg --repo https://cloudnative-pg.github.io/charts --version PINNED_VERSION --namespace cnpg-system --create-namespace --wait\n\tdocker compose -f docker-compose.kubernetes.yml exec -T kubernetes kubectl -n PROJECT_NAMESPACE apply -f - < kubernetes/orders-db.yaml\n\tdocker compose -f docker-compose.kubernetes.yml exec -T kubernetes kubectl -n PROJECT_NAMESPACE wait --for=condition=Ready cluster/orders-db --timeout=5m\n\nkubernetes-up kubernetes-deploy: kubernetes-env",
+        "verify": "A change of services, configuration, images or environment is finished only after both deployments were tested: Compose, and Kubernetes with `make kubernetes-up`, which also verifies the result; `make kubernetes-test` repeats the check on a running cluster. Success in one proves nothing for the other. If one was not run, say so instead of calling the work done. `make kubernetes-down` stops the local cluster and keeps its data.",
     },
     "commands": {
         "note": "These exist in every language pack. Use them rather than reimplementing their work.",

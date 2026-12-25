@@ -23,6 +23,7 @@ _ALIASES = {
 _JOIN_CALLS = [
     "Calls for one key never overlap. Calls for different keys may run at the same time, so keep no per-key state in the function object.",
     "Return true when the key is finished: its values are dropped. Return false to wait for more values.",
+    "What the function emits continues the request of the value that caused this call. If values of several requests share a key, only that request can get the result.",
     "Values within one input keep arrival order. The whole accumulated set is passed every time, not only the new value.",
     "A value arriving after the key finished starts a new, separate group for that key.",
     "An unfinished group ends after the ttl from the model, extended by every value when renew_ttl is set. If the context of its first value has a deadline, the group ends with that context instead: at its deadline or when it is cancelled.",
@@ -61,7 +62,7 @@ RUNTIME_CONTRACTS: dict[str, dict[str, Any]] = {
             "One HTTP request runs BeginRequest, ConsumeMessage, then waits for Done on the result context, then EndRequest. An Input without a result does not wait.",
             "If BeginRequest fails nothing else is called: write the error response there first.",
             "Register the callback with SetResultCallback before Collect: the result may arrive before Collect returns.",
-            "A result reaches its request by the stream ID in the context, so pass on the context you were given. GetMessageID then selects among callbacks of that one request; with one result per request it returns the constant or ID used in SetResultCallback.",
+            "A result reaches its request by the stream ID in the context, so pass on the context you were given. GetMessageID then selects among callbacks of that one request; with one result per request it returns the constant or ID used in SetResultCallback. One request can produce many messages and results: see requestIdentity in servicegen://authoring/endpoint-handlers.",
             "The callback writes the response and calls Done. Without Done the request waits until its context ends. Returning true removes the callback; false keeps it for further results.",
             "EndRequest without an error: the response is written, only clean up. With an error it is the last place to answer.",
         ],
@@ -106,7 +107,7 @@ LANGUAGE_NOTES: dict[str, dict[str, list[str]]] = {
             "Difference: only done() ends the wait. A request_deadline set in begin_request or a disconnected client does not, so make sure a result always arrives, for example from a Delay branch.",
         ],
         "grpc-endpoint": [
-            "What end_request raises on an Input is the final RPC result: raise err to report a failure. Returning normally, as the example does, hides it: a unary client then gets UNKNOWN with an unrelated serialization message, a streaming client gets success.",
+            "What end_request raises on an Input is the final RPC result: raise err to report a failure. Returning normally, as the example does, hides it: the client gets success, and a unary client an empty response.",
             "Here the result callback may be async. The Error stream output is sc.error_collect.",
         ],
     },

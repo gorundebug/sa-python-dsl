@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "languages": [
     "golang",
     "cppCoro",
@@ -45,7 +45,7 @@
       "title": "Track directly changed business tasks",
       "check": "task-progress",
       "severity": "error",
-      "requirement": "For an implementation change, identify and complete the affected tasks in spec. Record completion only when their checklist is satisfied and required verification has succeeded.",
+      "requirement": "For an implementation change, identify and complete the affected tasks in spec. Record completion only when their checklist is satisfied and required verification has succeeded. The task of an HTTP or gRPC Input also needs a completed call example: a command that calls this endpoint and the response it returned.",
       "remediation": "Review the affected task checklist and use the generated task verification command; record blocked tasks explicitly.",
       "verificationMode": "enforced",
       "coverage": "Directly changed implementation/test/task paths against the selected Git baseline; indirect/shared changes are reported separately."
@@ -58,7 +58,7 @@
       "requirement": "Completion must have successful verification evidence matching the task and code snapshot. A checked box alone is insufficient.",
       "remediation": "Run the generated task verification command for the affected tasks after finishing the connected change.",
       "verificationMode": "enforced",
-      "coverage": "Recorded successful generated Make commands and input fingerprints for affected tasks. Functional acceptance still depends on test quality and review."
+      "coverage": "Recorded successful generated Make commands and input fingerprints for affected tasks. For HTTP and gRPC Inputs also the presence of a completed call example for this endpoint with a recorded response; the checker does not run it. Functional acceptance still depends on test quality and review."
     },
     {
       "id": "SA-TASK-004",

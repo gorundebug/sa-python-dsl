@@ -28,7 +28,6 @@ struct PublishDurableEventSink final {
     return {std::move(context), {}};
   }
 
-  std::string getStreamId(servicelib::MessageContext context, const nats_events::event_processor::types::Event&) const { return std::string{context.streamId()}; }
   // Set value/headers and call send with a delivery-to-result mapping, or use
   // sendSync then out. Do not conflate ordinary results and typed errors.
   // Successful delivery has a server PubAck, not a downstream processing ACK.
