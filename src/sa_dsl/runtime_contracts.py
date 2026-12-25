@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-CONTRACT_VERSION = "v0.2.208"
+CONTRACT_VERSION = "v0.2.209"
 CONTRACT_LANGUAGES = ("go", "python", "typescript", "rust", "cpp-userver", "cpp-coro")
 
 _ALIASES = {
@@ -83,8 +83,7 @@ RUNTIME_CONTRACTS: dict[str, dict[str, Any]] = {
 
 _ONE_THREAD = "Calls run on one event loop and interleave only at await, so memory needs no locks, but state changed across an await can be changed by another call."
 _VALUES_LENGTH = "The list of inputs reaches only to the highest input that has arrived so far: check its length before indexing."
-_LAST_CONTEXT = "Difference: with renew_ttl a new value also replaces the context that ends the group, so the deadline of the last value applies, not of the first."
-_FINAL_ERROR = "Difference: a failed call stays failed whatever EndRequest does. It can add an error to a successful call, not remove one."
+_FINAL_ERROR = "EndRequest decides the final RPC result: throw to report or replace a failure, return normally to recover from it."
 
 # language -> object kind -> what the common rules do not cover or get wrong for it.
 LANGUAGE_NOTES: dict[str, dict[str, list[str]]] = {
@@ -104,7 +103,7 @@ LANGUAGE_NOTES: dict[str, dict[str, list[str]]] = {
         "http-endpoint": [
             "The result callback must be a plain function, not async: its result is not awaited.",
             "An exception in begin_request or consume_message is answered automatically, unless a response was set: web.HTTPException as it is, any other as 500 with its text. Raise web.HTTPBadRequest for invalid input.",
-            "Difference: only done() ends the wait. A request_deadline set in begin_request or a disconnected client does not, so make sure a result always arrives, for example from a Delay branch.",
+            "A request_deadline or cancellation event set in begin_request ends the wait and is passed as an error to end_request. Client disconnect cancels the request context, and end_request still runs.",
         ],
         "grpc-endpoint": [
             "What end_request raises on an Input is the final RPC result: raise err to report a failure. Returning normally, as the example does, hides it: the client gets success, and a unary client an empty response.",
@@ -112,13 +111,13 @@ LANGUAGE_NOTES: dict[str, dict[str, list[str]]] = {
         ],
     },
     "typescript": {
-        "multi-join": [_VALUES_LENGTH, _ONE_THREAD, _LAST_CONTEXT],
-        "join": [_ONE_THREAD, _LAST_CONTEXT],
+        "multi-join": [_VALUES_LENGTH, _ONE_THREAD],
+        "join": [_ONE_THREAD],
         "delay": ["All durations are numbers in milliseconds."],
         "http-endpoint": [
             "Nothing is written for you: a response you do not end stays open, also after an error in beginRequest.",
         ],
-        "grpc-endpoint": [_FINAL_ERROR, "A unary Input that ends without a Send fails the call. The Error stream output is stream.errorCollect."],
+        "grpc-endpoint": [_FINAL_ERROR, "A successful unary or client-streaming Input that ends without a Send returns an empty response. The Error stream output is stream.errorCollect."],
     },
     "rust": {
         "multi-join": ["downcast_join_values::<T>(&values, index) returns the values of one input, empty when it has none; it panics when T is not the type of that input."],
@@ -133,25 +132,25 @@ LANGUAGE_NOTES: dict[str, dict[str, list[str]]] = {
         ],
     },
     "cpp-userver": {
-        "multi-join": ["values is a tuple with a typed vector for every input: use std::get<N>, all inputs are always present and may be empty.", _LAST_CONTEXT],
-        "join": ["values is a pair of vectors: left and right.", _LAST_CONTEXT],
+        "multi-join": ["values is a tuple with a typed vector for every input: use std::get<N>, all inputs are always present and may be empty."],
+        "join": ["values is a pair of vectors: left and right."],
         "delay": [
             "config.duration is in milliseconds; the function is a callable returning std::chrono::steady_clock::duration.",
-            "Difference: there is no delay error function. A delay that cannot be scheduled throws into the call that delivered the value.",
+            "The optional delayError method runs if the delay could not be scheduled. Without it, the error is thrown to the caller.",
         ],
         "http-endpoint": [
             "Callbacks run on other coroutines: guard shared state with userver::engine::Mutex.",
             "endRequest must not throw.",
-            "Difference: a deadline set on the context in beginRequest does not end the wait. Only done() or cancellation of the request task by the server does, so make sure a result always arrives, for example from a Delay branch.",
+            "The wait ends on done(), the context deadline or cancellation, including cancellation of the request task by the server.",
         ],
         "grpc-endpoint": [_FINAL_ERROR, "Report a failure by throwing. The Error stream output is collectError."],
     },
     "cpp-coro": {
-        "multi-join": ["values is a tuple with a typed vector for every input: use std::get<N>, all inputs are always present and may be empty.", _LAST_CONTEXT],
-        "join": ["values is a pair of vectors: left and right.", _LAST_CONTEXT],
+        "multi-join": ["values is a tuple with a typed vector for every input: use std::get<N>, all inputs are always present and may be empty."],
+        "join": ["values is a pair of vectors: left and right."],
         "delay": [
             "config.duration is in milliseconds; the function is a callable returning std::chrono::steady_clock::duration.",
-            "Difference: there is no delay error function. A delay that cannot be scheduled throws into the call that delivered the value.",
+            "The optional delayError method runs if the delay could not be scheduled. Without it, the error is thrown to the caller.",
         ],
         "http-endpoint": [
             "Handler methods and callbacks are boost::asio::awaitable: co_await every collect and send. Do not hold a std::mutex across co_await.",

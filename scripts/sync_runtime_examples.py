@@ -31,7 +31,7 @@ _CPP = {
     "join": ("analyticsservice/internal/functions/joinanalytics/join_order_payment_analytics.hpp",
              [("struct JoinOrderPaymentAnalytics final", "};")]),
     "delay": ("orderservice/internal/functions/order/soft_deadline.hpp",
-              [("  std::chrono::steady_clock::duration operator()(", "  }")]),
+              [("  std::chrono::steady_clock::duration operator()(", "  }"), ("  // Drops the order:", "<  void observe(")]),
     "http-endpoint": ("orderservice/internal/functions/endpoint/process_order_source.hpp", [
         ("beginRequest(", "    try {"),
         ("      const auto deadline = ", "  }"),

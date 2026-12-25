@@ -2,7 +2,7 @@ from sa_dsl import Project
 
 project = Project(
     'Example',
-    module_version='v0.2.208',
+    module_version='v0.2.209',
     repo_path='github.com/gorundebug/example',
     properties={},
 )

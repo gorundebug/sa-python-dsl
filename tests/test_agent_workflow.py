@@ -178,8 +178,8 @@ def test_runtime_contract_without_a_language_gives_only_the_common_rules():
 def test_runtime_contract_reports_what_differs_in_one_runtime():
     def notes(kind, language):
         return " ".join(describe_architecture_object(kind, language)["runtimeContract"]["languageNotes"])
-    assert "no delay error function" in notes("delay", "cpp-userver")
-    assert "only done() ends the wait" in notes("http-endpoint", "python")
+    assert "optional delayError" in notes("delay", "cpp-userver")
+    assert "request_deadline or cancellation event" in notes("http-endpoint", "python")
     assert "Difference" not in notes("http-endpoint", "go")
 
 
