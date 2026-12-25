@@ -4,7 +4,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from .code_generation import CodeGenerationError, ServiceArchitectClient, generation_build_options
+from .auth import AuthenticationError, AuthenticationUnavailableError
+from .code_generation import (
+    CodeGenerationError,
+    ServiceArchitectClient,
+    authentication_diagnostic,
+    credential_source,
+    credential_values,
+    generation_build_options,
+    has_credentials,
+)
 from .execution import execute_project
 from .manifest import ProjectManifest
 from .generation_progress import ProgressCallback, report_progress
@@ -53,6 +62,12 @@ def generate_project_archive(
     on_progress: ProgressCallback | None = None,
     job_timeout: float | None = None,
 ) -> GenerationResult:
+    try:
+        environment_path = _workspace_path(manifest.workspace, env_file)
+    except ValueError as error:
+        return _failure(manifest, "SA_CODE_GENERATION_FAILED", str(error), "$.generation")
+    if not has_credentials(credential_values(environment_path)):
+        return _authentication_failure(manifest, env_file)
     report_progress(on_progress, "EXPORTING", "Evaluating Python DSL and preparing the model")
     exported = execute_project(manifest, "export")
     if not exported.succeeded:
@@ -70,7 +85,6 @@ def generate_project_archive(
         )
 
     try:
-        environment_path = _workspace_path(manifest.workspace, env_file)
         client = ServiceArchitectClient.from_env(environment_path, job_timeout=job_timeout)
         archive = client.generate_code(
             _CanonicalProject(exported.rendered_yaml),
@@ -83,6 +97,11 @@ def generate_project_archive(
         temporary = destination.with_name(f".{destination.name}.tmp")
         temporary.write_bytes(archive.content)
         temporary.replace(destination)
+    except AuthenticationUnavailableError as error:
+        return _failure(manifest, "SA_CODE_GENERATION_FAILED", str(error), "$.generation")
+    except AuthenticationError as error:
+        return _authentication_failure(
+            manifest, env_file, detail=str(error), source=credential_source(environment_path))
     except (CodeGenerationError, OSError, ValueError) as error:
         if isinstance(error, CodeGenerationError) and error.diagnostics:
             return GenerationResult(
@@ -114,6 +133,16 @@ def _workspace_path(workspace: Path, relative_path: str) -> Path:
     if destination != root and root not in destination.parents:
         raise ValueError("path resolves outside the project workspace")
     return destination
+
+
+def _authentication_failure(
+    manifest: ProjectManifest, env_file: str, *, detail: str = "", source: str | None = None
+) -> GenerationResult:
+    return GenerationResult(
+        status="failed",
+        project_name=manifest.name,
+        diagnostics=(authentication_diagnostic(env_file, detail=detail, source=source),),
+    )
 
 
 def _failure(

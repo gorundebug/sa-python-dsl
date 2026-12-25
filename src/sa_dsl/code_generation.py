@@ -17,7 +17,8 @@ from typing import Any, Callable, Mapping, Protocol
 
 import yaml
 
-from .auth import CognitoAuthenticator, load_env
+from .auth import AuthenticationError, CognitoAuthenticator, load_env
+from .credential_store import stored_api_key
 from .generation_progress import ProgressCallback, report_progress
 
 
@@ -75,6 +76,102 @@ class CodeGenerationError(RuntimeError):
         self.status_code = status_code
         self.details = details
         self.diagnostics = _backend_diagnostics(details)
+
+
+class CredentialsRejectedError(CodeGenerationError, AuthenticationError):
+    """Service Architect refused the API key or token itself."""
+
+
+ACCOUNT_URL = "https://www.gorundebug.com/api-keys?auth=signup"
+SIGN_IN_URL = "https://www.gorundebug.com/api-keys?auth=signin"
+CREDENTIAL_KEY = "SERVICE_ARCHITECT_API_KEY"
+CREDENTIAL_ENVIRONMENT = (
+    "SERVICE_ARCHITECT_API_KEY",
+    "SERVICE_ARCHITECT_ID_TOKEN",
+    "SERVICE_ARCHITECT_USERNAME",
+    "SERVICE_ARCHITECT_PASSWORD",
+    "SERVICE_ARCHITECT_API_URL",
+)
+
+
+def _configured_values(env_file: str | Path) -> dict[str, str]:
+    values = load_env(env_file)
+    for name in CREDENTIAL_ENVIRONMENT:
+        if name in os.environ:
+            values[name] = os.environ[name]
+    return values
+
+
+def credential_values(env_file: str | Path = ".env") -> dict[str, str]:
+    """Credentials exactly as the client reads them.
+
+    The environment overrides the file; a key from browser sign-in is used only
+    when neither configures one.
+    """
+    values = _configured_values(env_file)
+    if not has_credentials(values):
+        stored = stored_api_key(values.get("SERVICE_ARCHITECT_API_URL") or DEFAULT_API_KEY_URL)
+        if stored:
+            values[CREDENTIAL_KEY] = stored
+    return values
+
+
+def credential_source(env_file: str | Path = ".env") -> str | None:
+    """Where the effective credentials come from: environment, file, sign-in or nowhere."""
+    if has_credentials(os.environ):
+        return "environment"
+    if has_credentials(_configured_values(env_file)):
+        return "file"
+    return "sign-in" if has_credentials(credential_values(env_file)) else None
+
+
+def has_credentials(values: Mapping[str, str]) -> bool:
+    return bool(
+        values.get("SERVICE_ARCHITECT_API_KEY")
+        or values.get("SERVICE_ARCHITECT_ID_TOKEN")
+        or (values.get("SERVICE_ARCHITECT_USERNAME") and values.get("SERVICE_ARCHITECT_PASSWORD"))
+    )
+
+
+def authentication_diagnostic(
+    env_file: str = ".env", *, detail: str = "", source: str | None = None
+) -> dict[str, Any]:
+    """A generation credential problem only a person can resolve, with the exact next step.
+
+    Everything else in Service Architect runs locally; generation is the one
+    operation that needs an account.
+    """
+    rejected = bool(detail)
+    account_url = SIGN_IN_URL if rejected else ACCOUNT_URL
+    message = (
+        f"Service Architect rejected the generation credentials: {detail}. Sign in again or create a new API key at {account_url}."
+        if rejected
+        else f"Generation needs a Service Architect API key, which is a one-time human step: sign in or create one at {account_url}."
+    )
+    sign_in = "Call begin_sign_in, give the person its link and code, then call complete_sign_in. No key passes through the chat."
+    if rejected and source in {"file", "environment"}:
+        place = env_file if source == "file" else "the process environment"
+        sign_in = (
+            f"Ask the person to remove the rejected SERVICE_ARCHITECT credentials from {place}, "
+            f"because they take precedence over browser sign-in. {sign_in}"
+        )
+    return {
+        "code": "SA_AUTH_REQUIRED",
+        "severity": "error",
+        "path": "$.generation.credentials",
+        "message": message,
+        "accountUrl": account_url,
+        "credentialFile": str(env_file),
+        "credentialKey": CREDENTIAL_KEY,
+        **({"credentialSource": source} if source else {}),
+        "nextSteps": [
+            sign_in,
+            f"If sign-in is unavailable, ask them to open {account_url}, create a key and write it into {env_file} as {CREDENTIAL_KEY}=<key> themselves.",
+            "Then run the same generation call again.",
+        ],
+        "doNot": "Do not ask for a password or an API key in chat, and do not read or write the key yourself.",
+        "localOperations": "Authoring, validation, canonical export, implementation and architecture-check need no account.",
+    }
 
 
 def _backend_diagnostics(payload: Any) -> tuple[dict[str, Any], ...]:
@@ -438,12 +535,7 @@ class ServiceArchitectClient:
         env_file: str | Path = ".env",
         **overrides: Any,
     ) -> ServiceArchitectClient:
-        values = load_env(env_file)
-        for name in ("SERVICE_ARCHITECT_API_KEY", "SERVICE_ARCHITECT_ID_TOKEN",
-                     "SERVICE_ARCHITECT_USERNAME", "SERVICE_ARCHITECT_PASSWORD",
-                     "SERVICE_ARCHITECT_API_URL"):
-            if name in os.environ:
-                values[name] = os.environ[name]
+        values = credential_values(env_file)
         options = {
             "api_key": values.get("SERVICE_ARCHITECT_API_KEY") or None,
             "id_token": values.get("SERVICE_ARCHITECT_ID_TOKEN") or None,
@@ -595,7 +687,7 @@ class ServiceArchitectClient:
         data: bytes | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Mapping[str, Any]:
-        content, status_code, _ = self._request(
+        content, status_code, _ = self._authorized_request(
             urllib.request.Request(url, data=data, headers=dict(headers or {}), method=method)
         )
         payload = _json_or_text(content)
@@ -606,6 +698,41 @@ class ServiceArchitectClient:
                 details=payload,
             )
         return payload
+
+    def check_access(self) -> None:
+        """Raise when the service refuses these credentials; nothing is generated."""
+        if self.api_key is None:
+            if self.id_token is not None:
+                raise CodeGenerationError("a Cognito ID token can only be checked by generating")
+            self._token()
+            return
+        try:
+            self._json_request(
+                f"{self.base_url}{GENERATION_JOBS_PATH}/access-check",
+                headers={"Accept": "application/json", "X-Service-Architect-Key": self.api_key},
+            )
+        except CodeGenerationError as error:
+            # The key is authorized before the job is looked up, so a missing job proves it works.
+            if error.status_code == 404 and isinstance(error.details, Mapping) \
+                    and error.details.get("code") == "JOB_NOT_FOUND":
+                return
+            raise
+        raise CodeGenerationError("Service Architect returned an unexpected access check response")
+
+    def _authorized_request(
+        self, request: urllib.request.Request
+    ) -> tuple[bytes, int, Mapping[str, str]]:
+        try:
+            return self._request(request)
+        except CodeGenerationError as error:
+            if error.status_code != 401:
+                raise
+            # The service answers 401 for credentials only: quota is 429 and an unknown route is 403.
+            raise CredentialsRejectedError(
+                "the API key is invalid, expired or revoked" if self.api_key is not None
+                else "the sign-in token is invalid or expired",
+                status_code=401, details=error.details,
+            ) from error
 
     def _request(
         self, request: urllib.request.Request
@@ -643,7 +770,7 @@ class ServiceArchitectClient:
             },
             method="POST",
         )
-        content, status_code, response_headers = self._request(request)
+        content, status_code, response_headers = self._authorized_request(request)
 
         content_type = _header(response_headers, "Content-Type") or ""
         if "application/zip" in content_type.casefold():

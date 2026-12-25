@@ -221,12 +221,26 @@ sa-dsl build examples/processorder/main.py
 
 ## Generate project code
 
-Create an API key in Service Architect and put it in the local, git-ignored `.env` file:
+An agent signs you in through the browser: `begin_sign_in` returns a link and a code, you
+approve on gorundebug.com, and `complete_sign_in` stores a 90-day key in
+`~/.config/service-architect/credentials.json`, readable only by you. The key never passes
+through the chat, is sent only to the service that issued it, and can be revoked on the API
+keys page. `verify_generation_access` checks the current key without generating.
+
+For CI, or to manage the key yourself, create one at
+[gorundebug.com/api-keys](https://www.gorundebug.com/api-keys?auth=signin) and put it in the
+local, git-ignored `.env` file. It takes precedence over browser sign-in:
 
 ```dotenv
 SERVICE_ARCHITECT_API_KEY=sa_live_<key-id>_<secret>
 SERVICE_ARCHITECT_API_URL=https://z06e41vwnl.execute-api.us-east-1.amazonaws.com/prod
 ```
+
+Generation is the one operation that is not local: authoring, validation, canonical
+export, implementation and `architecture-check` need no account. Without a key,
+`generate_project` and `preview_generation` report `SA_AUTH_REQUIRED` before the model is
+evaluated; an invalid, expired or revoked key is reported with the same code. `doctor` checks
+only that credentials are configured.
 
 The client submits an asynchronous generation job, polls its owned status, requests a
 five-minute download URL, validates the ZIP, and never sends the API key to the presigned

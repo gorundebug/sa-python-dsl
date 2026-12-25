@@ -15,7 +15,17 @@ from typing import Any, Callable
 
 import yaml
 
-from .code_generation import CodeGenerationError, GeneratedProjectArchive, ServiceArchitectClient, generation_build_options
+from .auth import AuthenticationError, AuthenticationUnavailableError
+from .code_generation import (
+    CodeGenerationError,
+    GeneratedProjectArchive,
+    ServiceArchitectClient,
+    authentication_diagnostic,
+    credential_source,
+    credential_values,
+    generation_build_options,
+    has_credentials,
+)
 from .execution import execute_project
 from .destination_lock import DestinationBusyError, lock_generation_destination
 from .manifest import ProjectManifest
@@ -77,6 +87,12 @@ def preview_generation_transaction(
         output_revision = _output_revision(destination)
     except (OSError, ValueError) as error:
         return _failure(manifest, "preview-generation", _transaction_error(error, "SA_GENERATION_PREVIEW_FAILED"))
+    try:
+        environment_path = _workspace_path(manifest.workspace, env_file)
+    except ValueError as error:
+        return _failure(manifest, "preview-generation", _transaction_error(error, "SA_GENERATION_PREVIEW_FAILED"))
+    if not has_credentials(credential_values(environment_path)):
+        return _authentication_failure(manifest, "preview-generation", env_file)
     exported = execute_project(manifest, "export")
     if not exported.succeeded:
         return _execution_payload("preview-generation", exported.to_payload())
@@ -92,7 +108,6 @@ def preview_generation_transaction(
         )
 
     try:
-        environment_path = _workspace_path(manifest.workspace, env_file)
         archive = client_factory(environment_path).generate_code(
             _CanonicalProject(exported.rendered_yaml),
             **generation_build_options(cpp_graph, cpp_io_backend),
@@ -161,6 +176,13 @@ def preview_generation_transaction(
                 _json_bytes(metadata),
             )
             _atomic_write(preview_directory / "report.json", _json_bytes(report))
+    except AuthenticationUnavailableError as error:
+        return _failure(manifest, "preview-generation", GenerationTransactionError(
+            "SA_GENERATION_PREVIEW_FAILED", str(error)))
+    except AuthenticationError as error:
+        return _authentication_failure(
+            manifest, "preview-generation", env_file, detail=str(error),
+            source=credential_source(environment_path))
     except (CodeGenerationError, GenerationTransactionError, OSError, ValueError) as error:
         if isinstance(error, CodeGenerationError) and error.diagnostics:
             return {
@@ -545,6 +567,18 @@ def _execution_payload(operation: str, payload: dict[str, Any]) -> dict[str, Any
     result = dict(payload)
     result["operation"] = operation
     return result
+
+
+def _authentication_failure(
+    manifest: ProjectManifest, operation: str, env_file: str, *, detail: str = "", source: str | None = None
+) -> dict[str, Any]:
+    return {
+        "schemaVersion": "1.0",
+        "operation": operation,
+        "status": "failed",
+        "project": {"name": manifest.name},
+        "diagnostics": [authentication_diagnostic(env_file, detail=detail, source=source)],
+    }
 
 
 def _failure(

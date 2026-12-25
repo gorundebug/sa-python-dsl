@@ -188,6 +188,7 @@ class ManifestWorkflowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="sa-dsl-generation-") as temporary:
             workspace = Path(temporary)
             write_manifest(workspace)
+            (workspace / ".env").write_text("SERVICE_ARCHITECT_API_KEY=test\n", encoding="utf-8")
             manifest = load_manifest(workspace)
             exported = ExecutionResult(
                 operation="export",

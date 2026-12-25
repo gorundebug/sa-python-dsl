@@ -51,6 +51,10 @@ class AuthenticationError(RuntimeError):
         self.details = details
 
 
+class AuthenticationUnavailableError(AuthenticationError):
+    """Credentials could not be checked, which says nothing about their validity."""
+
+
 def load_env(path: str | Path = ".env") -> dict[str, str]:
     values: dict[str, str] = {}
     env_path = Path(path)
@@ -150,7 +154,7 @@ class CognitoAuthenticator:
             message = details.get("message") if isinstance(details, dict) else content
             raise AuthenticationError(message or "Cognito authentication failed", details=details) from error
         except urllib.error.URLError as error:
-            raise AuthenticationError(f"Cannot reach Cognito: {error.reason}") from error
+            raise AuthenticationUnavailableError(f"Cannot reach Cognito: {error.reason}") from error
 
     def authenticate(self) -> str:
         small_a = int.from_bytes(secrets.token_bytes(128), "big") % _N

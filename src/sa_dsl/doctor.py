@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .auth import load_env
+from .code_generation import ACCOUNT_URL, credential_values, has_credentials
 from .manifest import ManifestError, load_manifest
 from .generation_workspace import generation_directory
 from .mcp_workspace import WorkspaceBoundary, WorkspaceBoundaryError
@@ -103,20 +103,14 @@ def diagnose_project(project: Path, *, env_file: str = ".env", boundary_root: Pa
 
     try:
         credentials_path = WorkspaceBoundary(manifest.workspace).resolve(env_file)
-        values = load_env(credentials_path) if credentials_path.is_file() else {}
-        configured = bool(
-            values.get("SERVICE_ARCHITECT_API_KEY")
-            or values.get("SERVICE_ARCHITECT_ID_TOKEN")
-            or (
-                values.get("SERVICE_ARCHITECT_USERNAME")
-                and values.get("SERVICE_ARCHITECT_PASSWORD")
-            )
-        )
+        configured = has_credentials(credential_values(credentials_path))
         _check(
             checks,
             "credentials",
             "pass" if configured else "warning",
-            "generation credentials configured" if configured else "generation credentials are not configured",
+            "generation credentials configured"
+            if configured
+            else f"generation credentials are not configured; sign in with begin_sign_in, or create an API key at {ACCOUNT_URL} and set SERVICE_ARCHITECT_API_KEY in {env_file}",
         )
     except (OSError, ValueError) as error:
         _check(checks, "credentials", "error", f"cannot read credential configuration: {error}")

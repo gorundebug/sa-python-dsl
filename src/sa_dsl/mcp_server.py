@@ -22,6 +22,8 @@ from .designer import DEFAULT_ASSET_BASE, DesignerSnapshotServer, designer_docum
 from .doctor import diagnose_project
 from .execution import execute_project, write_canonical_yaml
 from .generation import generate_project_archive
+from .generation_access import BrowserSignIn, SignInError, sign_in_api_url, verify_access
+from .code_generation import credential_source, credential_values
 from .generation_transaction import apply_generation_transaction, preview_generation_transaction
 from .generation_workspace import generation_directory
 from .manifest import ManifestError, load_manifest
@@ -453,6 +455,94 @@ def export_project(
     return result.to_payload(output=artifact_path)
 
 
+_browser_sign_in = BrowserSignIn()
+
+
+@mcp.tool(
+    title="Start browser sign-in for generation",
+    annotations=ToolAnnotations(open_world_hint=True, destructive_hint=False, idempotent_hint=False),
+)
+def begin_sign_in(project_path: str = ".", env_file: str = ".env") -> dict[str, Any]:
+    """Start sign-in when generation reports SA_AUTH_REQUIRED.
+
+    Give the person the returned link and code and ask them to approve only if
+    the page shows the same code. Then call complete_sign_in. Never ask for a
+    password or an API key.
+    """
+    try:
+        path = _credentials_file(project_path, env_file)
+    except (ManifestError, WorkspaceBoundaryError) as error:
+        return _manifest_failure("begin-sign-in", error)
+    source = credential_source(path)
+    if source in {"environment", "file"}:
+        place = env_file if source == "file" else "the process environment"
+        return _failure(
+            "begin-sign-in", "SA_CREDENTIAL_OVERRIDES_SIGN_IN",
+            f"{place} already configures Service Architect credentials, which take precedence over browser sign-in. "
+            "Call verify_generation_access; if they are rejected, ask the person to remove them first.",
+            "$.generation.credentials")
+    selected = credential_values(path).get("SERVICE_ARCHITECT_API_URL")
+    if selected and selected.rstrip("/") != sign_in_api_url():
+        return _failure(
+            "begin-sign-in", "SA_SIGN_IN_OTHER_SERVICE",
+            f"{env_file} selects another API URL, and a browser sign-in key is never sent there. "
+            "Ask the person to configure SERVICE_ARCHITECT_API_KEY for that service.",
+            "$.generation.credentials")
+    try:
+        started = _browser_sign_in.begin()
+    except SignInError as error:
+        return _failure("begin-sign-in", error.code, str(error), "$.generation.credentials")
+    return {
+        "schemaVersion": "1.0", "operation": "begin-sign-in", "status": "success", "diagnostics": [], **started,
+        "nextSteps": [
+            "Show the person verificationUrl and userCode exactly as returned.",
+            "Tell them to approve only if the page shows the same code.",
+            "Call complete_sign_in.",
+        ],
+    }
+
+
+@mcp.tool(
+    title="Finish browser sign-in for generation",
+    annotations=ToolAnnotations(open_world_hint=True, destructive_hint=False, idempotent_hint=False),
+)
+async def complete_sign_in(wait_seconds: int = 45) -> dict[str, Any]:
+    """Wait for the person to approve and store the key outside the project.
+
+    signIn is signed_in, pending (call again), denied or expired (start again
+    only if the person wants to). The key itself is never returned.
+    """
+    try:
+        result = await anyio.to_thread.run_sync(lambda: _browser_sign_in.complete(wait_seconds))
+    except SignInError as error:
+        return _failure("complete-sign-in", error.code, str(error), "$.generation.credentials")
+    return {"schemaVersion": "1.0", "operation": "complete-sign-in",
+            "status": "failed" if result["signIn"] in {"denied", "expired"} else "success",
+            "diagnostics": [], **result}
+
+
+@mcp.tool(
+    title="Check generation access",
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True),
+)
+async def verify_generation_access(project_path: str = ".", env_file: str = ".env") -> dict[str, Any]:
+    """Ask the service whether the configured key works, without generating anything.
+
+    access is ok, missing, rejected or unknown (the service could not be asked).
+    """
+    try:
+        path = _credentials_file(project_path, env_file)
+    except (ManifestError, WorkspaceBoundaryError) as error:
+        return _manifest_failure("verify-generation-access", error)
+    result = await anyio.to_thread.run_sync(lambda: verify_access(path, label=env_file, timeout=20))
+    return {"schemaVersion": "1.0", "operation": "verify-generation-access",
+            "status": "success" if result["access"] == "ok" else "failed", **result}
+
+
+def _credentials_file(project_path: str, env_file: str) -> Path:
+    return WorkspaceBoundary(load_manifest(_project_path(project_path)).workspace).resolve(env_file)
+
+
 @mcp.tool(
     title="Generate Service Architect project code",
     annotations=ToolAnnotations(
@@ -470,8 +560,11 @@ def generate_project(
 ) -> dict[str, Any]:
     """Validate the Python model and download the generated project ZIP.
 
-    The credentials file and output must be relative to the project workspace.
-    The default output is dist/<filename supplied by the generation backend>.
+    Needs a Service Architect API key: generation is the one operation that is
+    not local. Without it this reports SA_AUTH_REQUIRED and the page to create a
+    key on, before the model is evaluated. The credentials file and output must
+    be relative to the project workspace. The default output is
+    dist/<filename supplied by the generation backend>.
     """
 
     try:
@@ -501,7 +594,11 @@ async def preview_generation(
     cpp_graph: Literal["typed", "dynamic"] | None = None,
     cpp_io_backend: Literal["epoll", "uring"] | None = None,
 ) -> dict[str, Any]:
-    """Generate an immutable archive and preview the exact ServiceGen merge."""
+    """Generate an immutable archive and preview the exact ServiceGen merge.
+
+    Needs the same Service Architect API key as generate_project and reports
+    SA_AUTH_REQUIRED when it is missing.
+    """
 
     try:
         manifest = load_manifest(_project_path(project_path))

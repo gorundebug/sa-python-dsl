@@ -28,7 +28,12 @@ orchestration or proposing SDK changes. Inject narrow capabilities through maker
 and carry business data in typed messages. For process changes, edit the model,
 validate/export, generate/merge, implement and verify the generated path within the
 user's authorized scope. These resources are guidance, not extra DSL fields or
-proof that a backend supports an operation. Use the generated project entrypoints
+proof that a backend supports an operation. Authoring, validation, canonical
+export, implementation and architecture-check all run locally; only generation
+calls the Service Architect service and needs an API key. When it is absent or
+rejected, generation reports SA_AUTH_REQUIRED: call begin_sign_in, give the person
+its link and code, call complete_sign_in and repeat the generation. Never ask for a
+password or a key in chat. Use the generated project entrypoints
 for builds, container preparation, Docker Compose and Kubernetes; extend their
 supported hooks/profiles/values for local and test environments instead of
 creating independent build or deployment paths."""
