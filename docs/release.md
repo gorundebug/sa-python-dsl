@@ -1,3 +1,23 @@
+# Plugin 0.1.57 / SDK v0.2.208 release
+
+Browser sign-in for generation and persisted access credentials, including
+MCP sign-in and access verification tools. All 22 coordinated repositories
+were published at v0.2.208. Runtime pin
+`b8e76b7945a1c2fca83da505f093355d249a4e77`. Designer MR !314 is merged into
+beta and master. Both published /device pages, browser DSL wheels and embedded
+Designer 0.1.38 assets were verified. JetBrains 0.1.54 and VS Code 0.1.46 share
+managed CLI 0.1.36. All five artifacts are public and match their GitHub digests.
+The wheel and both IDE packages contain all 76 pinned runtime files. Installed
+MCP handshake passed (27 tools, 8 resources). Focused generation access tests
+passed, including 42 DSL tests, the key manager and control plane Go packages
+and six AWS route tests. Heavy checks were not repeated. The 4,715 literal
+canonical review citations resolve, and no new bytecode files were generated.
+AWS beta and production use identical v0.2.208 image digests. Both passed the
+standard generation smoke and additional device-start/pending/anonymous-lookup
+checks after API Gateway propagation. No live user key was issued during smoke
+verification. The existing mixed-example `go mod tidy -e` unknown-revision
+messages remain; the coordinated release completed.
+
 # Plugin 0.1.56 / SDK v0.2.207 release
 
 Review queue citation persistence and implementation evidence, Go maker
