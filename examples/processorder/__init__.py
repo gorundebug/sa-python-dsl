@@ -6,6 +6,7 @@ from .modules.inventory_service_api import *
 from .modules.model import *
 from .pools.default_pool import *
 from .pools.inventory_priority_workers import *
+from .types.inventory_failure import *
 from .types.analytics_key import *
 from .types.analytics_event import *
 from .types.analytics_result import *

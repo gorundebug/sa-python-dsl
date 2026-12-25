@@ -5,6 +5,7 @@ from processorder.packages.endpoint import endpoint_package
 
 endpoint_analytics_orders = connector_analytics_functions.endpoint(
     'Analytics Orders',
+    enabled=True,
     function=Function(
         name='AnalyticsOrders',
         package=endpoint_package,
@@ -15,6 +16,7 @@ endpoint_analytics_orders = connector_analytics_functions.endpoint(
 
 endpoint_analytics_payments = connector_analytics_functions.endpoint(
     'Analytics Payments',
+    enabled=True,
     function=Function(
         name='AnalyticsPayments',
         package=endpoint_package,
@@ -25,6 +27,7 @@ endpoint_analytics_payments = connector_analytics_functions.endpoint(
 
 endpoint_analytics_shipments = connector_analytics_functions.endpoint(
     'Analytics Shipments',
+    enabled=True,
     function=Function(
         name='AnalyticsShipments',
         package=endpoint_package,
@@ -35,6 +38,7 @@ endpoint_analytics_shipments = connector_analytics_functions.endpoint(
 
 endpoint_joined_analytics = connector_analytics_functions.endpoint(
     'Joined Analytics',
+    enabled=True,
     function=Function(
         name='JoinedAnalytics',
         package=endpoint_package,
@@ -45,6 +49,7 @@ endpoint_joined_analytics = connector_analytics_functions.endpoint(
 
 endpoint_high_value_analytics = connector_analytics_functions.endpoint(
     'High Value Analytics',
+    enabled=True,
     function=Function(
         name='HighValueAnalytics',
         package=endpoint_package,
@@ -55,6 +60,7 @@ endpoint_high_value_analytics = connector_analytics_functions.endpoint(
 
 endpoint_standard_analytics = connector_analytics_functions.endpoint(
     'Standard Analytics',
+    enabled=True,
     function=Function(
         name='StandardAnalytics',
         package=endpoint_package,
@@ -65,6 +71,7 @@ endpoint_standard_analytics = connector_analytics_functions.endpoint(
 
 endpoint_cycle_analytics_input = connector_analytics_functions.endpoint(
     'Cycle Analytics Input',
+    enabled=True,
     function=Function(
         name='CycleAnalyticsInput',
         package=endpoint_package,
@@ -75,10 +82,33 @@ endpoint_cycle_analytics_input = connector_analytics_functions.endpoint(
 
 endpoint_cycle_analytics_result = connector_analytics_functions.endpoint(
     'Cycle Analytics Result',
+    enabled=True,
     function=Function(
         name='CycleAnalyticsResult',
         package=endpoint_package,
         public=False,
         description='Validate the terminal event emitted after three passes through the feedback cycle.',
+    ),
+)
+
+endpoint_substream_analytics_input = connector_analytics_functions.endpoint(
+    'Substream Analytics Input',
+    enabled=True,
+    function=Function(
+        name='SubstreamAnalyticsInput',
+        package=endpoint_package,
+        public=False,
+        description='Produce one deterministic analytics event that invokes the service-local SubStream example.',
+    ),
+)
+
+endpoint_substream_analytics_result = connector_analytics_functions.endpoint(
+    'Substream Analytics Result',
+    enabled=True,
+    function=Function(
+        name='SubstreamAnalyticsResult',
+        package=endpoint_package,
+        public=False,
+        description='Validate the result returned by the service-local SubStream example.',
     ),
 )

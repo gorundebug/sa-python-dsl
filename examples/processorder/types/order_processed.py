@@ -8,7 +8,7 @@ from processorder.project.processorder import project
 
 order_processed = project.struct_type(
     'OrderProcessed',
-    description='Final order-processing event. Fields: OrderID string, Status string, ProcessedAt time.Time, TotalItems int, ConfirmedItems int, FailureReason string.',
+    description='Order result or timeout event. Fields: OrderID string, EventID string, Status string, ProcessedAt time.Time, TotalItems int, ConfirmedItems int, FailureReason string. EventID identifies the result independently of delivery time.',
     public_type=False,
     transfer_by_value=False,
     definition_format=TypeDefinitionFormat.NATIVE,

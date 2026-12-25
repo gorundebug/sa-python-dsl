@@ -1,8 +1,10 @@
+import os
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 import yaml
 
 from sa_dsl.ide import graph_snapshot, locate_source
@@ -79,3 +81,15 @@ def test_materialized_canonical_example_is_reexportable_and_equivalent(tmp_path:
     first_service, service = next(iter(yaml.safe_load(original['snapshot']['canonicalYaml'])['services'].items()))
     first_stream = next(iter(next(iter(service['pipelines'].values()))))
     assert locate_source(workspace, kind='node', service=first_service, key=first_stream)['status'] == 'success'
+
+
+def test_checked_in_python_matches_servicegen_canonical_yaml() -> None:
+    root = Path(__file__).resolve().parents[1]
+    canonical = Path(os.environ.get("SERVICEGEN_CANONICAL_EXAMPLE", str(
+        root.parent / "servicegen/cmd/codegenerator/examples/example.yaml")))
+    if not canonical.is_file() and "SERVICEGEN_CANONICAL_EXAMPLE" not in os.environ:
+        pytest.skip("Servicegen checkout required for cross-repository canonical parity")
+    snapshot = graph_snapshot(load_manifest(root / "examples/processorder"))
+    assert snapshot["status"] == "success", snapshot
+    assert yaml.safe_load(snapshot["snapshot"]["canonicalYaml"]) == yaml.safe_load(
+        canonical.read_text(encoding="utf-8"))

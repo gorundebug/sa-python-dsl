@@ -14,7 +14,7 @@ from processorder.types.analytics_key import analytics_key
 from processorder.types.analytics_result import analytics_result
 
 key_orders_for_multi_join = multi_join_analytics_pipeline.key_by(
-    'Key Orders For Multi Join',
+    'keyOrdersForMultiJoin',
     function=Function(
         name='KeyOrdersForMultiJoin',
         package=multijoinanalytics_package,
@@ -26,8 +26,10 @@ key_orders_for_multi_join = multi_join_analytics_pipeline.key_by(
     appearance=Appearance(x=-1325, y=-1256),
 )
 
+key_orders_for_multi_join.name = 'Key Orders For Multi Join'
+
 key_payments_for_multi_join = multi_join_analytics_pipeline.key_by(
-    'Key Payments For Multi Join',
+    'keyPaymentsForMultiJoin',
     function=Function(
         name='KeyPaymentsForMultiJoin',
         package=multijoinanalytics_package,
@@ -39,8 +41,10 @@ key_payments_for_multi_join = multi_join_analytics_pipeline.key_by(
     appearance=Appearance(x=-1984, y=-1293),
 )
 
+key_payments_for_multi_join.name = 'Key Payments For Multi Join'
+
 key_shipments_for_multi_join = multi_join_analytics_pipeline.key_by(
-    'Key Shipments For Multi Join',
+    'keyShipmentsForMultiJoin',
     function=Function(
         name='KeyShipmentsForMultiJoin',
         package=multijoinanalytics_package,
@@ -52,8 +56,10 @@ key_shipments_for_multi_join = multi_join_analytics_pipeline.key_by(
     appearance=Appearance(x=-365, y=-1315),
 )
 
+key_shipments_for_multi_join.name = 'Key Shipments For Multi Join'
+
 multi_join_analytics_events = multi_join_analytics_pipeline.multi_join(
-    'Multi Join Analytics Events',
+    'multiJoinAnalyticsEvents',
     join_storage=JoinStorageType.HASH_MAP,
     ttl=60000,
     renew_ttl=True,
@@ -67,8 +73,10 @@ multi_join_analytics_events = multi_join_analytics_pipeline.multi_join(
     appearance=Appearance(x=-812, y=-1446),
 )
 
+multi_join_analytics_events.name = 'Multi Join Analytics Events'
+
 route_analytics_result = multi_join_analytics_pipeline.case(
-    'Route Analytics Result',
+    'routeAnalyticsResult',
     function=Function(
         name='RouteAnalyticsResult',
         package=multijoinanalytics_package,
@@ -78,31 +86,41 @@ route_analytics_result = multi_join_analytics_pipeline.case(
     appearance=Appearance(x=-89, y=-1589),
 )
 
+route_analytics_result.name = 'Route Analytics Result'
+
 high_value_analytics = multi_join_analytics_pipeline.when(
-    'High Value Analytics',
+    'highValueAnalytics',
     value_type=analytics_result,
     appearance=Appearance(x=398, y=-1650),
 )
 
-standard_analytics =  multi_join_analytics_pipeline.when(
-    'Standard Analytics',
+high_value_analytics.name = 'High Value Analytics'
+
+standard_analytics = multi_join_analytics_pipeline.when(
+    'standardAnalytics',
     value_type=analytics_result,
     appearance=Appearance(x=463, y=-1449),
 )
 
+standard_analytics.name = 'Standard Analytics'
+
 write_high_value_analytics = multi_join_analytics_pipeline.sink(
-    'Write High Value Analytics',
+    'writeHighValueAnalytics',
     endpoint=endpoint_high_value_analytics,
     value_type=analytics_result,
     appearance=Appearance(x=820, y=-1669),
 )
 
+write_high_value_analytics.name = 'Write High Value Analytics'
+
 write_standard_analytics = multi_join_analytics_pipeline.sink(
-    'Write Standard Analytics',
+    'writeStandardAnalytics',
     endpoint=endpoint_standard_analytics,
     value_type=analytics_result,
     appearance=Appearance(x=966, y=-1453),
 )
+
+write_standard_analytics.name = 'Write Standard Analytics'
 
 key_orders_for_multi_join >> multi_join_analytics_events
 

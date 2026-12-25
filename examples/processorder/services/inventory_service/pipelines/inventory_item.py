@@ -15,14 +15,16 @@ from processorder.types.order_item import order_item
 from processorder.types.order_item_result import order_item_result
 
 process_inventory_item = inventory_item_pipeline.input(
-    'Process Inventory Item',
+    'processInventoryItem',
     endpoint=endpoint_process_order_item,
     value_type=order_item,
     appearance=Appearance(x=250, y=-400),
 )
 
+process_inventory_item.name = 'Process Inventory Item'
+
 get_inventory_item_data = inventory_item_pipeline.process(
-    'Get Inventory Item Data',
+    'getInventoryItemData',
     visual_style=VisualStyle.ADMIT,
     function=Function(
         name='GetInventoryItemData',
@@ -34,19 +36,25 @@ get_inventory_item_data = inventory_item_pipeline.process(
     appearance=Appearance(x=527, y=-562),
 )
 
+get_inventory_item_data.name = 'Get Inventory Item Data'
+
 merge_inventory_result = inventory_item_pipeline.merge(
-    'Merge Inventory Result',
+    'mergeInventoryResult',
     appearance=Appearance(x=542, y=33),
 )
 
+merge_inventory_result.name = 'Merge Inventory Result'
+
 get_inventory_item_error = inventory_item_pipeline.error(
-    'Get Inventory Item Error',
+    'getInventoryItemError',
     value_type=inventory_failure,
     appearance=Appearance(x=733, y=-450),
 )
 
+get_inventory_item_error.name = 'Get Inventory Item Error'
+
 map_inventory_item_error = inventory_item_pipeline.map(
-    'Map Inventory Item Error',
+    'mapInventoryItemError',
     function=Function(
         name='GetInventoryItemError',
         package=inventory_item_package,
@@ -56,6 +64,8 @@ map_inventory_item_error = inventory_item_pipeline.map(
     value_type=order_item_result,
     appearance=Appearance(x=733, y=-263),
 )
+
+map_inventory_item_error.name = 'Map Inventory Item Error'
 
 merge_inventory_result >> process_inventory_item
 
@@ -75,6 +85,6 @@ get_inventory_item_data.parallel_call(
 
 merge_inventory_result << map_inventory_item_error
 
-get_inventory_item_error >> map_inventory_item_error
-
 get_inventory_item_data >> get_inventory_item_error
+
+get_inventory_item_error >> map_inventory_item_error

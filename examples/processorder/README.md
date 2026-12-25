@@ -2,7 +2,8 @@
 
 `processorder` is the canonical product-level example for the Service Architect Python
 DSL. It describes a small distributed order-processing system as typed Python objects and
-produces the same topology as the canonical ServiceGen YAML example.
+exports the canonical ServiceGen YAML example. The cross-repository parity test
+compares the complete exported document against `servicegen/cmd/codegenerator/examples/example.yaml`.
 
 The example is intentionally modular. It demonstrates how a real project can separate
 services, pipelines, connectors, endpoints, domain types, modules, packages, and task
@@ -14,9 +15,9 @@ The topology contains four services:
 
 | Service | Responsibility |
 | --- | --- |
-| Order Service | Accept an order, split it into item-processing work, collect item results, and publish the completed order state. |
+| Order Service | Accept an order, split it into item-processing work, collect item results, and publish result events. |
 | Inventory Service | Process inventory-item requests and combine successful results with the error path returned to the caller. |
-| Analytics Service | Consume completed-order events and maintain the analytics processing cycle. |
+| Analytics Service | Consume order result events and count distinct event identities. |
 | Automation Service | Demonstrate local Cron triggers and on-demand or scheduled Temporal Activities and Workflows. |
 
 At a high level, the business path is:
@@ -37,7 +38,7 @@ Temporal Activity and Workflow calls <-> Automation Service
 
 The Order Service owns the main order orchestration flow. It receives a process-order
 request, creates the branches needed for deadline handling and item processing, merges
-the resulting order states, and publishes the completed result.
+the resulting order states, and publishes result events with stable identities.
 
 Its streams demonstrate:
 
@@ -48,17 +49,12 @@ Its streams demonstrate:
 - Mapping inventory results and inventory failures into the common order-state type.
 - A `Merge` that accepts normal, deadline, and error results.
 - Publication of an order-processed event for downstream consumers.
-- Explicit `ParallelCall` and priority task-pool links where execution differs from the
+- Explicit `ParallelCall` and task-pool links where execution differs from the
   service default.
 
-The service has two pipelines:
-
-- `order` contains the normal order-processing graph.
-- `default` contains the item-processing error stream used by the main pipeline.
-
-Cross-pipeline connections live in
-[`services/order_service/service.py`](services/order_service/service.py). Internal graph
-connections and explicit link settings live beside the stream declarations in
+The `order` pipeline owns the inbound endpoint, processing stages, item-processing
+Error stream, and result/publication branches. Graph connections and link settings
+live beside the stream declarations in
 [`services/order_service/pipelines/order.py`](services/order_service/pipelines/order.py).
 
 Simplified flow:
@@ -113,9 +109,10 @@ API.
 
 Its pipeline demonstrates:
 
-- A Kafka-backed Input for completed-order events.
-- A counting or aggregation function over the event stream.
-- A cycle between the consumer boundary and the processing stream.
+- A Kafka-backed Input for order result events.
+- Counting by the stable event identity to recognize redelivery.
+- Returning every processed delivery to the consumer boundary for acknowledgement.
+- Separate pipelines demonstrating joins, cycle links, routing and callable SubStreams.
 
 The declarations are in
 [`services/analytics_service/pipelines/analytics.py`](services/analytics_service/pipelines/analytics.py).
@@ -148,7 +145,9 @@ Its pipeline demonstrates:
 - Explicit task-pool and priority task-pool links for selected durable calls.
 
 The declarations are in
-[`services/automation_service/pipelines/automation.py`](services/automation_service/pipelines/automation.py).
+[`services/automation_service/pipelines/`](services/automation_service/pipelines/),
+with independently named pipelines for local submission, each Activity, sequential
+and fan-out Workflows, and scheduled execution.
 
 Simplified on-demand flow:
 
@@ -184,7 +183,7 @@ operation, topic, or schedule used by Input and Sink streams.
 | --- | --- |
 | `connectors/order_service_api.py` | Public Order Service HTTP/gRPC API configuration. |
 | `connectors/inventory_service_api.py` | Inventory Service call boundary. |
-| `connectors/order_events.py` | Kafka transport for completed-order events. |
+| `connectors/order_events.py` | Kafka transport for order result events. |
 | `connectors/local_cron.py` | Local Cron scheduler implementations. |
 | `connectors/temporal.py` | Temporal server, namespace, worker, and TLS configuration. |
 
@@ -197,9 +196,9 @@ free-form strings.
 Shared contracts are declared under `types/` and use objects from `modules/` and
 `packages/` to describe generated ownership.
 
-- `types/common.py` contains reusable base contracts.
-- `types/order.py` contains order, item, and order-state contracts.
-- `types/automation.py` contains Temporal/Cron automation messages.
+- `types/order.py`, `types/order_item.py`, `types/order_item_result.py`, and `types/order_state.py` define the order contracts.
+- `types/order_processed.py` carries the stable event identity in the result event contract.
+- `types/automation_job.py` contains Temporal/Cron automation messages.
 - `modules/model.py` owns shared public model types.
 - API modules own contracts generated for the service boundaries.
 - Package objects are reused by Functions instead of repeating package strings.
@@ -223,7 +222,9 @@ split_activity_a_result.priority_task_pool_call(
 ```
 
 The graph edge must exist before a semantic call method is used. If link semantics equal the Service
-default, no explicit Link is needed and the YAML importer does not generate one.
+default, an implicit graph connection is sufficient for ordinary delivery. An
+explicitly authored Link remains independently configurable and the YAML importer
+preserves it even when its delivery matches the current service default.
 
 ## Directory structure
 

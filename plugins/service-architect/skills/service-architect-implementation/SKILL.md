@@ -121,6 +121,8 @@ timeouts in Dependencies merely for convenience. Inspect the actual context
 contract; report a missing native lifecycle/configuration capability instead of
 concealing it behind a service locator or an unnecessary callable wrapper.
 
+In Go, place maker documentation above the maker function. Document its Dependencies type separately.
+
 In Go, write non-empty struct literals with named fields, one field per line and
 a trailing comma. Apply this to Dependencies and other structs, not only long
 literals. Do not use positional struct construction or single-line capability

@@ -14,7 +14,7 @@ from processorder.types.analytics_key import analytics_key
 from processorder.types.analytics_result import analytics_result
 
 key_orders_for_join = join_analytics_pipeline.key_by(
-    'Key Orders For Join',
+    'keyOrdersForJoin',
     function=Function(
         name='KeyOrdersForJoin',
         package=joinanalytics_package,
@@ -26,8 +26,10 @@ key_orders_for_join = join_analytics_pipeline.key_by(
     appearance=Appearance(x=-1258, y=-1007),
 )
 
+key_orders_for_join.name = 'Key Orders For Join'
+
 key_payments_for_join = join_analytics_pipeline.key_by(
-    'Key Payments For Join',
+    'keyPaymentsForJoin',
     function=Function(
         name='KeyPaymentsForJoin',
         package=joinanalytics_package,
@@ -39,8 +41,10 @@ key_payments_for_join = join_analytics_pipeline.key_by(
     appearance=Appearance(x=-1377, y=-723),
 )
 
+key_payments_for_join.name = 'Key Payments For Join'
+
 join_order_payment_analytics = join_analytics_pipeline.join(
-    'Join Order Payment Analytics',
+    'joinOrderPaymentAnalytics',
     join_type=JoinType.INNER,
     join_storage=JoinStorageType.HASH_MAP,
     ttl=60000,
@@ -55,12 +59,16 @@ join_order_payment_analytics = join_analytics_pipeline.join(
     appearance=Appearance(x=-637, y=-1050),
 )
 
+join_order_payment_analytics.name = 'Join Order Payment Analytics'
+
 write_joined_analytics = join_analytics_pipeline.sink(
-    'Write Joined Analytics',
+    'writeJoinedAnalytics',
     endpoint=endpoint_joined_analytics,
     value_type=analytics_result,
     appearance=Appearance(x=-231, y=-1079),
 )
+
+write_joined_analytics.name = 'Write Joined Analytics'
 
 key_orders_for_join >> join_order_payment_analytics
 

@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.2.0`.
+Catalog version `1.3.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -261,7 +261,7 @@ Check: `async-cancellation`. Severity: `review`.
 
 A child context carried into asynchronous downstream work must remain active until the actual owner completes, fails, times out or shuts down. Do not cancel it merely because Out returns.
 
-Verification: `review`. Requires ownership/dataflow analysis and runtime evidence; simple local AST checks cannot prove this.
+Verification: `review`. Requires ownership/dataflow analysis and runtime evidence; simple local AST checks cannot prove this. A directly returned userver task transfers ownership to its caller and does not by itself create a review candidate.
 
 Use the SDK completion/timeout paths and test delayed downstream consumption.
 
@@ -455,6 +455,16 @@ Verification: `review`. Requires a call-graph review of generated registrations;
 
 Register it where it belongs or delete it.
 
+## SA-MAKER-007 – Attach maker documentation to the maker
+
+Check: `maker-documentation`. Severity: `error`.
+
+In Go, attach a maker documentation comment beginning with its Make name to the function declaration, not to a type or Dependencies declaration. Document dependency types separately.
+
+Verification: `enforced`. Tree-sitter Go syntax detects maker documentation attached to type declarations in modeled implementation files.
+
+Move the maker documentation immediately above the corresponding maker function.
+
 ## SA-DATA-002 – Carry execution inputs with the message
 
 Check: `task-contained-inputs`. Severity: `review`.
@@ -522,8 +532,8 @@ Move the value to the override layer and revert the model and generated defaults
 - `workflow` — SA-TASK-001, SA-TASK-002, SA-TASK-003, SA-TASK-004, SA-TASK-005, SA-GENERATED-001, SA-MODEL-001, SA-VERIFY-001
 - `frameworkFirst` — SA-TRANSPORT-001, SA-GRAPH-002, SA-SDK-001, SA-AUTHORITY-001
 - `handlerOwnership` — SA-GRAPH-001, SA-GRAPH-003, SA-MODEL-002
-- `functionImplementations` — SA-MAKER-001, SA-MAKER-002, SA-MAKER-003, SA-GO-STYLE-001
-- `makerDependencies` — SA-MAKER-003, SA-MAKER-004, SA-MAKER-005, SA-GO-STYLE-001, SA-MAKER-006
+- `functionImplementations` — SA-MAKER-001, SA-MAKER-002, SA-MAKER-003, SA-GO-STYLE-001, SA-MAKER-007
+- `makerDependencies` — SA-MAKER-003, SA-MAKER-004, SA-MAKER-005, SA-GO-STYLE-001, SA-MAKER-006, SA-MAKER-007
 - `configurationDrivenBehavior` — SA-MAKER-004, SA-MAKER-005, SA-CONFIG-003
 - `configurationAudit` — SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003, SA-CONFIG-004
 - `contractConsistency` — SA-MAKER-002, SA-MAKER-003, SA-MAKER-004, SA-CONTEXT-001, SA-VERIFY-001, SA-DATA-002
@@ -544,7 +554,7 @@ Move the value to the override layer and revert the model and generated defaults
 - `handlerOwnership` — SA-GRAPH-001, SA-GRAPH-003
 - `framework` — SA-TRANSPORT-001, SA-SDK-001, SA-API-001, SA-MAKER-003, SA-DATA-001
 - `buildAndDeployment` — SA-DELIVERY-001
-- `lifecycleAndModules` — SA-MAKER-001, SA-MAKER-003, SA-MAKER-005, SA-GO-STYLE-001, SA-GRAPH-003, SA-API-001, SA-GENERATED-001, SA-LIFECYCLE-003, SA-MAKER-006
+- `lifecycleAndModules` — SA-MAKER-001, SA-MAKER-003, SA-MAKER-005, SA-GO-STYLE-001, SA-GRAPH-003, SA-API-001, SA-GENERATED-001, SA-LIFECYCLE-003, SA-MAKER-006, SA-MAKER-007
 - `contractConsistency` — SA-MAKER-002, SA-MAKER-004, SA-CONFIG-001, SA-CONFIG-002, SA-CONFIG-003, SA-CONTEXT-001, SA-VERIFY-001, SA-CONFIG-004
 - `identity` — SA-MODEL-001
 - `types` — SA-MODEL-001, SA-DATA-001, SA-DATA-002

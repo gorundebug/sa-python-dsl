@@ -11,11 +11,13 @@ from processorder.project.processorder import project
 analytics_service = project.service(
     'Analytics Service',
     appearance=Appearance(color='#05ABF7'),
-    language=Golang(version='1.25.4'),
+    language=Golang(version='1.26.4'),
     module=ServiceModule(path='github.com/gorundebug/analyticsservice'),
     http_server=HttpServer(port=9093),
     grpc_server=GrpcServer(port=9203, default_timeout=0),
 )
+
+analytics_schedule_pipeline = analytics_service.pipeline('analyticsSchedule')
 
 analytics_pipeline = analytics_service.pipeline('analytics')
 
@@ -27,6 +29,12 @@ multi_join_analytics_pipeline = analytics_service.pipeline('multiJoinAnalytics')
 
 cycle_analytics_pipeline = analytics_service.pipeline('cycleAnalytics')
 
+substream_analytics_pipeline = analytics_service.pipeline('substreamAnalytics')
+
+invoke_substream_analytics_pipeline = analytics_service.pipeline('invokeSubstreamAnalytics')
+
+from processorder.services.analytics_service.pipelines import analytics_schedule as _analytics_schedule_pipeline
+
 from processorder.services.analytics_service.pipelines import analytics as _analytics_pipeline
 
 from processorder.services.analytics_service.pipelines import analytics_sources as _analytics_sources_pipeline
@@ -36,6 +44,10 @@ from processorder.services.analytics_service.pipelines import join_analytics as 
 from processorder.services.analytics_service.pipelines import multi_join_analytics as _multi_join_analytics_pipeline
 
 from processorder.services.analytics_service.pipelines import cycle_analytics as _cycle_analytics_pipeline
+
+from processorder.services.analytics_service.pipelines import substream_analytics as _substream_analytics_pipeline
+
+from processorder.services.analytics_service.pipelines import invoke_substream_analytics as _invoke_substream_analytics_pipeline
 
 from processorder.services.analytics_service.pipelines.analytics_sources import analytics_shipments
 

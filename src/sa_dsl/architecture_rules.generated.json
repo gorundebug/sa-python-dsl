@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -435,7 +435,7 @@
       "requirement": "A child context carried into asynchronous downstream work must remain active until the actual owner completes, fails, times out or shuts down. Do not cancel it merely because Out returns.",
       "remediation": "Use the SDK completion/timeout paths and test delayed downstream consumption.",
       "verificationMode": "review",
-      "coverage": "Requires ownership/dataflow analysis and runtime evidence; simple local AST checks cannot prove this.",
+      "coverage": "Requires ownership/dataflow analysis and runtime evidence; simple local AST checks cannot prove this. A directly returned userver task transfers ownership to its caller and does not by itself create a review candidate.",
       "subject": "code.file",
       "candidates": {
         "code": {
@@ -455,7 +455,8 @@
             "declares": "\\b(?:co_spawn|AsyncNoSpan|Async|std::async|std::thread)\\s*\\("
           },
           "cppUserver": {
-            "declares": "\\b(?:co_spawn|AsyncNoSpan|Async|std::async|std::thread)\\s*\\("
+            "declares": "\\b(?:co_spawn|AsyncNoSpan|Async|std::async|std::thread)\\s*\\(",
+            "excludeReturnedTasks": true
           }
         }
       },
@@ -948,6 +949,16 @@
       ]
     },
     {
+      "id": "SA-MAKER-007",
+      "title": "Attach maker documentation to the maker",
+      "check": "maker-documentation",
+      "severity": "error",
+      "requirement": "In Go, attach a maker documentation comment beginning with its Make name to the function declaration, not to a type or Dependencies declaration. Document dependency types separately.",
+      "remediation": "Move the maker documentation immediately above the corresponding maker function.",
+      "verificationMode": "enforced",
+      "coverage": "Tree-sitter Go syntax detects maker documentation attached to type declarations in modeled implementation files."
+    },
+    {
       "id": "SA-DATA-002",
       "title": "Carry execution inputs with the message",
       "check": "task-contained-inputs",
@@ -985,7 +996,8 @@
       },
       "evidence": {
         "cite": 1,
-        "ask": "Cite the explicit deduplication basis for external effects, or the absence of an external effect."
+        "ask": "Cite the explicit deduplication basis for external effects, or the absence of an external effect. At least one citation must point to issued implementation code.",
+        "codeCite": 1
       },
       "guidance": "servicegen://semantics/service-composition",
       "fingerprint": [
@@ -1112,14 +1124,16 @@
         "SA-MAKER-001",
         "SA-MAKER-002",
         "SA-MAKER-003",
-        "SA-GO-STYLE-001"
+        "SA-GO-STYLE-001",
+        "SA-MAKER-007"
       ],
       "makerDependencies": [
         "SA-MAKER-003",
         "SA-MAKER-004",
         "SA-MAKER-005",
         "SA-GO-STYLE-001",
-        "SA-MAKER-006"
+        "SA-MAKER-006",
+        "SA-MAKER-007"
       ],
       "configurationDrivenBehavior": [
         "SA-MAKER-004",
@@ -1226,7 +1240,8 @@
         "SA-API-001",
         "SA-GENERATED-001",
         "SA-LIFECYCLE-003",
-        "SA-MAKER-006"
+        "SA-MAKER-006",
+        "SA-MAKER-007"
       ],
       "contractConsistency": [
         "SA-MAKER-002",

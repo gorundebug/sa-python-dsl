@@ -45,8 +45,5 @@ class ImporterSymbolCollisionTests(unittest.TestCase):
                 restored = yaml.safe_load(python_files_to_yaml(generated.files, generated.entrypoint))
                 service = restored['services']['worker']
                 self.assertEqual(document['services']['worker']['pipelines'], service['pipelines'])
-                if default_semantics == 'FunctionCall':
-                    self.assertFalse(service.get('links'))
-                else:
-                    self.assertEqual(worker['links'], service['links'])
+                self.assertEqual(worker['links'], service['links'])
                 self.assertEqual(document['types'], restored['types'])

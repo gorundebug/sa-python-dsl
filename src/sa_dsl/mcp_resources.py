@@ -551,9 +551,9 @@ RESOURCE_CATALOG["authoring"].update(
             "purpose": "Review only the applicable rules for the artifact changed.",
             "before": "Read the choice resource named in the task checklist.",
             "after": "Run next_review_item with the stable task ID, or use the generated architecture-check --review-queue --task command.",
-            "answer": "Use answer_review_item with the issued subject and rule fingerprints, verdict, exact file/line/fragment citations, and a short note for a finding. CLI uses --review-answer.",
+            "answer": "Use answer_review_item with the issued subject and rule fingerprints, verdict, exact file/line/fragment citations, and a short note for a finding. CLI uses --review-answer. Effect rules require at least one citation to the issued implementation code.",
             "finding": "Read the guidance URI returned for a finding, correct the artifact and answer the newly issued unit.",
-            "status": "inspect_review_queue reports counts. A missing, stale or blocked answer remains review_required; gated rules are checked at their action gates."
+            "status": "inspect_review_queue reports counts and persists verified citation line shifts within the issued source ranges. A missing, stale or blocked answer remains review_required; gated rules are checked at their action gates."
         },
     }
 )

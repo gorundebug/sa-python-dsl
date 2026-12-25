@@ -48,22 +48,23 @@ generation:
             async with stdio_client(server) as (reader, writer):
                 async with ClientSession(reader, writer) as session:
                     initialized = await session.initialize()
-                    uris = set(re.findall(r'servicegen://authoring/[a-z-]+', initialized.instructions or ''))
-                    assert 'servicegen://authoring/implementation-guidelines' in uris
-                    documents = {}
-                    for uri in uris:
-                        result = await session.read_resource(uri)
-                        assert len(result.contents) == 1
-                        document = json.loads(result.contents[0].text)
-                        assert document['resource'] == uri and document.get('status') != 'not_found'
-                        documents[uri] = document
+                    handshake = set(re.findall(r'servicegen://authoring/[a-z-]+', initialized.instructions or ''))
+                    assert {'servicegen://authoring/change-gates', 'servicegen://authoring/review-queue'} <= handshake
 
                     def payload(result):
                         assert not result.is_error
                         return result.structured_content or json.loads(result.content[0].text)
 
                     project = payload(await session.call_tool('inspect_project', {'project_path': '.'}))
-                    assert set(project['guidance'].values()) == uris
+                    uris = set(project['guidance'].values())
+                    assert 'servicegen://authoring/implementation-guidelines' in uris
+                    documents = {}
+                    for uri in handshake | uris:
+                        result = await session.read_resource(uri)
+                        assert len(result.contents) == 1
+                        document = json.loads(result.contents[0].text)
+                        assert document['resource'] == uri and document.get('status') != 'not_found'
+                        documents[uri] = document
                     for kind in ['index', 'pipeline', 'input', 'sink', 'substream', 'type']:
                         guide = payload(await session.call_tool('describe_architecture_object', {'kind': kind}))
                         assert guide['guidance'] == project['guidance']

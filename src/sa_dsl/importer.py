@@ -769,9 +769,6 @@ def yaml_to_python_files(
         )
         service_values["language"] = _Code(f"{language_class}({language_arguments})")
         service_values["module"] = _Code(f"ServiceModule(path={module_path!r})")
-        default_call_semantics = service_values.get(
-            "defaultCallSemantics", CallSemantics.FUNCTION_CALL.value
-        )
         service_defaults = {
             "defaultCallSemantics": CallSemantics.FUNCTION_CALL.value,
             "environment": "",
@@ -903,11 +900,9 @@ def yaml_to_python_files(
             semantics = link_values.get("callSemantics", CallSemantics.INHERITED.value)
             if semantics == CallSemantics.INHERITED.value and "order" not in link_values:
                 continue
-            if (
-                semantics == default_call_semantics
-                and set(link_values) <= {"callSemantics"}
-            ):
-                continue
+            # A persisted explicit default call still has a named runtime link
+            # configuration. Keep it even when its current delivery equals the
+            # service default; otherwise re-export removes that configuration.
             non_default_links[edge] = link_values
 
         def render_link(

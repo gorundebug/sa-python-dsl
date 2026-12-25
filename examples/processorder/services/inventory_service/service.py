@@ -11,7 +11,7 @@ from processorder.project.processorder import project
 inventory_service = project.service(
     'Inventory Service',
     appearance=Appearance(color='#6800FF'),
-    language=Golang(version='1.25.4'),
+    language=Golang(version='1.26.4'),
     module=ServiceModule(path='github.com/gorundebug/inventoryservice'),
     http_server=HttpServer(port=9092),
     grpc_server=GrpcServer(port=9202, default_timeout=0),

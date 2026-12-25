@@ -18,19 +18,31 @@ from processorder.types.order_processed import order_processed
 from processorder.types.order_state import order_state
 
 process_order = order_pipeline.input(
-    'Process Order',
+    'processOrder',
     endpoint=endpoint_process_order,
     value_type=order,
     appearance=Appearance(x=-760, y=-367),
 )
 
+process_order.name = 'Process Order'
+
+convert_order = order_pipeline.convert(
+    'convertOrder',
+    value_type=order,
+    appearance=Appearance(x=-760, y=-597),
+)
+
+convert_order.name = 'Convert Order'
+
 split_pipeline = order_pipeline.split(
-    'Split Pipeline',
+    'splitPipeline',
     appearance=Appearance(x=-640, y=-597),
 )
 
+split_pipeline.name = 'Split Pipeline'
+
 soft_deadline = order_pipeline.delay(
-    'Soft Deadline',
+    'softDeadline',
     duration=1000,
     function=Function(
         name='SoftDeadline',
@@ -41,8 +53,10 @@ soft_deadline = order_pipeline.delay(
     appearance=Appearance(x=-477, y=-444),
 )
 
+soft_deadline.name = 'Soft Deadline'
+
 map_to_order_state = order_pipeline.map(
-    'Map to Order State',
+    'mapToOrderState',
     function=Function(
         name='MapToOrderState',
         package=order_package,
@@ -53,25 +67,33 @@ map_to_order_state = order_pipeline.map(
     appearance=Appearance(x=-368, y=-227),
 )
 
+map_to_order_state.name = 'Map to Order State'
+
 merge_results = order_pipeline.merge(
-    'Merge Results',
+    'mergeResults',
     appearance=Appearance(x=-228, y=130),
 )
 
+merge_results.name = 'Merge Results'
+
 split_order_result = order_pipeline.split(
-    'Split Order Result',
+    'splitOrderResult',
     appearance=Appearance(x=-671, y=-129),
 )
 
+split_order_result.name = 'Split Order Result'
+
 publish_order_processed = order_pipeline.sink(
-    'Publish Order Processed',
+    'publishOrderProcessed',
     endpoint=endpoint_order_processed,
     value_type=order_processed,
     appearance=Appearance(x=-944, y=-255),
 )
 
+publish_order_processed.name = 'Publish Order Processed'
+
 process_order_items = order_pipeline.flat_map(
-    'Process Order Items',
+    'processOrderItems',
     function=Function(
         name='ProcessOrderItems',
         package=order_package,
@@ -82,15 +104,19 @@ process_order_items = order_pipeline.flat_map(
     appearance=Appearance(x=-198, y=-662),
 )
 
+process_order_items.name = 'Process Order Items'
+
 process_order_item = order_pipeline.sink(
-    'Process Order Item',
+    'processOrderItem',
     endpoint=endpoint_process_order_item,
     value_type=order_item_result,
     appearance=Appearance(x=-60, y=-375),
 )
 
+process_order_item.name = 'Process Order Item'
+
 map_order_item_result_to_order_state = order_pipeline.map(
-    'Map Order Item Result To Order State',
+    'mapOrderItemResultToOrderState',
     function=Function(
         name='MapOrderItemResultToOrderState',
         package=order_package,
@@ -101,25 +127,42 @@ map_order_item_result_to_order_state = order_pipeline.map(
     appearance=Appearance(x=103, y=-52),
 )
 
+map_order_item_result_to_order_state.name = 'Map Order Item Result To Order State'
+
 map_to_order_processed = order_pipeline.map(
-    'MapToOrderProcessed',
+    'mapToOrderProcessed',
     function=Function(
         name='MapToOrderProcessed',
         package=order_package,
-        description='Create an OrderProcessed event from the final order state.\nPreserve the order ID, status, and processing time. Count all item results and reserved items; for unsuccessful orders use the final status as the failure reason.\n',
+        description='Create an OrderProcessed event from each order result or timeout.\nGive each result a deterministic event ID derived from the order ID, result kind and sorted item IDs. The same logical result retains its identity on replay.\nPreserve the order ID, status, and processing time. Count all item results and reserved items; for unsuccessful orders use the final status as the failure reason.\n',
         module=LOCAL_MODULE,
     ),
     value_type=order_processed,
     appearance=Appearance(x=-821, y=-26),
 )
 
+map_to_order_processed.name = 'MapToOrderProcessed'
+
+process_order_item_error = order_pipeline.error(
+    'processOrderItemError',
+    value_type=order_state,
+    appearance=Appearance(x=-134, y=-129),
+)
+
+process_order_item_error.name = 'ProcessOrderItemError'
+
 split_order_result >> process_order
 
-process_order >> split_pipeline
+process_order >> convert_order
 
-process_order.priority_task_pool_call(
+process_order.function_call(
+    convert_order,
+)
+
+convert_order >> split_pipeline
+
+convert_order.task_pool_call(
     split_pipeline,
-    priority=1,
     pool=default_pool,
 )
 
@@ -127,6 +170,7 @@ split_pipeline >> soft_deadline
 
 split_pipeline.parallel_call(
     soft_deadline,
+    order=2,
 )
 
 soft_deadline >> map_to_order_state
@@ -135,7 +179,13 @@ merge_results << map_to_order_state
 
 merge_results << map_order_item_result_to_order_state
 
+merge_results << process_order_item_error
+
 merge_results >> split_order_result
+
+merge_results.function_call(
+    split_order_result,
+)
 
 map_to_order_processed >> publish_order_processed
 
@@ -143,6 +193,7 @@ split_pipeline >> process_order_items
 
 split_pipeline.parallel_call(
     process_order_items,
+    order=1,
 )
 
 process_order_items >> process_order_item
@@ -150,3 +201,5 @@ process_order_items >> process_order_item
 process_order_item >> map_order_item_result_to_order_state
 
 split_order_result >> map_to_order_processed
+
+process_order_item >> process_order_item_error

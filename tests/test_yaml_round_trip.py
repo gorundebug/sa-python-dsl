@@ -149,10 +149,7 @@ class YamlRoundTripTest(unittest.TestCase):
             python_files_to_yaml(generated.files, generated.entrypoint)
         )
 
-        self.assertEqual(
-            normalized_document(source_document),
-            normalized_document(rendered_document),
-        )
+        self.assertEqual(source_document, rendered_document)
 
     def test_in_memory_python_project_rejects_parent_traversal(self) -> None:
         with self.assertRaisesRegex(ValueError, "must be relative"):
@@ -164,6 +161,7 @@ class YamlRoundTripTest(unittest.TestCase):
             "convertOrder_splitPipeline"
         ]
         link["callSemantics"] = "TaskPool"
+        link["priority"] = 1
 
         generated = yaml_to_python_files(document, "generated_processorder")
 

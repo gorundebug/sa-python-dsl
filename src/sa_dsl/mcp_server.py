@@ -602,9 +602,9 @@ def _review_command(project_path: str, action: str, payload: dict[str, Any]) -> 
         return _failure("review-queue", "SA_REVIEW_FAILED", str(error), "$.spec")
 
 
-@mcp.tool(title="Get one current review item", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+@mcp.tool(title="Get one current review item", annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 async def next_review_item(project_path: str = ".", owner: str | None = None, rule: str | None = None, task: str | None = None, subject: str | None = None) -> dict[str, Any]:
-    """Get one unanswered or stale review unit with source locations and both fingerprints. Use task for task-local review, or subject to revisit a specific finding or blocked item."""
+    """Get one unanswered or stale review unit with source locations and both fingerprints. Valid moved citation anchors are refreshed in the review ledger. Use task for task-local review, or subject to revisit a specific finding or blocked item."""
     return await anyio.to_thread.run_sync(lambda: _review_command(project_path, "next", {"owner": owner, "rule": rule, "task": task, "subject": subject}))
 
 
@@ -618,9 +618,9 @@ async def answer_review_item(subject: str, rule: str, verdict: str, cite: list[R
     return await anyio.to_thread.run_sync(lambda: _review_command(project_path, "answer", payload))
 
 
-@mcp.tool(title="Inspect review queue counts", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+@mcp.tool(title="Inspect review queue counts", annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 async def inspect_review_queue(project_path: str = ".", rule: str | None = None) -> dict[str, Any]:
-    """Return per-rule counts and statuses without returning review subjects."""
+    """Return per-rule counts and statuses; valid moved citation anchors are refreshed in the review ledger."""
     return compact_review_summary(await anyio.to_thread.run_sync(lambda: _review_command(project_path, "summary", {"rule": rule})))
 
 

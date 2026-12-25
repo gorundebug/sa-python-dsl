@@ -45,7 +45,8 @@ class RetiredBoostTest(unittest.TestCase):
         self.assertTrue(grpc)
         for connector in grpc:
             self.assertNotIn("cppCoroImplementation", connector)
-            self.assertNotIn("implementations", connector)
+            self.assertEqual("google/grpc", connector["implementations"]["cppCoro"])
+            self.assertNotIn("cppBoost", connector["implementations"])
         self.assertEqual(validate_project(project), [])
         document = project.to_document()
         pipeline = document["services"]["inventoryService"]["pipelines"]["inventoryItem"]
