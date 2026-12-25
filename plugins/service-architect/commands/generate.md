@@ -14,7 +14,10 @@ confirm the target and output path with the user before calling it.
    `refresh_capabilities` and read it again. A missing feature is unknown, not supported.
 3. Call `generate_project`. Keep the credentials file and archive path
    workspace-relative, never reveal credentials, and do not automatically retry an
-   unchanged failed request.
+   unchanged failed request. If generation returns `SA_AUTH_REQUIRED`, call
+   `begin_sign_in`, show the returned link and code, and wait with
+   `complete_sign_in`. After the user approves, retry generation. Never ask for a
+   password or API key in chat.
 
 For merging into an existing destination project, use that project's merge entrypoint
 and hooks — a fresh archive's default hook is not the installed project's policy.

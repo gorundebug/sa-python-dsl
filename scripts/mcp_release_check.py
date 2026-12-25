@@ -66,6 +66,8 @@ async def verify_mcp(source: str) -> None:
     required = {
         "add_endpoint",
         "add_node",
+        "begin_sign_in",
+        "complete_sign_in",
         "apply_generation",
         "apply_python_changes",
         "connect_ports",
@@ -85,6 +87,7 @@ async def verify_mcp(source: str) -> None:
         "refresh_validation_contract",
         "run_verification",
         "validate_project",
+        "verify_generation_access",
     }
     missing = sorted(required - tool_names)
     if missing:

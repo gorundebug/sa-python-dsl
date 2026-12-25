@@ -20,3 +20,9 @@ Use `generate_project` only when the user asks for generated implementation code
 It performs an authenticated external request and writes a ZIP archive. Keep the
 credentials file and archive path workspace-relative, never reveal credentials,
 and do not retry an unchanged failed request automatically.
+
+If generation reports `SA_AUTH_REQUIRED`, call `begin_sign_in`, show the user
+the verification URL and code exactly as returned, then call
+`complete_sign_in`. Retry generation after approval. Credentials obtained
+through browser sign-in are managed by the MCP server. Never ask for a password
+or an API key in chat.
