@@ -1,3 +1,22 @@
+# Plugin 0.1.56 / SDK v0.2.207 release
+
+Review queue citation persistence and implementation evidence, Go maker
+comment checks, and exact parity of the typed canonical model are included.
+All 22 coordinated repositories were published at v0.2.207. Runtime pin
+`b7026bb402660248a923a37985e1bcce24089396`. Designer MR !308 targets beta and
+synchronizes the canonical YAML and browser DSL wheel. Embedded Designer
+0.1.38 is unchanged; the published asset hashes match. JetBrains 0.1.53 and
+VS Code 0.1.45 share managed CLI 0.1.35. All five artifacts are public and
+match their GitHub digests. The wheel and both IDE packages contain all 74
+pinned runtime files. Installed MCP handshake passed (24 tools, 8 resources).
+All 4,715 literal canonical review citations still resolve. Heavy checks were
+not repeated. Generator v0.2.207 passed AWS beta and production generation,
+status, ZIP-download and capabilities checks with identical immutable images.
+The existing mixed-example `go mod tidy -e` unknown-revision messages remain;
+the release script completed. Temporary Python bytecode created during the
+release merge was removed from canonical main branches, with the prevention
+fix committed to ServiceGen main. Immutable published tags were preserved.
+
 # Plugin 0.1.55 / SDK v0.2.206 release
 
 Refined architecture rules, service composition and change-gate guidance.
