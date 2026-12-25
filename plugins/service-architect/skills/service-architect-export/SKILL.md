@@ -22,7 +22,8 @@ credentials file and archive path workspace-relative, never reveal credentials,
 and do not retry an unchanged failed request automatically.
 
 If generation reports `SA_AUTH_REQUIRED`, call `begin_sign_in`, show the user
-the verification URL and code exactly as returned, then call
-`complete_sign_in`. Retry generation after approval. Credentials obtained
+the verification URL and code exactly as returned, and end your turn so that they
+can see them. After they answer, call `complete_sign_in` and retry generation.
+Do not poll. Credentials obtained
 through browser sign-in are managed by the MCP server. Never ask for a password
 or an API key in chat.

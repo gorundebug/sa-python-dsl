@@ -1759,15 +1759,18 @@ class Service:
         )
         return _insert_unique(self.links, link_key, link, "link")
 
-    def to_document(self) -> dict[str, Any]:
+    def to_document(self, positions: Mapping[int, tuple[int, int]] | None = None) -> dict[str, Any]:
+        """Render the service; positions place streams that declare no coordinates."""
         service_properties = dict(self.properties)
+        automatic = positions or {}
         appearance = {
             "color": self.appearance.color or "#4A90D9",
             "pipelines": {
                 pipeline.key: {
                     key: {
-                        "x": stream.appearance.x if stream.appearance.x is not None else 0,
-                        "y": stream.appearance.y if stream.appearance.y is not None else 0,
+                        axis: declared if (declared := getattr(stream.appearance, axis)) is not None
+                        else automatic.get(id(stream), (0, 0))[index]
+                        for index, axis in enumerate(("x", "y"))
                     }
                     for key, stream in pipeline.streams.items()
                 }
@@ -2336,6 +2339,7 @@ class Project:
         transfer_by_value: bool | None = None,
         definition_format: TypeDefinitionFormat | None = None,
     ) -> TypeDefinition:
+        """Declare a message type; without definition_format it is a native language type."""
         return self._type(
             name,
             DataType.STRUCT,
@@ -2345,7 +2349,7 @@ class Project:
             package=package,
             bindings=bindings,
             transfer_by_value=transfer_by_value,
-            definition_format=definition_format,
+            definition_format=TypeDefinitionFormat.NATIVE if definition_format is None else definition_format,
         )
 
     def array_type(
@@ -2974,7 +2978,10 @@ class Project:
                 settings["deployment"] = self.deployment.to_document()
             except ValueError as error:
                 raise DslValidationError(str(error)) from error
-        services = {key: service.to_document() for key, service in self.services.items()}
+        from .auto_layout import automatic_positions
+
+        positions = automatic_positions(self.services.values())
+        services = {key: service.to_document(positions) for key, service in self.services.items()}
         from ._deployment_validation import resolve_deployment, validate_deployment
 
         for service in services.values():

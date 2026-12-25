@@ -29,12 +29,14 @@ from .code_generation import (
 from .execution import execute_project
 from .destination_lock import DestinationBusyError, lock_generation_destination
 from .manifest import ProjectManifest
+from .generation_report import configuration_diagnostics, missing_configuration_values
 from .generation_workspace import generation_directory, protect_authoring
 from .mcp_workspace import WorkspaceBoundaryError
 from .process_execution import run_bounded_process
 from .semantic_diff import document_revision
 
 
+PREVIEWS_RELATIVE_PATH = ".service-architect/previews"
 PREVIEW_TTL_SECONDS = 15 * 60
 MERGE_TIMEOUT_SECONDS = 5 * 60
 MAX_ARCHIVE_FILES = 100_000
@@ -150,6 +152,7 @@ def preview_generation_transaction(
                     "merge preview changed the workspace; inspect local merge hooks",
                 )
 
+            gaps = missing_configuration_values(merge_script.parent.parent, destination, report)
             metadata: dict[str, Any] = {
                 "schemaVersion": "1.0",
                 "previewId": preview_id,
@@ -201,7 +204,8 @@ def preview_generation_transaction(
         "status": "success",
         "project": {"name": manifest.name},
         "preview": {**metadata, "merge": report},
-        "diagnostics": [],
+        "configurationValues": gaps,
+        "diagnostics": configuration_diagnostics(gaps),
     }
 
 
@@ -301,6 +305,7 @@ def _apply_generation_transaction_locked(
                 dry_run=False,
                 remove_stale=bool(metadata.get("removeStale")),
             )
+            gaps = missing_configuration_values(merge_script.parent.parent, destination, report)
         applied = {
             "schemaVersion": "1.0",
             "previewId": preview_id,
@@ -322,7 +327,8 @@ def _apply_generation_transaction_locked(
         "status": "success",
         "project": {"name": manifest.name},
         "application": applied,
-        "diagnostics": [],
+        "configurationValues": gaps,
+        "diagnostics": configuration_diagnostics(gaps),
     }
 
 
@@ -489,7 +495,7 @@ def _preview_directory(workspace: Path, preview_id: str) -> Path:
         raise GenerationTransactionError(
             "SA_PREVIEW_INVALID", "preview ID has an invalid format", "$.preview_id"
         )
-    root = _workspace_path(workspace, ".service-architect/previews")
+    root = _workspace_path(workspace, PREVIEWS_RELATIVE_PATH)
     directory = (root / preview_id).resolve(strict=False)
     if directory.parent != root:
         raise GenerationTransactionError(

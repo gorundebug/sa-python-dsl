@@ -33,6 +33,15 @@ def _load_project(path: Path) -> Project:
     return candidate
 
 
+def _diagnostic_text(diagnostic: dict[str, Any]) -> str:
+    lines = [f"{diagnostic.get('code', 'SA_ERROR')}: {diagnostic.get('message', 'unknown error')}"]
+    location = diagnostic.get("location")
+    if location:
+        lines.append(f"  at {location['file']}:{location['line']}: {location['code']}")
+    lines += [f"  {key}: {diagnostic[key]}" for key in ("suggestion", "signature") if diagnostic.get(key)]
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="sa-dsl",
@@ -273,11 +282,7 @@ def main() -> None:
                 print(f"Canonical YAML written to {output_path}")
         else:
             for diagnostic in result.diagnostics:
-                print(
-                    f"{diagnostic.get('code', 'SA_ERROR')}: "
-                    f"{diagnostic.get('message', 'unknown error')}",
-                    file=sys.stderr,
-                )
+                print(_diagnostic_text(diagnostic), file=sys.stderr)
         if not result.succeeded:
             raise SystemExit(1)
         return
@@ -298,11 +303,7 @@ def main() -> None:
             print(f"Generated project archive written to {result.artifact}")
         else:
             for diagnostic in result.diagnostics:
-                print(
-                    f"{diagnostic.get('code', 'SA_ERROR')}: "
-                    f"{diagnostic.get('message', 'unknown error')}",
-                    file=sys.stderr,
-                )
+                print(_diagnostic_text(diagnostic), file=sys.stderr)
         if not result.succeeded:
             raise SystemExit(1)
         return
@@ -318,11 +319,7 @@ def main() -> None:
             print(f"Entrypoint: {result.entrypoint}")
         else:
             for diagnostic in result.diagnostics:
-                print(
-                    f"{diagnostic.get('code', 'SA_ERROR')}: "
-                    f"{diagnostic.get('message', 'unknown error')}",
-                    file=sys.stderr,
-                )
+                print(_diagnostic_text(diagnostic), file=sys.stderr)
         if not result.succeeded:
             raise SystemExit(1)
         return

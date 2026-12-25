@@ -107,7 +107,7 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
             "before": [
                 "servicegen://semantics/node-selection for the node type and what the choice commits you to",
                 "servicegen://authoring/business-modeling for the stage boundary",
-                "the existing graph, so a stage is not added beside one that already covers it",
+                "inspect_graph for the existing graph, so a stage is not added beside one that already covers it",
             ],
             "after": [
                 "validate_project",

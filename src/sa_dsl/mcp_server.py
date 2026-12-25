@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 from urllib.parse import quote, unquote
 
 from .project_resources import ProjectResources
@@ -17,21 +18,24 @@ from mcp.types import ToolAnnotations
 
 from .auth import load_env
 from .review_queue import ReviewCitation, compact_review_summary, run_review_command
-from .business_tasks import BusinessTaskError, inspect_business_tasks as inspect_tasks, run_verification as execute_verification
+from .business_tasks import BusinessTaskError, compact_task, inspect_business_tasks as inspect_tasks, tasks_by_owner, run_verification as execute_verification
 from .designer import DEFAULT_ASSET_BASE, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
 from .doctor import diagnose_project
 from .execution import execute_project, write_canonical_yaml
 from .generation import generate_project_archive
 from .generation_access import BrowserSignIn, SignInError, sign_in_api_url, verify_access
 from .code_generation import credential_source, credential_values
-from .generation_transaction import apply_generation_transaction, preview_generation_transaction
+from .generation_transaction import PREVIEWS_RELATIVE_PATH, apply_generation_transaction, preview_generation_transaction
+from .graph_view import GraphViewError, view_graph
+from .generation_report import compact_merge
 from .generation_workspace import generation_directory
-from .manifest import ManifestError, load_manifest
+from .manifest import ManifestError, ProjectManifest, load_manifest
 from .migration import import_yaml_project as import_yaml_project_application
-from .mcp_workspace import WorkspaceBoundary, WorkspaceBoundaryError
+from .mcp_workspace import WorkspaceBoundary, WorkspaceBoundaryError, project_hint
 from .mcp_resources import catalog_resource, json_resource
 from .architecture_guidance import GUIDANCE_RESOURCES, SERVER_INSTRUCTIONS
 from .architecture_objects import architecture_object_index, describe_architecture_object as describe_object
+from .project_init import initialize_project
 from .operation_audit import read_audit, record_operation_safely as record_operation
 from .semantic_diff import SemanticDiffError, preview_architecture_diff as build_architecture_diff
 from .servicegen_capabilities import (
@@ -91,15 +95,19 @@ def _metadata_base_url(workspace: Path, base_url: str | None, env_file: str) -> 
     title="Explain a Service Architect object",
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
-def describe_architecture_object(kind: str = "index") -> dict[str, Any]:
+def describe_architecture_object(kind: str = "index", language: str | None = None) -> dict[str, Any]:
     """Explain when to use an object, alternatives, exact Python factories and patterns.
 
     Use index to discover object kinds, then request e.g. map, connection,
-    substream, http-endpoint or grpc-endpoint. Never executes project Python.
+    substream, http-endpoint or grpc-endpoint. For joins, delays, HTTP and gRPC it
+    also returns runtimeContract: when the generated function is called and what its
+    result means. Before implementing one, pass language (go, python, typescript,
+    rust, cpp-userver or cpp-coro) to add the differences of that runtime and a
+    tested example, instead of searching the SDK sources. Never executes project Python.
     """
     if kind == "index":
         return {"operation": "describe-architecture-object", "status": "success", **architecture_object_index()}
-    return {"operation": "describe-architecture-object", **describe_object(kind)}
+    return {"operation": "describe-architecture-object", **describe_object(kind, language)}
 
 
 def _asset_base() -> str:
@@ -263,6 +271,21 @@ def workspace_graph_resource() -> str:
 @mcp.resource("servicegen://workspace/current/tasks")
 def workspace_tasks_resource() -> str:
     return _project_resources.read(".", "tasks")
+
+
+@mcp.resource("servicegen://workspace/current/dsl-full")
+def workspace_full_dsl_resource() -> str:
+    return _project_resources.read(".", "dsl-full")
+
+
+@mcp.resource("servicegen://workspace/current/graph-full")
+def workspace_full_graph_resource() -> str:
+    return _project_resources.read(".", "graph-full")
+
+
+@mcp.resource("servicegen://workspace/current/tasks-full")
+def workspace_full_tasks_resource() -> str:
+    return _project_resources.read(".", "tasks-full")
 
 
 @mcp.resource("servicegen://workspace/current/audit")
@@ -455,6 +478,40 @@ def export_project(
     return result.to_payload(output=artifact_path)
 
 
+@mcp.tool(
+    title="Create a Service Architect project",
+    annotations=ToolAnnotations(read_only_hint=False, open_world_hint=False, destructive_hint=False, idempotent_hint=False),
+)
+def init_project(name: str | None = None) -> dict[str, Any]:
+    """Create an empty architecture project in this workspace, for a new system.
+
+    Adds one folder, <workspace>-architecture, with project.py, the manifest and
+    an empty .env, and refuses when it exists. Generated services are placed
+    beside it. name is the readable project name, by default the workspace folder
+    name; the manifest and project.py must keep the same one. For an existing
+    canonical YAML use import_yaml_project instead.
+    """
+    result = initialize_project(_workspace.root, name=name)
+    if result["status"] != "success":
+        return _failure("init-project", "SA_PROJECT_INIT_FAILED", result["message"], "$.workspace")
+    project_path = Path(result["directory"]).relative_to(_workspace.root).as_posix()
+    return {
+        "schemaVersion": "1.0", "operation": "init-project", "status": "success",
+        "project": {"name": result["name"]},
+        "projectPath": project_path,
+        "sourceFile": f"{project_path}/{result['source']}",
+        "generationDirectory": ".",
+        "nextSteps": [
+            f'Pass project_path="{project_path}" to every other tool.',
+            f"Describe types, connectors, services and pipelines in sourceFile. Keep Project(name={result['name']!r}): it "
+            "must match the manifest. describe_architecture_object gives the "
+            "exact factories; servicegen://patterns/index lists complete examples.",
+            "Then validate_project, designer_view, preview_generation and apply_generation.",
+        ],
+        "diagnostics": [],
+    }
+
+
 _browser_sign_in = BrowserSignIn()
 
 
@@ -465,9 +522,9 @@ _browser_sign_in = BrowserSignIn()
 def begin_sign_in(project_path: str = ".", env_file: str = ".env") -> dict[str, Any]:
     """Start sign-in when generation reports SA_AUTH_REQUIRED.
 
-    Give the person the returned link and code and ask them to approve only if
-    the page shows the same code. Then call complete_sign_in. Never ask for a
-    password or an API key.
+    Reply with the returned link and code, ask the person to approve only if the
+    page shows the same code, and end your turn. Call complete_sign_in after they
+    answer. Never ask for a password or an API key.
     """
     try:
         path = _credentials_file(project_path, env_file)
@@ -495,9 +552,11 @@ def begin_sign_in(project_path: str = ".", env_file: str = ".env") -> dict[str, 
     return {
         "schemaVersion": "1.0", "operation": "begin-sign-in", "status": "success", "diagnostics": [], **started,
         "nextSteps": [
-            "Show the person verificationUrl and userCode exactly as returned.",
-            "Tell them to approve only if the page shows the same code.",
-            "Call complete_sign_in.",
+            "Reply to the person now: show verificationUrl and userCode exactly as returned, and tell them to approve "
+            "only if the page shows the same code and to answer here when they have.",
+            "End your turn with that reply. The person cannot see the link until you do, so do not call "
+            "complete_sign_in in this turn.",
+            "When they answer, call complete_sign_in and repeat the generation.",
         ],
     }
 
@@ -507,10 +566,12 @@ def begin_sign_in(project_path: str = ".", env_file: str = ".env") -> dict[str, 
     annotations=ToolAnnotations(open_world_hint=True, destructive_hint=False, idempotent_hint=False),
 )
 async def complete_sign_in(wait_seconds: int = 45) -> dict[str, Any]:
-    """Wait for the person to approve and store the key outside the project.
+    """Store the key outside the project once the person has approved.
 
-    signIn is signed_in, pending (call again), denied or expired (start again
-    only if the person wants to). The key itself is never returned.
+    Call it after the person answers that they approved, not right after
+    begin_sign_in: they have not seen the link yet. signIn is signed_in, pending
+    (ask whether they approved, do not poll), denied or expired (start again only
+    if the person wants to). The key itself is never returned.
     """
     try:
         result = await anyio.to_thread.run_sync(lambda: _browser_sign_in.complete(wait_seconds))
@@ -593,9 +654,13 @@ async def preview_generation(
     remove_stale: bool = False,
     cpp_graph: Literal["typed", "dynamic"] | None = None,
     cpp_io_backend: Literal["epoll", "uring"] | None = None,
+    detail: Literal["summary", "full"] = "summary",
 ) -> dict[str, Any]:
     """Generate an immutable archive and preview the exact ServiceGen merge.
 
+    merge lists overwritten and stale files by path and counts routine ones; its
+    fullReport file holds every path, and detail="full" returns them here.
+    configurationValues names the settings your preserved overrides.yaml lacks.
     Needs the same Service Architect API key as generate_project and reports
     SA_AUTH_REQUIRED when it is missing.
     """
@@ -615,6 +680,8 @@ async def preview_generation(
     )
     await ctx.report_progress(3, 3, "Generation preview ready")
     record_operation(manifest.workspace, "preview-generation", result, started)
+    if detail == "summary":
+        _summarize_merge(result, manifest, "preview", "report.json")
     return _attach_project_remediation(result, manifest, project_path)
 
 
@@ -631,8 +698,13 @@ async def apply_generation(
     preview_id: str,
     preview_revision: str,
     project_path: str = ".",
+    detail: Literal["summary", "full"] = "summary",
 ) -> dict[str, Any]:
-    """Apply only an unexpired preview whose workspace revision is unchanged."""
+    """Apply only an unexpired preview whose workspace revision is unchanged.
+
+    The merge is reported as in preview_generation. Add the values named in
+    configurationValues to the listed files before starting the services.
+    """
 
     try:
         manifest = load_manifest(_project_path(project_path))
@@ -648,15 +720,81 @@ async def apply_generation(
     )
     await ctx.report_progress(2, 2, "Generation apply finished")
     record_operation(manifest.workspace, "apply-generation", result, started)
+    if detail == "summary":
+        _summarize_merge(result, manifest, "application", "applied.json")
     return result
+
+
+def _summarize_merge(result: dict[str, Any], manifest: ProjectManifest, section: str, filename: str) -> None:
+    if result.get("status") != "success":
+        return
+    outcome = result[section]
+    report = manifest.workspace / PREVIEWS_RELATIVE_PATH / outcome["previewId"] / filename
+    try:
+        location = report.resolve().relative_to(_workspace.root).as_posix()
+    except ValueError:
+        location = str(report)
+    outcome["merge"] = compact_merge(outcome["merge"], full_report=location)
+
+
+@mcp.tool(
+    title="Inspect the exported architecture graph",
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+)
+def inspect_graph(project_path: str = ".", service: str | None = None, pipeline: str | None = None,
+                  node: str | None = None, connector: str | None = None) -> dict[str, Any]:
+    """Read the architecture without loading the whole graph.
+
+    Without a selector: every service, pipeline, connector and endpoint, and which
+    service calls which. Use it for project-wide questions, such as who uses a
+    storage or whether connectors repeat. Then select service for its pipelines,
+    pipeline for complete nodes and links, node for one node with its neighbours,
+    endpoint and types, or connector for its endpoints and every user. Names and
+    keys both work; add service when a name repeats. Nothing is cut silently: the
+    result lists what it omits. Reads the last exported YAML, so call
+    export_project first after editing Python. Never executes project code.
+    """
+
+    try:
+        manifest = load_manifest(_project_path(project_path))
+        path = _canonical_path(manifest.workspace, manifest.canonical.output)
+        if not path.is_file():
+            return _failure("inspect-graph", "SA_CANONICAL_READ_FAILED",
+                            "the model has not been exported yet; call export_project first", "$.canonical.output")
+        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(document, dict):
+            raise ValueError("canonical YAML must contain an object")
+        view = view_graph(document, service=service, pipeline=pipeline, node=node, connector=connector)
+    except (ManifestError, WorkspaceBoundaryError) as error:
+        return _manifest_failure("inspect-graph", error)
+    except GraphViewError as error:
+        failure = _failure("inspect-graph", "SA_GRAPH_SELECTION_INVALID", str(error), error.path)
+        failure["diagnostics"][0]["closest"] = error.choices
+        return failure
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        return _failure("inspect-graph", "SA_CANONICAL_INVALID", str(error), "$.canonical.output")
+    return {
+        "schemaVersion": "1.0", "operation": "inspect-graph", "status": "success",
+        "project": {"name": manifest.name}, "canonicalFile": manifest.canonical.output,
+        "fullResource": _project_resources.references(project_path)["graph"] + "-full",
+        **view, "diagnostics": [],
+    }
 
 
 @mcp.tool(
     title="Inspect generated business implementation tasks",
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
-def inspect_business_tasks(project_path: str = ".", owner: str | None = None, limit: int = 100, offset: int = 0) -> dict[str, Any]:
-    """Return generated function tasks and recorded progress, optionally for an owner. Run architecture-check to verify completion evidence. Page through large projects using offset and limit."""
+def inspect_business_tasks(project_path: str = ".", owner: str | None = None, limit: int = 100, offset: int = 0,
+                           task: str | None = None, detail: Literal["compact", "full"] = "compact") -> dict[str, Any]:
+    """List generated function tasks and recorded progress, optionally for an owner.
+
+    Listed tasks are compact: identity, status, pipeline and file. Pass task (its
+    id, taskId or function name) for one task with types, uses and descriptions,
+    or detail="full" to list all of them that way. byOwner always counts the whole
+    project. Page using offset and limit. Run architecture-check to verify
+    completion evidence.
+    """
 
     try:
         manifest = load_manifest(_project_path(project_path))
@@ -669,7 +807,14 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
         )
     if not 1 <= limit <= 500 or offset < 0:
         return _failure("inspect-business-tasks", "SA_TASK_INSPECTION_FAILED", "limit must be 1..500 and offset must be non-negative", "$.limit")
-    matched = [task for task in result["tasks"] if owner is None or task["owner"] == owner]
+    owned = [item for item in result["tasks"] if owner is None or item["owner"] == owner]
+    matched = [item for item in owned if task is None or task in (item["id"], item.get("taskId"), item["name"])]
+    if task is not None and not matched:
+        near = difflib.get_close_matches(task, sorted({item["name"] for item in owned}), n=5, cutoff=0.5)
+        failure = _failure("inspect-business-tasks", "SA_TASK_INSPECTION_FAILED", f"no task matches {task!r}", "$.task")
+        failure["diagnostics"][0]["closest"] = near
+        return failure
+    full = detail == "full" or task is not None
     page = matched[offset:offset + limit]
     return {
         "schemaVersion": "1.0",
@@ -677,7 +822,9 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
         "status": "success",
         "project": {"name": manifest.name},
         "summary": result["summary"],
-        "tasks": page,
+        "byOwner": tasks_by_owner(result["tasks"]),
+        "detail": "full" if full else "compact",
+        "tasks": page if full else [compact_task(item) for item in page],
         "implementationOrderFiles": result["implementationOrderFiles"],
         "page": {"offset": offset, "limit": limit, "total": len(matched), "nextOffset": offset + limit if offset + limit < len(matched) else None},
         "migrations": result["migrations"],
@@ -735,7 +882,11 @@ async def run_verification(
     project_path: str = ".",
     tasks: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Run an allow-listed generated verification. For architecture-check, optional generated spec task paths run and record their required checks. The architecture report includes every rule status."""
+    """Run an allow-listed generated verification. For architecture-check, optional generated spec task paths run and record their required checks. The architecture report includes every rule status.
+
+    status is review_pending when the code passed and only review questions are
+    unanswered: nothing is broken, and the tasks are not complete either.
+    """
 
     try:
         manifest = load_manifest(_project_path(project_path))
@@ -770,6 +921,12 @@ async def run_verification(
     }
     if verification == "architecture-check" and "architectureReport" in result:
         payload["diagnostics"] = result["architectureReport"].get("diagnostics", [])
+    if result["status"] == "review_pending":
+        payload["nextSteps"] = [
+            "The code checks passed. Only review questions are open, so the tasks are not complete yet.",
+            "Call next_review_item for an affected task, read the cited code, record it with answer_review_item and "
+            "continue until none remain. Then repeat this verification.",
+        ]
     await ctx.report_progress(1, 1, f"{verification} finished")
     record_operation(manifest.workspace, "run-verification", payload, started)
     return payload
@@ -929,6 +1086,7 @@ def _manifest_failure(operation: str, error: Exception) -> dict[str, Any]:
         "path": "$",
         "message": str(error),
     }
+    diagnostic = {**diagnostic, **project_hint(error, _workspace.root)}
     return {
         "schemaVersion": "1.0",
         "operation": operation,
@@ -971,7 +1129,10 @@ def main() -> None:
         help="Only workspace root that MCP tools may access",
     )
     args = parser.parse_args()
-    configure_workspace(args.workspace)
+    try:
+        configure_workspace(args.workspace)
+    except WorkspaceBoundaryError as error:
+        parser.error(f"{error}. Pass an existing folder, for example --workspace . from the project folder.")
     try:
         mcp.run()
     finally:

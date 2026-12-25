@@ -9,7 +9,7 @@ from typing import Any, Callable
 from mcp.types import ToolAnnotations
 
 from . import python_authoring
-from .mcp_workspace import WorkspaceBoundary
+from .mcp_workspace import WorkspaceBoundary, project_hint
 
 
 def register_authoring_tools(mcp: Any, workspace_root: Callable[[], Path]) -> None:
@@ -19,7 +19,8 @@ def register_authoring_tools(mcp: Any, workspace_root: Callable[[], Path]) -> No
             return await asyncio.to_thread(getattr(python_authoring, name), path, **arguments)
         except (ValueError, OSError) as error:
             return {"status": "failed", "operation": name, "diagnostics": [{
-                "code": getattr(error, "code", "SA_AUTHORING_FAILED"), "path": "$.authoring", "message": str(error)}]}
+                "code": getattr(error, "code", "SA_AUTHORING_FAILED"), "path": "$.authoring", "message": str(error),
+                **project_hint(error, workspace_root(), "project")}]}
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
     async def inspect_python_authoring(project: str = ".", source_file: str | None = None) -> dict[str, Any]:

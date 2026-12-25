@@ -15,8 +15,9 @@ confirm the target and output path with the user before calling it.
 3. Call `generate_project`. Keep the credentials file and archive path
    workspace-relative, never reveal credentials, and do not automatically retry an
    unchanged failed request. If generation returns `SA_AUTH_REQUIRED`, call
-   `begin_sign_in`, show the returned link and code, and wait with
-   `complete_sign_in`. After the user approves, retry generation. Never ask for a
+   `begin_sign_in`, reply with the returned link and code, and end your turn: the
+   user sees them only then. After they answer, call `complete_sign_in` and retry
+   generation. Do not poll. Never ask for a
    password or API key in chat.
 
 For merging into an existing destination project, use that project's merge entrypoint

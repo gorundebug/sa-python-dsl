@@ -9,6 +9,7 @@ from typing import Any
 
 from .architecture_guidance import GUIDANCE_RESOURCES
 from .api_catalog import describe_typed_factory
+from .runtime_contracts import CONTRACT_LANGUAGES, contract_language, runtime_contract
 
 
 def _guide(purpose, use_when, avoid_when, factories, *, semantics="overview", patterns=()):
@@ -207,7 +208,7 @@ def architecture_object_index() -> dict[str, Any]:
     }
 
 
-def describe_architecture_object(kind: str) -> dict[str, Any]:
+def describe_architecture_object(kind: str, language: str | None = None) -> dict[str, Any]:
     """Return one bounded, intent-first guide with live DSL signatures."""
     normalized = kind.strip().casefold().replace("_", "-")
     guide = OBJECT_GUIDES.get(normalized)
@@ -217,11 +218,19 @@ def describe_architecture_object(kind: str) -> dict[str, Any]:
             "message": f"Unknown architecture object {kind!r}",
             "indexResource": "servicegen://authoring/object-index",
         }
+    target = contract_language(language) if language else None
+    if language and target is None:
+        return {
+            "schemaVersion": "1.0", "status": "not_found",
+            "message": f"Unknown language {language!r}", "available": list(CONTRACT_LANGUAGES),
+        }
+    contract = runtime_contract(normalized, target)
     return {
         "schemaVersion": "1.0", "status": "success", "kind": normalized,
         "guidance": GUIDANCE_RESOURCES,
         **{key: value for key, value in guide.items() if key != "factories"},
         "factories": [describe_typed_factory(owner, method) for owner, method in guide["factories"]],
+        **({"runtimeContract": contract} if contract is not None else {}),
         "capabilityRule": "Check cached servicegen://capabilities/{language}; a DSL factory is not proof of backend support.",
         "nextSteps": ["Read relevant semantics and patterns", "Edit Python using project-owned references",
                       "validate_project", "preview_architecture_diff"],

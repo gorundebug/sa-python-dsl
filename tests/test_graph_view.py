@@ -1,0 +1,150 @@
+import json
+
+import pytest
+import yaml
+
+from sa_dsl import mcp_server
+from sa_dsl.graph_view import GraphViewError, view_graph
+
+DOCUMENT = {
+    "settings": {"name": "Shop"},
+    "types": {"order": {"name": "Order"}, "reply": {"name": "Reply"}},
+    "dataConnectors": {
+        "ordersApi": {"name": "Orders API", "type": "HTTP", "host": "orders",
+                      "endpoints": {"placeOrder": {"name": "Place Order", "path": "/orders"}}},
+        "unused": {"name": "Unused", "type": "Kafka"},
+    },
+    "services": {
+        "web": {"name": "Web", "programmingLanguage": "GoLang", "pipelines": {"checkout": {
+            "begin": {"name": "Begin", "type": "SubStream", "source": "send", "valueType": "order"},
+            "send": {"name": "Send Order", "type": "Sink", "source": "begin", "endpoint": "placeOrder", "valueType": "reply"},
+        }}},
+        "orders": {"name": "Orders", "programmingLanguage": "Python", "links": {
+            "receive_price": {"from": "receive", "to": "price", "callSemantics": "TaskPool"}},
+            "pipelines": {
+                "intake": {"receive": {"name": "Receive", "type": "Input", "source": "answer", "endpoint": "placeOrder",
+                                       "valueType": "order"},
+                           "price": {"name": "Price Order", "type": "Map", "source": "receive", "valueType": "reply",
+                                     "functionDescription": "Whole description."}},
+                "replies": {"answer": {"name": "Answer", "type": "Map", "source": "price", "valueType": "reply"}},
+            }},
+    },
+}
+
+
+def test_overview_names_everything_project_wide_and_says_what_it_omits():
+    view = view_graph(DOCUMENT)
+    assert view["counts"] == {"services": 2, "pipelines": 3, "nodes": 5, "connectors": 2, "endpoints": 1, "types": 2}
+    assert view["services"]["orders"]["pipelines"] == {"intake": 2, "replies": 1}
+    assert view["connectors"]["ordersApi"]["endpoints"] == {"placeOrder": {"receivedBy": ["orders"], "calledBy": ["web"]}}
+    assert view["connectors"]["ordersApi"]["host"] == "orders"
+    assert view["connectors"]["unused"]["endpoints"] == {}
+    assert view["serviceConnections"] == [{"from": "web", "to": "orders", "connector": "ordersApi", "endpoints": 1}]
+    assert view["omitted"]
+
+
+def test_service_lists_every_node_and_the_pipelines_it_touches():
+    view = view_graph(DOCUMENT, service="Orders")
+    assert view["pipelines"]["intake"]["nodes"] == {"receive": "Input", "price": "Map"}
+    assert view["pipelines"]["intake"]["inputs"] == {"receive": "placeOrder"}
+    assert view["pipelines"]["intake"]["otherPipelines"] == ["replies"]
+
+
+def test_pipeline_returns_nodes_whole_with_edges_leaving_it():
+    view = view_graph(DOCUMENT, pipeline="intake")
+    assert view["nodes"] == DOCUMENT["services"]["orders"]["pipelines"]["intake"]
+    assert view["links"] == DOCUMENT["services"]["orders"]["links"]
+    assert {"node": "price", "direction": "to", "pipeline": "replies", "other": "answer"} in view["otherPipelines"]
+    assert {item["service"] for item in view["endpoints"]["placeOrder"]["usedBy"]} == {"web", "orders"}
+
+
+def test_node_returns_neighbours_endpoint_and_types():
+    view = view_graph(DOCUMENT, node="Price Order")
+    assert view["node"] == {"price": DOCUMENT["services"]["orders"]["pipelines"]["intake"]["price"]}
+    assert list(view["producers"]) == ["receive"] and list(view["consumers"]) == ["answer"]
+    assert view["consumers"]["answer"]["pipeline"] == "replies"
+    assert set(view["types"]) == {"order", "reply"}
+    assert view_graph(DOCUMENT, node="send")["endpoint"]["path"] == "/orders"
+
+
+def test_unknown_and_ambiguous_names_offer_choices():
+    with pytest.raises(GraphViewError) as unknown:
+        view_graph(DOCUMENT, node="recieve")
+    assert unknown.value.choices[0] == "orders/receive"
+    repeated = {**DOCUMENT, "services": {**DOCUMENT["services"], "copy": DOCUMENT["services"]["orders"]}}
+    with pytest.raises(GraphViewError) as ambiguous:
+        view_graph(repeated, pipeline="intake")
+    assert ambiguous.value.choices == ["orders/intake", "copy/intake"]
+    assert view_graph(repeated, pipeline="intake", service="copy")["service"] == "copy"
+    with pytest.raises(GraphViewError):
+        view_graph(DOCUMENT, connector="ordersApi", service="web")
+
+
+@pytest.fixture
+def project(tmp_path):
+    metadata = tmp_path / ".service-architect"
+    (metadata / "build").mkdir(parents=True)
+    (metadata / "project.yaml").write_text(
+        "version: 1\nproject: {name: Shop}\nauthoring: {mode: python, entrypoint: 'architecture:project'}\n"
+        "canonical: {output: .service-architect/build/shop.yaml}\ngeneration: {targets: [go]}\n")
+    (tmp_path / "architecture.py").write_text("raise RuntimeError('a passive read executed Python')\n")
+    previous = mcp_server._workspace.root
+    mcp_server.configure_workspace(tmp_path)
+    yield tmp_path
+    mcp_server.configure_workspace(previous)
+
+
+def _export(project, document):
+    (project / ".service-architect/build/shop.yaml").write_text(yaml.safe_dump(document))
+
+
+def test_tool_reads_the_export_and_asks_for_one_when_missing(project):
+    missing = mcp_server.inspect_graph()
+    assert "export_project" in missing["diagnostics"][0]["message"]
+    _export(project, DOCUMENT)
+    assert mcp_server.inspect_graph()["view"] == "overview"
+    failed = mcp_server.inspect_graph(service="ordrs")
+    assert failed["status"] == "failed" and failed["diagnostics"][0]["closest"] == ["orders"]
+
+
+def test_small_documents_are_returned_whole_and_large_ones_point_to_the_full_resource(project):
+    _export(project, DOCUMENT)
+    assert json.loads(mcp_server.workspace_graph_resource()) == DOCUMENT
+    assert yaml.safe_load(mcp_server.workspace_dsl_resource()) == DOCUMENT
+    large = {**DOCUMENT, "types": {f"type{index}": {"name": "T", "description": "x" * 1000} for index in range(150)}}
+    _export(project, large)
+    for resource, full in ((mcp_server.workspace_graph_resource, mcp_server.workspace_full_graph_resource),
+                           (mcp_server.workspace_dsl_resource, mcp_server.workspace_full_dsl_resource)):
+        view = json.loads(resource())
+        assert view["view"] == "overview" and "not the whole document" in view["notice"]
+        assert view["fullResource"].endswith(view["requested"] + "-full")
+        assert yaml.safe_load(full()) == large
+
+
+def _tasks(project, count):
+    directory = project / "spec/orders"
+    directory.mkdir(parents=True)
+    for index in range(1, count + 1):
+        (directory / f"task{index}.md").write_text(
+            f"# Task {index}/{count}: `Stage{index}`\n\n| Language | `Go` |\n| Kind | `Map` |\n"
+            f"| File | `orders/stage{index}.go` |\n\n- Input: `Order`\n")
+
+
+def test_tasks_are_compact_until_one_is_requested(project):
+    _tasks(project, 3)
+    listed = mcp_server.inspect_business_tasks(limit=2)
+    assert listed["detail"] == "compact" and listed["page"]["nextOffset"] == 2
+    assert listed["byOwner"] == {"orders": {"total": 3, "pending": 3}}
+    assert "types" not in listed["tasks"][0] and listed["tasks"][0]["file"] == "orders/stage1.go"
+    selected = mcp_server.inspect_business_tasks(task="Stage2")
+    assert [item["name"] for item in selected["tasks"]] == ["Stage2"] and selected["tasks"][0]["types"]
+    assert all("types" in item for item in mcp_server.inspect_business_tasks(detail="full")["tasks"])
+    unknown = mcp_server.inspect_business_tasks(task="Stge2")["diagnostics"][0]
+    assert "Stage2" in unknown["closest"]
+
+
+def test_large_task_resource_keeps_totals_and_the_full_list(project):
+    _tasks(project, 400)
+    view = json.loads(mcp_server.workspace_tasks_resource())
+    assert view["byOwner"]["orders"]["total"] == 400 and "tasks" not in view
+    assert len(json.loads(mcp_server.workspace_full_tasks_resource())["tasks"]) == 400

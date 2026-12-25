@@ -18,7 +18,9 @@ and process-level execution boundaries, not every function call, condition,
 loop, or internal wait. Operator examples demonstrate capabilities, not a
 mandatory decomposition. One function may implement an entire cohesive stage.
 
-Start by calling `inspect_project` on the project root. Use its entrypoint and
+When the workspace has no project and the person wants a new system, call
+`init_project` and edit the source file it names. Otherwise start by calling
+`inspect_project` on the project root. Use its entrypoint and
 manifest metadata to locate the Python model. Do not execute project Python just
 to discover its structure.
 
@@ -202,3 +204,9 @@ For a nested project, the returned links scope the canonical graph, audit, busin
 tasks and backend metadata to that project. Use these links as returned, including
 encoded spaces and path separators. Reads are passive; validate/export explicitly
 when a fresh canonical snapshot is required.
+
+Use `inspect_graph` to read the exported architecture. Without a selector it lists
+every service, pipeline, connector and endpoint; use it for project-wide questions.
+Then select what the change concerns to get complete definitions. On a large project
+the `graph`, `dsl` and `tasks` resources also answer with an overview and name the
+`fullResource` holding the whole document.

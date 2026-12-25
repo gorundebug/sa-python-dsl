@@ -43,6 +43,42 @@ class ManifestError(ValueError):
         }
 
 
+class ManifestNotFoundError(ManifestError):
+    """No project here. Distinct from a project whose manifest is invalid."""
+
+
+_SEARCH_SKIPPED = frozenset({"node_modules", "venv", "build", "dist", "target", "vendor", "__pycache__"})
+_SEARCH_DEPTH = 3
+_SEARCH_DIRECTORIES = 5_000
+
+
+def find_projects(root: Path, *, limit: int = 20) -> list[str]:
+    """Projects at or near below root, as relative paths, without reading them."""
+    found: list[str] = []
+    level = [root]
+    visited = 0
+    for depth in range(_SEARCH_DEPTH + 1):
+        children: list[Path] = []
+        for directory in level:
+            visited += 1
+            if visited > _SEARCH_DIRECTORIES or len(found) >= limit:
+                return found
+            if (directory / MANIFEST_RELATIVE_PATH).is_file():
+                found.append(directory.relative_to(root).as_posix())
+            if depth == _SEARCH_DEPTH:
+                continue
+            try:
+                children += sorted(
+                    child for child in directory.iterdir()
+                    if not child.name.startswith(".") and child.name not in _SEARCH_SKIPPED
+                    and not child.is_symlink() and child.is_dir()
+                )
+            except OSError:
+                continue
+        level = children
+    return found
+
+
 @dataclass(frozen=True, slots=True)
 class AuthoringConfig:
     mode: str
@@ -103,7 +139,7 @@ def find_manifest(project: str | Path) -> tuple[Path, Path]:
 
     manifest_path = candidate / MANIFEST_RELATIVE_PATH
     if not manifest_path.is_file():
-        raise ManifestError(
+        raise ManifestNotFoundError(
             f"manifest not found: {manifest_path}",
             path=MANIFEST_RELATIVE_PATH.as_posix(),
         )

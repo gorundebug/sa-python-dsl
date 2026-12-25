@@ -8,6 +8,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
+from .authoring_errors import describe_exception, enrich_diagnostics
 from .model import Project
 from .source_locations import capture_source_locations
 
@@ -57,6 +58,7 @@ def main() -> None:
                 f"{args.project_name!r} != {project.name!r}"
             )
         diagnostics = [diagnostic.to_dict() for diagnostic in project.validate()]
+        enrich_diagnostics(diagnostics, project, locations)
         payload = {
             "status": "failed" if diagnostics else "success",
             "diagnostics": diagnostics,
@@ -86,6 +88,7 @@ def main() -> None:
                     "severity": "error",
                     "path": "$.authoring.entrypoint",
                     "message": f"{type(error).__name__}: {error}",
+                    **describe_exception(error, args.workspace),
                 }
             ],
         }

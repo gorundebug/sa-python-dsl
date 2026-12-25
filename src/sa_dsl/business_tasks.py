@@ -77,6 +77,27 @@ def inspect_business_tasks(workspace: Path) -> dict[str, Any]:
     }
 
 
+_COMPACT_FIELDS = ("id", "name", "status", "owner", "pipeline", "kind", "language", "file", "implementationOrder",
+                   "verificationState")
+
+
+def compact_task(task: Mapping[str, Any]) -> dict[str, Any]:
+    """Enough to choose a task; types, uses and descriptions stay in the full one."""
+    result = {key: task[key] for key in _COMPACT_FIELDS if task.get(key) is not None}
+    if "pipeline" not in result:
+        pipelines = sorted({use["pipeline"] for use in task.get("uses") or () if use.get("pipeline")})
+        if pipelines:
+            result["pipelines"] = pipelines
+    return result
+
+
+def tasks_by_owner(tasks: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:
+    counts: dict[str, Counter[str]] = {}
+    for task in tasks:
+        counts.setdefault(task["owner"], Counter())[task["status"]] += 1
+    return {owner: {"total": sum(statuses.values()), **statuses} for owner, statuses in sorted(counts.items())}
+
+
 def available_verifications(workspace: Path) -> list[dict[str, Any]]:
     targets = _make_targets(workspace)
     result = []
@@ -206,11 +227,24 @@ def run_verification(
             if not isinstance(report, dict) or "ruleCatalogVersion" not in report:
                 raise ValueError("Missing architecture rule status report")
             result["architectureReport"] = report
+            if completed.returncode and _only_review_questions(report):
+                result["status"] = "review_pending"
             result["stdout"] = ""
         except (ValueError, TypeError):
             result["status"] = "failed"
             result["message"] = "Architecture checker did not return a complete JSON rule report"
     return result
+
+
+def _only_review_questions(report: dict[str, Any]) -> bool:
+    """Whether the checker verified the code and stopped only at open review questions.
+
+    A truncated list could hide a real violation, so it never qualifies.
+    """
+    errors = [item for item in report.get("diagnostics", []) if item.get("severity") == "error"]
+    return bool(errors) and not report.get("diagnosticsTruncated") and all(
+        item.get("code") == "SA-TASK-002" and str(item.get("message", "")).startswith("Verification passed; ")
+        for item in errors)
 
 
 def enrich_task_receipts(workspace: Path, tasks: list[dict[str, Any]]) -> bool:

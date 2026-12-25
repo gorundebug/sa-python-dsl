@@ -148,7 +148,7 @@ def authentication_diagnostic(
         if rejected
         else f"Generation needs a Service Architect API key, which is a one-time human step: sign in or create one at {account_url}."
     )
-    sign_in = "Call begin_sign_in, give the person its link and code, then call complete_sign_in. No key passes through the chat."
+    sign_in = "Call begin_sign_in, reply to the person with its link and code and end your turn; call complete_sign_in after they answer. No key passes through the chat."
     if rejected and source in {"file", "environment"}:
         place = env_file if source == "file" else "the process environment"
         sign_in = (

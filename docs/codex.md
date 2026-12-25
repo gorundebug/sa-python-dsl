@@ -83,14 +83,18 @@ The `sa-dsl-mcp` command starts the local stdio server. It exposes:
 | `preview_architecture_diff` | Executes trusted project Python without writing | Compare current topology with the last canonical revision. |
 | `preview_generation` | Calls the backend and stores an immutable preview | Report exact ServiceGen merge actions and revisions. |
 | `apply_generation` | Applies one immutable preview | Merge only when preview, archive and workspace hashes still match. |
-| `inspect_business_tasks` | Reads generated task files | Return implementation files, types, completion and verification IDs. |
-| `run_verification` | Runs one allow-listed Make target | Execute `build`, `test`, `lint`, `integration-test`, or `merge-validate`. |
+| `inspect_graph` | Reads the exported canonical YAML | Overview of the whole architecture, or one complete service, pipeline, node or connector. |
+| `inspect_business_tasks` | Reads generated task files | List tasks compactly; return one (`task`) or all (`detail="full"`) with types and uses. |
+| `run_verification` | Runs one allow-listed Make target | Execute `build`, `test`, `lint`, `integration-test`, `merge-validate`, or `architecture-check`. |
+| `init_project` | Creates a new project directory | Start an empty architecture project in a workspace that has none. |
 | `import_yaml_project` | Creates a new project directory | Migrate canonical YAML into modular typed Python and create its manifest. |
 | `designer_view` | Executes trusted project Python and starts a local snapshot view | Inspect the exact exported revision as a read-only graph. |
 
 The server also exposes focused `servicegen://` resources for semantics, authoring,
 schemas, examples, patterns, the last exported graph, generated tasks, the local
-operation audit, and cached generator capabilities. Passive workspace resources never
+operation audit, and cached generator capabilities. Above 100,000 characters the
+`graph`, `dsl` and `tasks` resources return an overview that says so and names the
+`-full` resource with the whole document. Passive workspace resources never
 execute project Python and never perform hidden network requests.
 
 Start object selection with `describe_architecture_object(kind="index")` or
@@ -124,9 +128,33 @@ accepts only the returned preview ID and revision. It rejects changed workspaces
 archives, expired or replayed previews, and unsafe ZIP paths. File ownership decisions and
 hooks come from the generated ServiceGen merge engine's versioned JSON report.
 
+Both tools list overwritten and stale files by path and count routine ones per
+directory; `fullReport` names the file with every path, and `detail="full"` returns
+them in the answer. `configurationValues` lists settings that the merged
+`config/config.yaml` expects and the preserved `config/overrides.yaml` lacks. The merge
+never edits that file, so add the values before starting the service.
+
+`run_verification` for `architecture-check` returns `review_pending` when the code
+passed and only review questions are unanswered. The tasks are not complete until they
+are answered.
+
+For `join`, `multi-join`, `delay`, `http-endpoint` and `grpc-endpoint`,
+`describe_architecture_object` also returns `runtimeContract`: when the generated
+function is called and what its result means. The rules hold for all six runtimes. With
+`language` the answer adds what differs in that runtime and an example copied from its
+published example project. The contracts name the SDK version they were checked against.
+After an SDK release, review them and run `python scripts/sync_runtime_examples.py`,
+which refuses to run until the version in `runtime_contracts.py` has been changed.
+
+A node without coordinates is placed automatically, left to right along the data flow.
+Coordinates written in Python are never changed. `struct_type` without
+`definition_format` declares a native language type.
+
 All tools return a `schemaVersion`, operation, status, and diagnostics. Diagnostics contain
 a stable code, severity, model path, and message so an agent can repair the owning Python
-declaration rather than editing generated YAML.
+declaration rather than editing generated YAML. Authoring errors and model diagnostics
+add `location` (Python file, line and code) when it is known, and `suggestion`,
+`signature` or `available` when the installed DSL can name the repair.
 
 The server must be started with an explicit `--workspace` root. Every tool path is a
 forward-slash relative path below that root. Absolute paths, parent traversal, backslash

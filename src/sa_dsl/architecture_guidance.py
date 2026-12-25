@@ -14,6 +14,8 @@ GUIDANCE_RESOURCES = {
 
 SERVER_INSTRUCTIONS = """Service Architect uses typed Python as the editable architecture source;
 canonical YAML is generated interchange. Inspect business tasks for the project.
+Read the existing architecture with inspect_graph: its overview covers the whole
+project; select a service, pipeline, node or connector for complete definitions.
 Before a change read the choice topic named by the task or the relevant action
 gate in servicegen://authoring/change-gates. After implementing, use
 servicegen://authoring/review-queue and next_review_item for affected tasks;
@@ -31,8 +33,10 @@ user's authorized scope. These resources are guidance, not extra DSL fields or
 proof that a backend supports an operation. Authoring, validation, canonical
 export, implementation and architecture-check all run locally; only generation
 calls the Service Architect service and needs an API key. When it is absent or
-rejected, generation reports SA_AUTH_REQUIRED: call begin_sign_in, give the person
-its link and code, call complete_sign_in and repeat the generation. Never ask for a
+rejected, generation reports SA_AUTH_REQUIRED: call begin_sign_in, reply with its
+link and code and end your turn; when the person answers, call complete_sign_in and
+repeat the generation. For a new system in a workspace without a project call
+init_project first. Never ask for a
 password or a key in chat. Use the generated project entrypoints
 for builds, container preparation, Docker Compose and Kubernetes; extend their
 supported hooks/profiles/values for local and test environments instead of

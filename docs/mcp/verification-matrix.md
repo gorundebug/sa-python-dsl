@@ -1,7 +1,7 @@
 # MCP verification matrix
 
 This is a coverage map, not a declaration that the whole goal is complete. The
-current stdio discovery exposes 21 tools, eight concrete resources and seven
+current stdio discovery exposes 29 tools, 11 concrete resources and 10
 resource templates. Known failures and live-service gates remain listed below.
 
 ## Tools
@@ -24,6 +24,8 @@ resource templates. Known failures and live-service gates remain listed below.
 | `generate_project` | HTTP client submit/poll/download/failure tests in `test_code_generation.py` | Real configured backend, not a mocked opener |
 | `preview_generation` | Exact-archive preview and traversal checks in `test_generation_transaction.py`; output/source guards in `test_mcp_generation_directory.py` | Real generated ZIP/merge script |
 | `apply_generation` | Replay/stale/output checks; `test_generation_apply_concurrency.py`, `test_destination_lock.py`, `test_merge_process_lifecycle.py` | Real regeneration with unchanged user business code |
+| `inspect_graph` | Views, completeness and selection errors in `test_graph_view.py` | Agent comparison on project-wide questions |
+| `init_project` | Creation, refusal to replace and use by other tools in `test_agent_workflow.py` | Installed-wheel end-to-end |
 | `inspect_business_tasks` | Task/progress parsing in `test_business_tasks.py`, output-root consistency in `test_mcp_generation_directory.py` | Real generated business task catalogue |
 | `run_verification` | Fixed argv, bounded capture, process cleanup and audit-error tests | Correct the separate MCP timeout injection fixture; Windows execution |
 | `import_yaml_project` | Existing importer/CLI regressions and stdio discovery | Re-audit a complete import/edit/export cycle from installed wheel |
@@ -45,6 +47,7 @@ were exercised.
 | `servicegen://workspace/current/dsl` | Passive resource regression; canonical YAML is an export, not the editable source |
 | `servicegen://workspace/current/graph` | Canonical graph representation; detailed resource assertions remain in the final audit |
 | `servicegen://workspace/current/tasks` | `test_mcp_task_resource.py`: generated output directory and MCP boundary rejection |
+| `servicegen://workspace/current/{dsl,graph,tasks}-full` | Whole documents behind the large-project overview in `test_graph_view.py` |
 | `servicegen://workspace/current/audit` | Local audit resource; completed-operation audit-write failure regression passes |
 
 ## Resource templates

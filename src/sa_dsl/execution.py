@@ -179,6 +179,12 @@ def execute_project(
             "SA_EXECUTION_PROTOCOL_ERROR",
             "Python authoring exited unsuccessfully after reporting success",
         )
+    if status == "failed" and not capture_locations and any(
+            isinstance(item, dict) and str(item.get("path", "")).startswith("$.services.") for item in diagnostics):
+        # Provenance costs a second evaluation, so only a rejected model pays it.
+        located = execute_project(manifest, operation, timeout_seconds=timeout_seconds, capture_locations=True)
+        if [_identity(item) for item in located.diagnostics] == [_identity(item) for item in diagnostics]:
+            diagnostics = list(located.diagnostics)
     return ExecutionResult(
         operation=operation,
         status=status,
@@ -188,6 +194,10 @@ def execute_project(
         source_files=tuple(source_files),
         source_locations=source_locations,
     )
+
+
+def _identity(diagnostic: dict[str, Any]) -> tuple[Any, ...]:
+    return tuple(diagnostic.get(key) for key in ("code", "path", "message"))
 
 
 def write_canonical_yaml(

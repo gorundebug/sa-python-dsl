@@ -10,6 +10,14 @@ cached capabilities to find the existing mechanism; read actual SDK contracts an
 canonical examples before deciding that a capability is missing. These resources
 are guidance, not an alternative DSL or proof of backend support.
 
+For a join, delay, HTTP or gRPC function, call `describe_architecture_object` with
+the `language` of the service. `runtimeContract` has the call rules, what differs in
+that runtime, and a tested example. Read it first; search the SDK sources only for
+what it does not answer.
+
+After `apply_generation`, add every value named in `configurationValues` to the
+listed `overrides.yaml` before starting a service: the merge keeps that file.
+
 ## Where initialization goes, and what the project already provides
 
 Before changing a maker, a dependency, configuration access or the service entry
@@ -36,7 +44,7 @@ that spans several actions.
 
 ## Architecture rules and task verification
 
-Use `servicegen://authoring/review-queue` for current review obligations. The shared rule IDs come from the generated checker and [architecture rules](references/architecture-rules.md). Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Follow `spec/implementation-order.md` and the implementation-order.md files in each service and pipeline directory; filenames identify functions and the order files describe the sequence from the graph inputs. Complete a connected capability, check the manual items when satisfied, and set `TASK_PATH` to the exact project-relative `path` in `spec/tasks.generated.json` (including its package prefix when present) and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task $TASK_PATH"` for the affected tasks together. The checker records successful verification and progress; multiple task paths are supported. After implementation, use `next_review_item(task=...)` and `answer_review_item` with exact citations and issued fingerprints, or the generated CLI. Read the linked guidance when a finding is returned, then fix and answer the new unit. Review every rule status. `review_required` and `unverified` remain open obligations; `gated` names the corresponding change gate. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
+Use `servicegen://authoring/review-queue` for current review obligations. The shared rule IDs come from the generated checker and [architecture rules](references/architecture-rules.md). Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Follow `spec/implementation-order.md` and the implementation-order.md files in each service and pipeline directory; filenames identify functions and the order files describe the sequence from the graph inputs. Complete a connected capability, check the manual items when satisfied, and set `TASK_PATH` to the exact project-relative `path` in `spec/tasks.generated.json` (including its package prefix when present) and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task $TASK_PATH"` for the affected tasks together. The checker records successful verification and progress; multiple task paths are supported. After implementation, use `next_review_item(task=...)` and `answer_review_item` with exact citations and issued fingerprints, or the generated CLI. Read the linked guidance when a finding is returned, then fix and answer the new unit. Review every rule status. `review_required` and `unverified` remain open obligations; `gated` names the corresponding change gate. A `review_pending` status of `run_verification` means the code passed and only review questions are open: answer them, do not rework the code. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
 
 ## Keep the model and code aligned
 

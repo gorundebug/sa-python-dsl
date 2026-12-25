@@ -8,7 +8,8 @@ from urllib.parse import quote
 
 import yaml
 
-from .business_tasks import inspect_business_tasks as inspect_tasks
+from .business_tasks import inspect_business_tasks as inspect_tasks, tasks_by_owner
+from .graph_view import LARGE_RESOURCE_CHARS, view_graph
 from .generation_workspace import generation_directory
 from .manifest import ManifestError, load_manifest
 from .mcp_workspace import WorkspaceBoundary, WorkspaceBoundaryError
@@ -17,6 +18,7 @@ from .servicegen_capabilities import CapabilityError, language_capability, load_
 from .servicegen_validation import ValidationContractError, diagnostic_descriptor, load_validation_contract
 
 
+_LARGE_KINDS = ("dsl", "graph", "tasks")
 _KINDS = ("source", "dsl", "graph", "tasks", "audit", "capabilities", "validation-contract")
 
 
@@ -65,7 +67,20 @@ class ProjectResources:
             }],
         })
 
+    def _large(self, project: str, kind: str, size: int, content: dict[str, Any]) -> str:
+        """Answer an oversized read with a view that says what it is not."""
+        return self._json({
+            "schemaVersion": "1.0", "status": "success", "view": "overview", "requested": kind,
+            "notice": f"This is an overview, not the whole document: the full {kind} is {size} characters.",
+            "fullResource": self.references(project)[kind] + "-full",
+            "details": ("inspect_business_tasks lists tasks and returns one in full through task" if kind == "tasks"
+                        else "inspect_graph returns any service, pipeline, node or connector in full"),
+            **content,
+        })
+
     def read(self, project: str, kind: str) -> str:
+        full = kind.endswith("-full") and kind.removesuffix("-full") in _LARGE_KINDS
+        kind = kind.removesuffix("-full") if full else kind
         try:
             boundary = self._workspace()
             root = boundary.resolve(project)
@@ -81,15 +96,26 @@ class ProjectResources:
             if kind == "audit":
                 return self._json(read_audit(manifest.workspace))
             if kind == "tasks":
-                return self._json(inspect_tasks(generation_directory(manifest, boundary_root=boundary.root)))
+                tasks = inspect_tasks(generation_directory(manifest, boundary_root=boundary.root))
+                text = self._json(tasks)
+                if full or len(text) <= LARGE_RESOURCE_CHARS:
+                    return text
+                return self._large(project, kind, len(text), {
+                    **{key: value for key, value in tasks.items() if key not in {"schemaVersion", "status", "tasks"}},
+                    "byOwner": tasks_by_owner(tasks["tasks"]),
+                })
             path = WorkspaceBoundary(manifest.workspace).resolve(manifest.canonical.output)
             text = path.read_text(encoding="utf-8")
-            if kind == "dsl":
+            if kind == "dsl" and (full or len(text) <= LARGE_RESOURCE_CHARS):
                 return text
             document = yaml.safe_load(text)
             if not isinstance(document, dict):
                 raise ValueError("canonical YAML must contain an object")
-            return self._json(document)
+            rendered = text if kind == "dsl" else self._json(document)
+            if full or len(rendered) <= LARGE_RESOURCE_CHARS:
+                return rendered
+            return self._large(project, kind, len(rendered), {
+                "canonicalFile": manifest.canonical.output, **view_graph(document)})
         except CapabilityError as error:
             return self._unavailable(project, "capabilities", error)
         except ValidationContractError as error:

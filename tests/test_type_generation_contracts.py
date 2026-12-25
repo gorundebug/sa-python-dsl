@@ -43,10 +43,11 @@ class TypeGenerationContractTests(unittest.TestCase):
         project.struct_type("Request", public_type=True, definition_format=TypeDefinitionFormat.PROTOBUF)
         self.assertEqual(self.diagnostics(project)[0].path, "$.types.request.module")
 
-    def test_structure_requires_definition_format(self) -> None:
+    def test_structure_is_native_unless_another_format_is_declared(self) -> None:
         project = Project("Format")
         project.struct_type("Work", public_type=False)
-        self.assertEqual(self.diagnostics(project)[0].path, "$.types.work.definitionFormat")
+        self.assertEqual([], list(self.diagnostics(project)))
+        self.assertEqual("Native", project.to_document()["types"]["work"]["definitionFormat"])
 
     def test_native_types_in_different_languages_are_not_shared(self) -> None:
         project = Project("Languages")

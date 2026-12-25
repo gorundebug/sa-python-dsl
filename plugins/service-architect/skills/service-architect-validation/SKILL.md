@@ -9,6 +9,12 @@ Call `validate_project` for the project root and reason from diagnostic `code`,
 `path`, and `message`. Fix the typed Python declaration that owns the diagnostic;
 never patch generated YAML as a workaround.
 
+Start from `location` when present: the Python file, line and code that declared the
+object or raised the error. `calledFrom` lists the callers when that line is in a
+shared factory. `suggestion`, `signature` and `available` come from the installed
+DSL. For a failed preview the line refers to the previewed candidate, not the file
+on disk.
+
 Read each diagnostic's `validationRuleUri`. If the validation-contract resource
 is unavailable, call `refresh_validation_contract` once and validate again. Use
 the exact cached condition and remediation together with runtime `details`;

@@ -13,6 +13,7 @@ release-check: architecture-rules-check
 
 architecture-rules-check:
 	$(PYTHON) scripts/sync_architecture_rules.py --check
+	$(PYTHON) scripts/sync_runtime_examples.py --check
 
 # Local artifacts only. The Codex archive preserves its immutable runtime pin;
 # producing an archive does not publish or update that runtime.
