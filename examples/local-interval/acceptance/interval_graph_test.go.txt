@@ -79,7 +79,7 @@ func TestGeneratedIntervalGraphReturnsResults(t *testing.T) {
         "httpHost: 0.0.0.0", "httpHost: 127.0.0.1",
         "grpcHost: 0.0.0.0", "grpcHost: 127.0.0.1",
         "httpPort: 8080", "httpPort: 0",
-        "grpcPort: 9090", "grpcPort: 0",
+        "grpcPort: 9200", "grpcPort: 0",
     ).Replace(string(values)))
     if err = os.WriteFile(valuesPath, values, 0600); err != nil { t.Fatal(err) }
     service, err := runtime.MakeService[*Service, *config.Config](owner, "Maintenance", &serviceDependencies{}, &configPath, &valuesPath, func() *Service { return &Service{} }, func() *config.Config { return config.MakeConfig() })

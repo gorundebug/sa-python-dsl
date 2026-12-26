@@ -358,7 +358,7 @@ best >> entry
             "failure": "A failed call reaches only EndRequest of the Sink handler, and nothing continues unless you emit there: see grpc-endpoint. Decide whether the caller answers with an error, a default or without this part.",
         },
         "connection": "The Go client connects with the first call, and after an outage it waits longer and longer between attempts, up to two minutes. When the caller has a short deadline, open the connection in start of the service and limit the pause; test the calls right after a start and after an outage of the callee.",
-        "deployment": "The callee needs grpc_server with its own port; the caller's connector needs address, used when it runs outside containers. The generated container configuration sets the address of the callee inside the network.",
+        "deployment": "The callee needs grpc_server with its own port; the caller's connector needs address, used when it runs outside containers. The generated container configuration sets the address of the callee inside the network. If the caller is an existing Go service, add the new contract module and gRPC to its go.mod: see ownership.goModules in servicegen://semantics/project-surface.",
         "example": _example(_HTTP + '''
 from sa_dsl import GrpcServer, HttpServer
 

@@ -2896,7 +2896,7 @@ class Project:
             "http_host": "0.0.0.0",
             "http_port": 8080,
             "grpc_host": "0.0.0.0",
-            "grpc_port": 9090,
+            "grpc_port": 9200,
             "default_grpc_timeout": 30000,
             "shutdown_timeout": 30000,
             "kubernetes_workload_type": "Deployment",

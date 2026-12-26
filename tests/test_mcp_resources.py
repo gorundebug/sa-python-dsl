@@ -15,6 +15,17 @@ from sa_dsl.mcp_server import (
 
 
 class McpResourcesTest(unittest.TestCase):
+    def test_default_grpc_port_leaves_the_prometheus_port_free(self) -> None:
+        from sa_dsl import Golang, Project, ServiceModule
+
+        project = Project("Ports")
+        service = project.service("Api", language=Golang(version="1.26.4"),
+                                  module=ServiceModule("example.com/api"))
+        self.assertEqual(9200, service.properties["grpcPort"])
+        ports = json.loads(catalog_resource("semantics", "project-surface"))["ports"]
+        self.assertIn("8080 and 9200", ports["rule"])
+        self.assertIn("PROMETHEUS_PORT", ports["hostPorts"])
+
     def test_substream_languages_and_workflow_limits_are_explicit(self) -> None:
         resource = json.loads(catalog_resource("semantics", "substreams"))
         self.assertEqual(

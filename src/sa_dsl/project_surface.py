@@ -18,12 +18,14 @@ PROJECT_SURFACE: Mapping[str, Any] = {
             "the Dockerfiles without `generated` in the name, and any you add",
             "the service configuration shape and the environment values file",
             "any further file you add that is not named generated",
+            "the go.mod of a Go service or module, once it exists",
         ],
         "generated": [
             "the generated makefiles, including the per-language and dependency-proxy fragments",
             "the generated Compose files",
             "the generated sources, configuration types, scripts and the architecture checker",
         ],
+        "goModules": "A merge keeps an existing go.mod and does not add what the changed model needs. When an existing Go service starts using another contract module or transport, add the missing `require` lines to its go.mod before the first build. The new module has the project version already used there for the other local modules; take the versions of its libraries, such as gRPC, from the go.mod of the new module. go.work is replaced by the merge and already points to the local modules. In Python, TypeScript and Rust the merge replaces the dependency manifests of services.",
         "howToCheck": "Read the integrity manifest rather than guessing: a path listed there is generator-owned, and editing it is reported as a violation instead of surviving the next merge.",
     },
     "makeSurface": {
@@ -33,6 +35,13 @@ PROJECT_SURFACE: Mapping[str, Any] = {
         "bundleHook": "The bundle build additionally includes an optional project makefile fragment from the bundle directory, if present.",
         "discovery": "Run the help target before adding anything. Sixty-seven targets are identical across all six language packs, so a target you need most likely exists.",
     },
+    "ports": {
+        "rule": "Every service of a project needs its own HTTP and gRPC port: set both in HttpServer and GrpcServer. The defaults, 8080 and 9200, are the same for every service.",
+        "hostPorts": "If a port is taken on the developer's machine, change only the published port, in .env in the project root: <SERVICE>_HOST_HTTP_PORT and <SERVICE>_HOST_GRPC_PORT, with the service name in upper snake case, PROMETHEUS_PORT (9090) and GRAFANA_PORT (3000). The ports inside the containers and the model stay as they are.",
+        "listenPorts": "grpcPort and httpPort in <service>/config/overrides.yaml are the ports the service itself listens on. Changing them does not free a published port, and Compose would still send traffic to the old container port. For a service run without Docker, change them there or with <SERVICE>_HTTP_PORT and <SERVICE>_GRPC_PORT. To change a service's port for good, change the model and set the same value in overrides.yaml, because a merge keeps that file.",
+        "precedence": "make includes .env, so a value there wins over the environment and over `?=` in a Makefile. Set these ports in .env, not in the Makefile.",
+        "local": "Git ignores .env. Another machine starts with the default ports.",
+    },
     "containers": {
         "rule": "Build, test, lint, format, generate code and run the project in Docker, through make. The developer's machine needs only make, Docker and git: do not install compilers, language packages, CLI tools or databases on it, and do not call pytest, go test, tsc, npm, cargo or cmake there directly.",
         "steps": [
@@ -40,6 +49,7 @@ PROJECT_SURFACE: Mapping[str, Any] = {
             "Check where a target runs: read its recipe. `[host]` in the help text means the developer's machine, and targets without a mark can use it too, including lint, fmt, gen and tools. In C++ projects the C++ targets already run in Docker.",
             "If the target is missing or runs on the host, add a Docker target to the root Makefile and put it in the matching target list, as in the example. The standard command, and run_verification with it, then uses the container.",
             "If a tool, system package or library is missing, add it to the Dockerfile of the image and rebuild the image. Never install it on the host, and do not install it by hand in a running container: that is lost.",
+            "Generated Go function and endpoint stubs are not gofmt-formatted. Format the Go code after writing it and before a format check, with gofmt from the project's Go image.",
             "If a test needs a database, broker or another service, start it with Compose and connect over its network.",
         ],
         "image": "Reuse the development image that `make docker-build-dev` builds if it has what you need. Otherwise add a separate Dockerfile such as Dockerfile.test: a merge does not touch it, while a changed project Dockerfile must be kept through ownership.keepOnMerge. Pin versions, and keep downloaded packages and build caches in named volumes so that repeated runs are fast.",
