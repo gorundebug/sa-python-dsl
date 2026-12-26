@@ -357,7 +357,8 @@ best >> entry
             "completion": "The deadline and cancellation of the caller's context reach the callee.",
             "failure": "A failed call reaches only EndRequest of the Sink handler, and nothing continues unless you emit there: see grpc-endpoint. Decide whether the caller answers with an error, a default or without this part.",
         },
-        "connection": "The Go client connects with the first call, and after an outage it waits longer and longer between attempts, up to two minutes. When the caller has a short deadline, open the connection in start of the service and limit the pause; test the calls right after a start and after an outage of the callee.",
+        "deadline": "Limit the request in BeginRequest of the caller's Input with a context timeout; the calls inherit it. To answer earlier with what has arrived, add a Delay as in parallel-request-aggregation. The generated client is enough for this.",
+        "client": "Keep the generated client. Supply your own through its maker in customMakersInit only for a concrete requirement, such as TLS, authentication, an interceptor or other connection settings.",
         "deployment": "The callee needs grpc_server with its own port; the caller's connector needs address, used when it runs outside containers. The generated container configuration sets the address of the callee inside the network. If the caller is an existing Go service, add the new contract module and gRPC to its go.mod: see ownership.goModules in servicegen://semantics/project-surface.",
         "example": _example(_HTTP + '''
 from sa_dsl import GrpcServer, HttpServer
