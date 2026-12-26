@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "languages": [
     "golang",
     "cppCoro",
@@ -677,7 +677,7 @@
       "check": "pipeline-trigger",
       "severity": "review",
       "requirement": "A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or startup/CLI trigger. Use modeled results, errors and supported execution operators.",
-      "remediation": "Trace actual triggers and review possible call edges with their static limitations.",
+      "remediation": "Trace actual triggers and review the declared SubStream calls.",
       "verificationMode": "review",
       "coverage": "Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve.",
       "subject": "model.pipeline",
@@ -910,12 +910,12 @@
     {
       "id": "SA-VERIFY-002",
       "title": "Wire and verify declared SubStream calls",
-      "check": "call-overlay",
+      "check": "declared-calls",
       "severity": "review",
       "requirement": "A node or endpoint that declares calls carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.",
       "remediation": "Add the missing field, fill it and register the call in the maker, or remove the declaration. Test the calling function with the real entry.",
       "verificationMode": "review",
-      "coverage": "Requires call analysis and runtime review.",
+      "coverage": "Requires code and runtime review.",
       "subject": "model.node",
       "candidates": {
         "model": {

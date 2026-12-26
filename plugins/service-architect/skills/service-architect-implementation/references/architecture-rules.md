@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.4.0`.
+Catalog version `1.4.1`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -343,7 +343,7 @@ A meaningful pipeline must have an identifiable endpoint, schedule, callable Sub
 
 Verification: `review`. Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve.
 
-Trace actual triggers and review possible call edges with their static limitations.
+Trace actual triggers and review the declared SubStream calls.
 
 ## SA-GO-STYLE-001 – Use named multiline Go struct literals
 
@@ -437,11 +437,11 @@ Review endpoint, transport and deployment configuration.
 
 ## SA-VERIFY-002 – Wire and verify declared SubStream calls
 
-Check: `call-overlay`. Severity: `review`.
+Check: `declared-calls`. Severity: `review`.
 
 A node or endpoint that declares calls carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.
 
-Verification: `review`. Requires call analysis and runtime review.
+Verification: `review`. Requires code and runtime review.
 
 Add the missing field, fill it and register the call in the maker, or remove the declaration. Test the calling function with the real entry.
 

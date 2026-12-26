@@ -521,8 +521,8 @@ Codex's remote Designer selection remains 0.1.10; no cloud UI deployment is impl
 
 VS Code 0.1.17 and JetBrains 0.1.24 bundle the same DSL sources, including the
 Go analyzer, and use private CLI environment 0.1.20. Their Refresh action can show
-possible Go SubStream calls without modifying Python/YAML topology. See
-[the analysis contract and requirements](ide-substream-calls.md). External CLI
+possible Go SubStream calls without modifying Python/YAML topology. This
+analysis was later removed: call links now come from `calls` in the model. External CLI
 overrides and project virtual environments must be updated separately.
 
 The IDE packages include matching updated viewer bundles for the call overlay.

@@ -105,9 +105,9 @@ to merge existing independent handlers. Real business joins, fan-out and callabl
 SubStreams remain valid when they serve an explicit process purpose.
 
 A pipeline must have an identifiable trigger: endpoint, schedule, SubStream caller
-or startup/CLI invocation. Document that role in the model. IDE code-call overlays
-are evidence of possible calls, not persisted links or execution proof; do not
-invent a business ancestor for a startup-only call.
+or startup/CLI invocation. Document that role in the model. Declare SubStream
+calls in `calls` of the node or endpoint that invokes them: the diagram draws only
+declared calls. Do not invent a caller for a startup-only call.
 
 Carry real typed inputs and results between stages. Do not pass only an ID while
 hiding the payload or next operation in context/global registries. Records use

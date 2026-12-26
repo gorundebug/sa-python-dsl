@@ -461,10 +461,8 @@ endpoints and result/error connections. A direct function test or YAML export is
 not proof of runtime wiring. Report implemented versus verified behavior separately
 and keep the functional plan current.
 
-Use the current review queue before completion. For code-call
-navigation, current Go IDE analysis runs only on Refresh over saved sources and
-resolved dependencies; it follows helper/interface calls to modeled business
-ancestors. Multiple ancestors mean multiple links, none means no business link.
-The overlay is read-only static evidence, not persisted topology or runtime proof.
+Use the current review queue before completion. SubStream call links in the
+diagram and IDE come only from `calls` declared in the model, not from code. When
+a function starts or stops invoking a SubStream, change its declaration too.
 
 For optional String/Bool/Int/Duration properties, use the default form when appropriate: Go `IntOr(name, fallback)`, Rust `int_or`, or the Python/TypeScript/C++ reader with its second argument. Defaults apply only to absent keys; do not catch invalid values or null and silently substitute a fallback. Duration defaults have the native reader result units, not numeric-input milliseconds.
