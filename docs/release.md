@@ -1,3 +1,12 @@
+# Plugin 0.1.61 release
+
+Updated the MCP gRPC recipe to explain request deadlines and use of generated
+clients. Runtime pin `6bb8a7b219fba696f8b268d03d47a5554fd6b4e2`. JetBrains 0.1.58 and VS Code 0.1.50 share
+managed CLI 0.1.40 and embedded Designer 0.1.39. All five artifacts are
+published with matching SHA-256 digests and 83 matching runtime files.
+77 focused tests and pinned MCP handshake (29 tools, 11 resources) passed.
+SDK v0.2.211 remains the compatible release.
+
 # Plugin 0.1.60 / SDK v0.2.211 release
 
 Stable graph keys in task indices, generated Go formatting and output

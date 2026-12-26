@@ -1,0 +1,56 @@
+{
+  "pluginVersion": "0.1.61",
+  "runtimePin": "6bb8a7b219fba696f8b268d03d47a5554fd6b4e2",
+  "designerVersion": "0.1.39",
+  "managedCliVersion": "0.1.40",
+  "sdkRelease": "v0.2.211",
+  "scope": "plugins-and-mcp",
+  "artifacts": {
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "7b5cf64d10dfc83dc7d26edfa6da36625ea31e7777e472dcb8b4bca8b341a1ff",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.61"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.61.zip",
+      "sha256": "6f7de302ad1b02bf8b10020fc8d68894c630a110a32f8dc3df37d77ca0ab05ec",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.61"
+    },
+    "codex": {
+      "file": "service-architect-codex-0.1.61.zip",
+      "sha256": "6f7de302ad1b02bf8b10020fc8d68894c630a110a32f8dc3df37d77ca0ab05ec",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.61"
+    },
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.58.zip",
+      "sha256": "b3cb15edf0a4ae41c5d3364f36e440bc8a954805cbaad0e166862e591b8bd07b",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.58"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.50.vsix",
+      "sha256": "88e0012b459d008c8848d729a80f75e227d4a14158c43731358940846fb045bb",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.50"
+    }
+  },
+  "checks": {
+    "focusedDSLTests": 77,
+    "installedMCP": {
+      "tools": 29,
+      "resources": 11,
+      "status": "pass"
+    },
+    "runtimeSourceParity": {
+      "status": "pass",
+      "files": 83
+    },
+    "githubArtifactDigestParity": "pass",
+    "embeddedDesignerParity": "pass",
+    "runtimeContractExamples": "pass",
+    "heavyChecksRepeated": false
+  }
+}
