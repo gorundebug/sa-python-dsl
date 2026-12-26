@@ -1,3 +1,20 @@
+# Plugin 0.1.59 / SDK v0.2.210 release
+
+Updated type validation across Designer, generator and Python DSL, Go HTTP
+method handling, and generation control-plane behavior. The coordinated release
+completed across 22 repositories. Runtime pin `cec61a7daf734a03ad04eb22c6c7525269a8bbdf`. JetBrains 0.1.56 and
+VS Code 0.1.48 share managed CLI 0.1.38 and embedded Designer 0.1.39.
+All five artifacts are public with matching SHA-256 digests and 83 matching
+runtime files across the wheel and both IDE packages. Designer MR !336 and
+browser DSL MR !339 are merged into beta and master. Both production sites
+serve matching assets and the versioned browser wheel.
+
+71 focused DSL tests and installed MCP handshake (29 tools, 11 resources)
+passed. Heavy checks were not repeated. The existing nested model_go
+unknown-revision messages from mixed-example go mod tidy -e remain.
+AWS beta and production passed generation, status, ZIP download and public
+capabilities checks using identical immutable images.
+
 # Plugin 0.1.58 / SDK v0.2.209 release
 
 Request identity now travels with the SDK context, and result callbacks are
