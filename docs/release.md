@@ -1,3 +1,20 @@
+# Plugin 0.1.60 / SDK v0.2.211 release
+
+Stable graph keys in task indices, generated Go formatting and output
+compatibility checks, default gRPC port 9200 and updated project guidance.
+The coordinated release completed across 22 repositories. Runtime pin
+`a74fb5d601df3add30cacd48ee1749d34e013288`. JetBrains 0.1.57 and VS Code 0.1.49 share managed CLI 0.1.39
+and embedded Designer 0.1.39. All five artifacts are public with matching
+SHA-256 digests and 83 matching runtime files across the wheel and both
+IDE packages. MR !342 is merged into beta and master. Both sites serve the
+verified browser wheel and immutable Designer assets.
+
+78 focused DSL tests and installed MCP handshake (29 tools, 11 resources)
+passed. Heavy checks were not repeated. The existing nested model_go
+unknown-revision messages from mixed-example go mod tidy -e remain.
+AWS beta and production passed generation, status, ZIP download and public
+capabilities checks using identical immutable images.
+
 # Plugin 0.1.59 / SDK v0.2.210 release
 
 Updated type validation across Designer, generator and Python DSL, Go HTTP
