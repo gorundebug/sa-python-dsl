@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -14,12 +15,15 @@ from sa_dsl import (
 )
 from sa_dsl import mcp_server
 from sa_dsl.architecture_objects import describe_architecture_object
+from sa_dsl.authoring_errors import _model_suggestion
 from sa_dsl.auto_layout import COLUMN_WIDTH, automatic_positions
 from sa_dsl.business_tasks import run_verification
 from sa_dsl.generation_report import (
     compact_merge, configuration_diagnostics, missing_configuration_values,
 )
+from sa_dsl.pattern_recipes import PATTERN_RECIPES
 from sa_dsl.runtime_contracts import CONTRACT_LANGUAGES, contract_language
+from sa_dsl.validation import validate_project
 
 
 @pytest.fixture
@@ -211,7 +215,8 @@ def _pipeline(project: Project, name: str):
 
 
 def _map(pipeline, name, source=None, **values):
-    return pipeline.map(name, source=source, value_type=DataType.STRING,
+    text = Project("Types").string_type("Text")
+    return pipeline.map(name, source=source, value_type=text,
                         function=Function(name, module=LOCAL_MODULE), **values)
 
 
@@ -263,3 +268,40 @@ def test_request_identity_leaves_the_stream_id_to_the_runtime() -> None:
     # The method of older SDKs is named only where the difference is explained.
     mentions = [text for text in identity["exceptions"] if "GetStreamID" in text]
     assert len(mentions) == 1 and "v0.2.208" in mentions[0]
+
+
+# --- type names -------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["string", "int32", "unicode string", "error"])
+def test_a_type_cannot_be_named_like_a_built_in_one(name):
+    project = Project("Types")
+    project.string_type(name)
+    found = [item for item in validate_project(project) if item.path.endswith(".name")]
+    assert [item.code for item in found] == ["SG_SEMANTIC_INVALID_IDENTIFIER"]
+
+
+def test_a_stream_refers_to_a_declared_type_only():
+    project = Project("Types")
+    _, pipeline = _pipeline(project, "a")
+    pipeline.map("Map", value_type=DataType.INT32, function=Function("Map", module=LOCAL_MODULE))
+    found = [item for item in validate_project(project) if item.path.endswith(".valueType")]
+    assert [item.code for item in found] == ["SG_SEMANTIC_UNKNOWN_REFERENCE"]
+    assert "built-in type 'int32'" in found[0].message
+    assert "project.int32_type(" in _model_suggestion(found[0].to_dict())
+
+
+def test_pattern_examples_use_the_go_version_of_the_sdk():
+    go_mod = Path(__file__).resolve().parents[2] / "servicelib/go.mod"
+    if not go_mod.is_file():
+        pytest.skip("the Go SDK is not next to this repository")
+    version = re.search(r"^go (\S+)", go_mod.read_text(), re.MULTILINE).group(1)
+    for name, recipe in PATTERN_RECIPES.items():
+        code = json.dumps(recipe)
+        assert set(re.findall(r'version=\\?"(\d[\d.]*)', code)) <= {version}, name
+
+
+def test_object_descriptions_include_the_constructors_of_their_arguments():
+    arguments = describe_architecture_object("service")["argumentTypes"]
+    assert arguments["ServiceModule"] == "ServiceModule(path: str)"
+    assert "Golang(version: str | None = None)" in arguments["ServiceLanguage"]
+    assert "JoinStorageType.HASH_MAP" in describe_architecture_object("multi-join")["argumentTypes"]["JoinStorageType"]

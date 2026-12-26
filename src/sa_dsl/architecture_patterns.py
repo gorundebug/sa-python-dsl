@@ -12,6 +12,8 @@ PATTERN_CATALOG: Mapping[str, dict[str, Any]] = {
         "topics": [
             "kafka-processing",
             "storage-query",
+            "parallel-request-aggregation",
+            "service-to-service-call",
             "iterable-worker-aggregation",
             "broadcast-fan-out",
             "conditional-routing",

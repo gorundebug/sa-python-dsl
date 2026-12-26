@@ -986,8 +986,10 @@ def yaml_to_python_files(
                             )
                             pipeline_imports.append(imported)
                         else:
-                            builtin = DataType(reference)
-                            values[field] = _Code(f"DataType.{builtin.name}")
+                            raise ValueError(
+                                f"Stream {stream_key!r} references {reference!r}, "
+                                "which is not a type declared in the project"
+                            )
                 point = (coordinates.get(pipeline_key, {}) or {}).get(
                     stream_key, {}
                 ) or {}

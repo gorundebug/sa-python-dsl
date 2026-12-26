@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-CONTRACT_VERSION = "v0.2.209"
+CONTRACT_VERSION = "v0.2.210"
 CONTRACT_LANGUAGES = ("go", "python", "typescript", "rust", "cpp-userver", "cpp-coro")
 
 _ALIASES = {
@@ -64,7 +64,7 @@ RUNTIME_CONTRACTS: dict[str, dict[str, Any]] = {
             "Register the callback with SetResultCallback before Collect: the result may arrive before Collect returns.",
             "A result reaches its request by the stream ID in the context, so pass on the context you were given. GetMessageID then selects among callbacks of that one request; with one result per request it returns the constant or ID used in SetResultCallback. One request can produce many messages and results: see requestIdentity in servicegen://authoring/endpoint-handlers.",
             "The callback writes the response and calls Done. Without Done the request waits until its context ends. Returning true removes the callback; false keeps it for further results.",
-            "EndRequest without an error: the response is written, only clean up. With an error it is the last place to answer.",
+            "EndRequest without an error: the response is written, only clean up. With an error it is the last place to answer. When the context ends before Done, that error is the cancellation or deadline of the context: answer a timeout there. A result that called Done at the same moment wins, and EndRequest gets no error.",
         ],
     },
     "grpc-endpoint": {

@@ -531,6 +531,17 @@ class Validator:
             except NativeTypeBindingError as error:
                 stage = "semantic" if error.code.startswith("SG_SEMANTIC_") else "schema"
                 self.add(error.code, stage, str(error), f"{path}.{error.field}", "type", value.name)
+            if value.name in INLINE_TYPES:
+                self.add(
+                    INVALID_IDENTIFIER,
+                    "semantic",
+                    f"type name {value.name!r} conflicts with a built-in simple type",
+                    path + ".name",
+                    "type",
+                    value.name,
+                    sourceName=value.name,
+                    reason="reserved-simple-type",
+                )
             data_type = str(getattr(value.type, "value", value.type))
             self.enum(
                 data_type, DATA_TYPES, path + ".type", "type", value.name, "type", True
@@ -1468,20 +1479,21 @@ class Validator:
                 )
             for field_name in ("valueType", "keyType"):
                 reference = _prop(stream, field_name)
-                if (
-                    reference
-                    and reference not in self.project.types
-                    and reference not in INLINE_TYPES
-                ):
+                if reference and reference not in self.project.types:
+                    builtin = reference in INLINE_TYPES
                     self.add(
                         UNKNOWN_REFERENCE,
                         "semantic",
-                        f"stream {stream.name!r} references unknown type {reference}",
+                        f"stream {stream.name!r} references the built-in type {_text(reference)!r}, "
+                        "but only types declared in the project are allowed"
+                        if builtin
+                        else f"stream {stream.name!r} references unknown type {reference}",
                         path + "." + field_name,
                         "stream",
                         stream.name,
                         referenceKind="type",
-                        reference=reference,
+                        reference=_text(reference),
+                        **({"reason": "built-in-type"} if builtin else {}),
                     )
             if stream.type == "When" and stream.source and stream.source.type != "Case":
                 self.add(

@@ -12,13 +12,13 @@ from typing import Any
 _SETUP = '''from sa_dsl import (
     Project, Golang, ServiceModule, Function, LOCAL_MODULE,
     ActivityWorker, ActivityTimeouts, WorkflowWorker, WorkflowTimeouts,
-    TemporalSchedule, KafkaCluster,
+    TemporalSchedule, KafkaCluster, JoinStorageType,
 )
 
 project = Project("Example")
-contracts = project.module("Contracts", module_path="example.com/contracts", golang_version="1.25.4")
+contracts = project.module("Contracts", module_path="example.com/contracts", golang_version="1.26.4")
 value = project.string_type("Value", module=contracts)
-service = project.service("Quotes", language=Golang(version="1.25.4"),
+service = project.service("Quotes", language=Golang(version="1.26.4"),
                           module=ServiceModule("example.com/quotes"))
 pipeline = service.pipeline("Quotes")
 '''
@@ -305,8 +305,89 @@ done >> entry
     },
 })
 
+PATTERN_RECIPES.update({
+    "parallel-request-aggregation": {
+        "intent": "Ask several sources at the same time for one request and answer with what arrived before a deadline.",
+        "useWhen": ["One request needs answers from a fixed set of sources, and a slow or failed source must not hold the caller."],
+        "avoidWhen": ["The sources are elements of a collection; use iterable-worker-aggregation.",
+                      "Every answer is required and there is no deadline; then leave out the Delay branch."],
+        "topology": ["Input", "Split", "one parallel branch per source", "KeyBy in every branch", "Delay branch", "MultiJoin", "one result"],
+        "contracts": {
+            "types": "key_type and value_type are declared project types, for the key as well: project.string_type(\"RequestID\"). Every joined branch has the same key type; value types may differ. In a real service Value and the answers are structures that carry the request ID.",
+            "cardinality": "The function runs again for every arriving value and gets everything collected so far. It emits one result and returns true when all answers or the deadline value are present, otherwise false.",
+            "execution": "Split alone calls its branches one after another. parallel_call on the edge to a branch lets it run at the same time as the others.",
+            "correlation": "The key identifies one request: create an ID per request in the endpoint handler. A business value such as a product would mix requests of different callers. The primary source is the keyed request itself: it is present at once, so the function does not depend on which source is slow.",
+            "completion": "The Delay branch carries the request again after the deadline; its value in the join means answer now. ttl only cleans up unfinished groups: keep it longer than the deadline. A value arriving after the answer opens a new group for that key, which ends by ttl or together with the request context.",
+            "failure": "A branch that fails emits nothing and counts as not answered; the deadline still ends the request. Decide what the caller gets when nothing arrived.",
+        },
+        "example": _example(_HTTP + '''
+request_id = project.string_type("RequestID", module=contracts)
+
+def keyed(name, source):
+    return pipeline.key_by(name, source=source, key_type=request_id, value_type=value,
+                           function=Function("ByRequest", module=LOCAL_MODULE))
+
+ask = pipeline.split("Ask All Suppliers", source=entry)
+answers = []
+for supplier in ("A", "B"):
+    quote = pipeline.map(f"Ask Supplier {supplier}", source=ask, value_type=value,
+                         function=Function(f"AskSupplier{supplier}", module=LOCAL_MODULE))
+    ask.parallel_call(quote)
+    answers.append(keyed(f"Supplier {supplier} by Request", quote))
+deadline = pipeline.delay("Answer Deadline", source=ask, duration=300,
+                          function=Function("AnswerDeadline", module=LOCAL_MODULE))
+best = pipeline.multi_join("Choose Best Quote", source=keyed("Open Request", ask),
+                           sources=[*answers, keyed("Deadline by Request", deadline)], value_type=value,
+                           join_storage=JoinStorageType.HASH_MAP, ttl=5000,
+                           function=Function("ChooseBestQuote", module=LOCAL_MODULE))
+best >> entry
+'''),
+    },
+    "service-to-service-call": {
+        "intent": "Let one service call another through a typed gRPC contract.",
+        "useWhen": ["A stage belongs to another service, and the caller needs its answer to continue."],
+        "avoidWhen": ["Both stages belong to one service; use a direct stream or a SubStream.",
+                      "The caller does not wait for a result; publish an event through a broker."],
+        "topology": ["caller: source", "Sink bound to the gRPC method", "continuation", "callee: Input bound to the same method", "business stage", "result back to the Input"],
+        "contracts": {
+            "types": "The contract module of the connector holds the proto and the types both services use. The Sink's value_type is the type of the answer in the caller's graph.",
+            "cardinality": "A unary call has one request and one response. The Sink handler emits the answer from HandleResponse.",
+            "execution": "The caller owns the Sink and the callee the Input; both name the same endpoint object. Streams never connect directly across services.",
+            "correlation": "The runtime matches the response to the call. The original request keeps its stream ID in the caller.",
+            "completion": "The deadline and cancellation of the caller's context reach the callee.",
+            "failure": "A failed call reaches only EndRequest of the Sink handler, and nothing continues unless you emit there: see grpc-endpoint. Decide whether the caller answers with an error, a default or without this part.",
+        },
+        "connection": "The Go client connects with the first call, and after an outage it waits longer and longer between attempts, up to two minutes. When the caller has a short deadline, open the connection in start of the service and limit the pause; test the calls right after a start and after an outage of the callee.",
+        "deployment": "The callee needs grpc_server with its own port; the caller's connector needs address, used when it runs outside containers. The generated container configuration sets the address of the callee inside the network.",
+        "example": _example(_HTTP + '''
+from sa_dsl import GrpcServer, HttpServer
+
+pricing_api = project.module("Pricing API", module_path="example.com/pricingapi", golang_version="1.26.4")
+pricing = project.service("Pricing", language=Golang(version="1.26.4"),
+                          module=ServiceModule("example.com/pricing"),
+                          http_server=HttpServer(host="0.0.0.0", port=9092),
+                          grpc_server=GrpcServer(host="0.0.0.0", port=9202))
+grpc = project.grpc_connector("Pricing", module=pricing_api, address="dns:///localhost:9202", connections_count=1)
+get_price = grpc.unary_method("Get Price", method_name="GetPrice", function=Function("GetPrice"))
+
+# The callee answers the method.
+prices = pricing.pipeline("Prices")
+query = prices.input("Receive Price Query", endpoint=get_price, value_type=value)
+price = prices.map("Calculate Price", source=query, value_type=value,
+                   function=Function("CalculatePrice", module=LOCAL_MODULE))
+price >> query
+
+# The caller uses the same method through a Sink.
+answer = pipeline.sink("Ask Pricing", source=entry, endpoint=get_price, value_type=value)
+answer >> entry
+'''),
+    },
+})
+
 
 _OBJECTS = {
+    "parallel-request-aggregation": ("http-endpoint", "split", "key-by", "delay", "multi-join"),
+    "service-to-service-call": ("grpc-endpoint", "input", "sink"),
     "http-request-response": ("http-endpoint", "input", "map"),
     "kafka-processing": ("kafka-endpoint", "input", "process"),
     "broadcast-fan-out": ("substream", "split", "process"),

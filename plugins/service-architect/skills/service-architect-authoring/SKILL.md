@@ -57,8 +57,9 @@ ported at a time. Do not publish an HTTP or gRPC endpoint so that code in the
 same service can call the graph.
 
 Before wiring sources, sinks, makers or startup, read
-`servicegen://authoring/implementation-guidelines`. Inspect existing SDK contracts
-and canonical examples first. Keep each independent handler in its own named
+`servicegen://authoring/implementation-guidelines`. Use `describe_architecture_object`
+for existing mechanisms, constructors and examples; do not search the plugin or SDK sources
+for them. Keep each independent handler in its own named
 pipeline with fresh nodes; reuse function implementations, not handler nodes.
 Pass business data in typed messages and inject narrow stage capabilities.
 A meaningful label on Process does not justify hidden transport orchestration.

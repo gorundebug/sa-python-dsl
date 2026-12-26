@@ -62,7 +62,7 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
     },
     "languages": {
         "note": "The same lifecycle exists in every runtime under its own spelling.",
-        "spellings": "GoLang BeginRequest/ConsumeMessage/GetMessageID/EndRequest; Python begin_request/consume_message/get_message_id/end_request; TypeScript beginRequest/consumeMessage/getMessageId/endRequest; Rust begin_request/consume_message/get_message_id/end_request; C++ follows its own pack. Read the selected runtime's interface before writing against a signature remembered from another.",
+        "spellings": "GoLang BeginRequest/ConsumeMessage/GetMessageID/EndRequest; Python begin_request/consume_message/get_message_id/end_request; TypeScript beginRequest/consumeMessage/getMessageId/endRequest; Rust begin_request/consume_message/get_message_id/end_request; C++ follows its own pack. The generated stub has the exact signatures of the selected runtime: use them, not a signature remembered from another.",
     },
     "reviewQuestions": [
         "For an HTTP or gRPC Input whose task has a `Call example`: does the command send a valid request to this endpoint, and is the recorded response one that was really returned?",

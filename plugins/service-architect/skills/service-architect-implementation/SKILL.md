@@ -6,8 +6,8 @@ description: Implement, change or review generated Service Architect business co
 # Implement the modeled process
 
 Read the choice topic named in the affected task before implementation and the action gate for the change. Use `describe_architecture_object` and
-cached capabilities to find the existing mechanism; read actual SDK contracts and
-canonical examples before deciding that a capability is missing. These resources
+cached capabilities to find the existing mechanism, and its canonical example before
+deciding that a capability is missing. These resources
 are guidance, not an alternative DSL or proof of backend support.
 
 For a join, delay, HTTP or gRPC function, call `describe_architecture_object` with

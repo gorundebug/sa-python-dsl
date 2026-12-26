@@ -206,6 +206,12 @@ def _model_suggestion(diagnostic: dict[str, Any]) -> str | None:
             return "Connect a second consumer, or remove the Split and connect its only consumer to the Split's source."
         if message.endswith("multiple error consumers"):
             return "Keep one Error stream for this node and branch after it with pipeline.split(...)."
+    if code == "SG_SEMANTIC_UNKNOWN_REFERENCE" and details.get("reason") == "built-in-type":
+        factory = str(details["reference"]).replace(" ", "_") + "_type"
+        return (f'Declare a named type for its meaning, for example request_id = project.{factory}("RequestID", '
+                "module=...), and pass that object instead of the DataType value.")
+    if code == "SG_SEMANTIC_INVALID_IDENTIFIER" and details.get("reason") == "reserved-simple-type":
+        return "Name the type after its meaning, for example RequestID; its data type may still be the built-in one."
     if code == "SG_SEMANTIC_MISSING_SOURCE":
         return "Pass source=producer when creating the stream, or connect it afterwards with producer >> stream."
     if code == "SG_SEMANTIC_TYPE_MISMATCH":

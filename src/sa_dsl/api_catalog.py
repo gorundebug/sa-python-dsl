@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
+from dataclasses import MISSING, fields as dataclass_fields, is_dataclass
 from enum import Enum
 import inspect
+import re
 from typing import Any
 
+from . import model
 from .model import (
     Component,
     CronConnector,
@@ -47,6 +51,9 @@ PUBLIC_API_CLASSES = (
     CustomConnector,
 )
 
+# Objects that a project factory returns, so no constructor is needed for them.
+_PROJECT_CREATED = {"TypeDefinition", "Module", "Pool", "Endpoint", "DataType"}
+
 CONNECTOR_FACTORIES = (
     "http_connector",
     "grpc_connector",
@@ -77,6 +84,45 @@ def describe_typed_factory(owner: str, method: str) -> dict[str, Any]:
         "resource": f"servicegen://authoring/typed-api-{owner}-{method}",
         **_method(method, member),
     }
+
+
+def describe_argument_types(factories: Iterable[Mapping[str, Any]]) -> dict[str, str]:
+    """Constructors and enum values of the argument types which the factories name."""
+    annotations = " ".join(str(item["annotation"]) for factory in factories for item in factory["parameters"])
+    found: dict[str, str] = {}
+    for name in sorted(set(re.findall(r"[A-Za-z_]+", annotations))):
+        value = getattr(model, name, None)
+        if not inspect.isclass(value) or value.__module__ != model.__name__ or name.startswith("_"):
+            continue
+        if value in PUBLIC_API_CLASSES or name in _PROJECT_CREATED:
+            continue
+        if issubclass(value, Enum):
+            found[name] = " | ".join(f"{name}.{item.name}" for item in value)
+        elif value.__subclasses__() and not is_dataclass(value):
+            found[name] = " | ".join(_constructor(item) for item in value.__subclasses__())
+        elif is_dataclass(value):
+            found[name] = _constructor(value)
+    if "LocalType" in found:
+        found["LocalType"] = "LocalType(), only for project types; a Function in the service itself uses LOCAL_MODULE"
+    if "TypeDefinition" in annotations:
+        found["TypeDefinition"] = (
+            'a type declared in the project, for example project.string_type("RequestID", module=contracts) or '
+            'project.struct_type("Order", module=contracts). A stream cannot use a built-in type such as '
+            "DataType.STRING directly, and a type cannot be named like one."
+        )
+    return found
+
+
+def _constructor(class_: type) -> str:
+    fields = [item for item in dataclass_fields(class_) if item.init and not item.name.startswith("_")]
+    arguments = [
+        f"{item.name}: {_annotation(item.type)}"
+        + ("" if item.default is MISSING and item.default_factory is MISSING
+           else f" = {item.default!r}" if item.default is None or isinstance(item.default, (str, int, bool))
+           else " = ...")
+        for item in fields
+    ]
+    return f"{class_.__name__}({', '.join(arguments)})"
 
 
 def _annotation(value: Any) -> str | None:

@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from .architecture_guidance import GUIDANCE_RESOURCES
-from .api_catalog import describe_typed_factory
+from .api_catalog import describe_argument_types, describe_typed_factory
 from .runtime_contracts import CONTRACT_LANGUAGES, contract_language, runtime_contract
 
 
@@ -106,17 +106,17 @@ OBJECT_GUIDES = {
         "Associate a correlation key with each value.",
         "A later keyed aggregation needs to match related messages.",
         "There is no defined correlation rule; do not invent one from arrival order.",
-        [("Pipeline", "key_by")], semantics="operators", patterns=("iterable-worker-aggregation",)),
+        [("Pipeline", "key_by")], semantics="operators", patterns=("parallel-request-aggregation", "iterable-worker-aggregation")),
     "join": _guide(
         "Combine two keyed sources through a business function and join policy.",
         "Results from two sources must be correlated by key.",
         "You only need forwarding, or have not decided retention and partial failure.",
-        [("Pipeline", "join")], semantics="operators", patterns=("iterable-worker-aggregation",)),
+        [("Pipeline", "join")], semantics="operators", patterns=("parallel-request-aggregation", "iterable-worker-aggregation")),
     "multi-join": _guide(
         "Combine one primary and one or more additional keyed sources.",
         "A stage requires correlated values from multiple sources.",
         "You assume completion or retention without defining the collection contract.",
-        [("Pipeline", "multi_join")], semantics="operators", patterns=("iterable-worker-aggregation",)),
+        [("Pipeline", "multi_join")], semantics="operators", patterns=("parallel-request-aggregation", "iterable-worker-aggregation")),
     "merge": _guide(
         "Forward compatible messages from multiple sources into one stream.",
         "Alternative or independent routes should continue through the same stage.",
@@ -126,7 +126,7 @@ OBJECT_GUIDES = {
         "Broadcast each message to multiple consumers.",
         "Several independent stages must receive the same value.",
         "You need iterable expansion or a mutually exclusive choice.",
-        [("Pipeline", "split")], semantics="fan-out", patterns=("broadcast-fan-out",)),
+        [("Pipeline", "split")], semantics="fan-out", patterns=("broadcast-fan-out", "parallel-request-aggregation")),
     "case": _guide(
         "Select a branch using the index returned by the business function.",
         "A process-level decision selects among ordered When branches.",
@@ -138,15 +138,15 @@ OBJECT_GUIDES = {
         "You expect When to evaluate its own independent predicate.",
         [("Pipeline", "when")], semantics="conditional-routing", patterns=("conditional-routing",)),
     "process": _guide(
-        "Represent a business stage using the selected Process execution/collection contract.",
-        "The stage requires Process-specific behavior rather than a narrow transformation.",
+        "Run a business function that may emit any number of results, none, or errors to its Error stream.",
+        "The stage may end without a result, or must report a failure to a separate Error branch.",
         "Map, Filter or FlatMap already expresses the intended contract.",
         [("Pipeline", "process")], semantics="operator-selection"),
     "delay": _guide(
         "Schedule deferred processing using the operator's duration and function contract.",
         "A delay is meaningful at the process level.",
         "You require restart-safe workflow timers or are exposing an internal wait.",
-        [("Pipeline", "delay")], semantics="operator-selection", patterns=("bounded-feedback",)),
+        [("Pipeline", "delay")], semantics="operator-selection", patterns=("parallel-request-aggregation", "bounded-feedback")),
     "cycle-link": _guide(
         "Declare an intentional feedback edge through the graph's cycle mechanism.",
         "A process must revisit an earlier stage under an explicit termination policy.",
@@ -225,11 +225,13 @@ def describe_architecture_object(kind: str, language: str | None = None) -> dict
             "message": f"Unknown language {language!r}", "available": list(CONTRACT_LANGUAGES),
         }
     contract = runtime_contract(normalized, target)
+    factories = [describe_typed_factory(owner, method) for owner, method in guide["factories"]]
     return {
         "schemaVersion": "1.0", "status": "success", "kind": normalized,
         "guidance": GUIDANCE_RESOURCES,
         **{key: value for key, value in guide.items() if key != "factories"},
-        "factories": [describe_typed_factory(owner, method) for owner, method in guide["factories"]],
+        "factories": factories,
+        "argumentTypes": describe_argument_types(factories),
         **({"runtimeContract": contract} if contract is not None else {}),
         "capabilityRule": "Check cached servicegen://capabilities/{language}; a DSL factory is not proof of backend support.",
         "nextSteps": ["Read relevant semantics and patterns", "Edit Python using project-owned references",
