@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-CONTRACT_VERSION = "v0.2.210"
+CONTRACT_VERSION = "v0.2.211"
 CONTRACT_LANGUAGES = ("go", "python", "typescript", "rust", "cpp-userver", "cpp-coro")
 
 _ALIASES = {
