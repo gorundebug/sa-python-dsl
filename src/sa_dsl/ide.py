@@ -22,7 +22,7 @@ from .ide_implementations import implementation_targets
 
 
 STREAM_METHODS = frozenset({
-    "input", "substream", "map", "convert", "filter", "join", "multi_join", "process",
+    "input", "substream", "transaction", "statement", "map", "convert", "filter", "join", "multi_join", "process",
     "delay", "flat_map", "flat_map_iterable", "key_by", "merge", "split",
     "case", "sink", "cycle_link", "error", "when",
 })

@@ -99,6 +99,8 @@ _STREAM_METHODS = {
     "Case": "case",
     "Sink": "sink",
     "Query": "query",
+    "Transaction": "transaction",
+    "Statement": "statement",
     "CycleLink": "cycle_link",
     "Error": "error",
     "When": "when",
@@ -663,6 +665,9 @@ def yaml_to_python_files(
                 method = "activity" if execution == "Activity" else "workflow"
             else:
                 method = "endpoint"
+                if endpoint_values.get("queryOperation") == "Transaction":
+                    method = "transaction_endpoint"
+                    del endpoint_values["queryOperation"]
             endpoint_values = _property_values(endpoint_values)
             if connector_type == "Cron":
                 schedule = endpoint_values.get("schedule", "")
@@ -1122,7 +1127,7 @@ def yaml_to_python_files(
             variables = []
             for reference in entries:
                 if reference not in stream_refs:
-                    raise ValueError(f"Unknown called SubStream {reference!r}")
+                    raise ValueError(f"Unknown called entry {reference!r}")
                 variables.append(stream_refs[reference][2])
             if variables:
                 imports = [f"from {package}.{stream_refs[key][1]} import {stream_refs[key][2]}"
@@ -1202,7 +1207,7 @@ def yaml_to_python_files(
     for endpoint_key, entries in endpoint_calls.items():
         for reference in entries:
             if (endpoint_key, reference) not in placed_endpoint_calls:
-                raise ValueError(f"Endpoint {endpoint_key!r} calls unknown SubStream {reference!r}")
+                raise ValueError(f"Endpoint {endpoint_key!r} calls unknown entry {reference!r}")
     imports = [f"from .project.{project_file} import project"]
     for module in writer.registration_modules:
         imports.append(f"from .{module} import *")

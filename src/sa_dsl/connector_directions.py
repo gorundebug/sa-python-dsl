@@ -24,6 +24,20 @@ def unavailable_connector(language: str, protocol: str) -> str | None:
     return None
 
 
+def supports_transactions(language: str, protocol: str | None = None) -> bool:
+    """Whether a pack declares transactions, for one connector or for any.
+
+    Unlike the other directions, silence means no: a pack written before
+    transactions existed must not appear to support them.
+    """
+    for target in direction_capabilities()['languages']:
+        if language in (target['name'], target['backend'], str(target['id'])):
+            connectors = target['connectors']
+            names = connectors if protocol is None else [protocol]
+            return any(connectors.get(name, {}).get('transaction', {}).get('supported') is True for name in names)
+    return False
+
+
 def unsupported_direction(language: str, protocol: str, direction: str) -> str | None:
     for target in direction_capabilities()['languages']:
         if language not in (target['name'], target['backend'], str(target['id'])):

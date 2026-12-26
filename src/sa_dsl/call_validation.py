@@ -1,4 +1,4 @@
-"""Declared SubStream calls: contradictions are errors, open questions are warnings.
+"""Declared SubStream and Transaction calls: contradictions are errors, open questions are warnings.
 
 A declaration says that a business function may call an entry; it does not prove
 the call. Everything here looks only at what was declared, so a project without
@@ -11,12 +11,12 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any, Iterator
 
 from .model import Endpoint, Stream
+from .transaction_validation import CALLABLE_TYPES, ENDPOINT_TYPES
 
 if TYPE_CHECKING:
     from .validation import Validator
 
 _POOLED = {"TaskPool", "PriorityTaskPool"}
-_ENDPOINT_NODES = {"Input", "Sink", "Query"}
 
 
 def validate_calls(validator: Validator) -> None:
@@ -28,7 +28,7 @@ def validate_calls(validator: Validator) -> None:
             continue
         path = validator.stream_path(stream) + ".calls"
         if stream.type not in FUNCTION_TYPES:
-            where = "declare them on its endpoint" if stream.type in _ENDPOINT_NODES else "it has no business function"
+            where = "declare them on its endpoint" if stream.type in ENDPOINT_TYPES else "it has no business function"
             validator.add(UNKNOWN_FIELD, "schema", f"calls does not apply to {stream.type}: {where}",
                           path, "stream", stream.name, transformationType=stream.type, field="calls")
         _targets(validator, stream, path, "stream", {stream.service.key})
@@ -56,20 +56,20 @@ def _targets(validator: Validator, caller: Stream | Endpoint, path: str, kind: s
                           where, kind, caller.name, identity="calls", value=entry.key)
             continue
         seen.add(entry.key)
-        if entry.type != "SubStream":
+        if entry.type not in CALLABLE_TYPES:
             validator.add(TYPE_MISMATCH, "semantic",
-                          f"{kind} {caller.name!r} may call only a SubStream, but {entry.name!r} is a {entry.type}",
-                          where, kind, caller.name, expected="SubStream", actual=entry.type, reference=entry.key)
+                          f"{kind} {caller.name!r} may call only a SubStream or a Transaction, but {entry.name!r} is a {entry.type}",
+                          where, kind, caller.name, expected=sorted(CALLABLE_TYPES), actual=entry.type, reference=entry.key)
         elif entry.service.key not in services:
             validator.add(UNKNOWN_REFERENCE, "semantic",
                           f"{kind} {caller.name!r} declares a call to {entry.name!r} from another service; "
-                          "a SubStream can be called only inside its own service",
+                          f"a {entry.type} can be called only inside its own service",
                           where, kind, caller.name, referenceKind="stream", reference=entry.key,
                           reason="different-service")
 
 
 def _entries(validator: Validator) -> Iterator[Stream]:
-    return (stream for stream in validator.streams.values() if stream.type == "SubStream")
+    return (stream for stream in validator.streams.values() if stream.type in CALLABLE_TYPES)
 
 
 def _body(validator: Validator, entry: Stream) -> list[Stream]:
@@ -78,7 +78,7 @@ def _body(validator: Validator, entry: Stream) -> list[Stream]:
     pending = list(validator.normal_consumers[entry.key])
     while pending:
         stream = pending.pop()
-        if stream.type in {"SubStream", "Input"} or stream.key in found or stream.service is not entry.service:
+        if stream.type in CALLABLE_TYPES | {"Input"} or stream.key in found or stream.service is not entry.service:
             continue
         found[stream.key] = stream
         pending.extend(validator.normal_consumers[stream.key])
@@ -91,7 +91,7 @@ def _called(stream: Stream) -> list[Stream]:
     calls = list(stream.declared_calls)
     if stream.endpoint is not None:
         calls.extend(stream.endpoint.declared_calls)
-    return [entry for entry in calls if entry.type == "SubStream" and entry.service is stream.service]
+    return [entry for entry in calls if entry.type in CALLABLE_TYPES and entry.service is stream.service]
 
 
 def _cycles(validator: Validator) -> None:
@@ -140,7 +140,7 @@ def call_warnings(validator: Validator) -> list[dict[str, Any]]:
         if not callers[entry.key]:
             result.append(_warning(
                 "SA_SUBSTREAM_WITHOUT_CALLER", path, entry,
-                f"No node declares a call to SubStream {entry.name!r}, while other calls in service "
+                f"No node declares a call to {entry.type} {entry.name!r}, while other calls in service "
                 f"{entry.service.name!r} are declared",
                 f"If a business function calls it, declare that with caller.calls({entry.key}). "
                 "If only code outside the graph calls it, leave the model as it is. Otherwise remove the entry.",
@@ -151,7 +151,7 @@ def call_warnings(validator: Validator) -> list[dict[str, Any]]:
             for pool in sorted(_running_pools(validator, caller) & used):
                 result.append(_warning(
                     "SA_SUBSTREAM_POOL_DEADLOCK", path, entry,
-                    f"{caller.name!r} runs in pool {pool!r} and calls SubStream {entry.name!r}, whose body needs the same pool",
+                    f"{caller.name!r} runs in pool {pool!r} and calls {entry.type} {entry.name!r}, whose body needs the same pool",
                     "When every worker of the pool waits for such a call, nothing can complete it. "
                     "Give the body or the caller another pool, or use an ordinary function call inside the body.",
                     caller=caller.key, pool=pool,
@@ -170,7 +170,7 @@ def _running_pools(validator: Validator, stream: Stream) -> set[str]:
     pending, seen = [stream], set()
     while pending:
         current = pending.pop()
-        if current.key in seen or current.type in {"Input", "SubStream"}:
+        if current.key in seen or current.type in CALLABLE_TYPES | {"Input"}:
             continue
         seen.add(current.key)
         for source in [*([current.source] if current.source else []), *current.sources]:

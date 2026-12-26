@@ -34,6 +34,7 @@ _ENUM_VALUES = {
         "Process": 6, "FlatMap": 7, "FlatMapIterable": 8, "KeyBy": 9,
         "Merge": 10, "Split": 11, "Case": 12, "Sink": 13, "CycleLink": 14,
         "Error": 15, "Delay": 16, "When": 17, "SubStream": 18, "Query": 19, "Convert": 20,
+        "Transaction": 21, "Statement": 22,
     },
     "callSemantics": {
         "Inherited": 1, "FunctionCall": 2, "TaskPool": 3,

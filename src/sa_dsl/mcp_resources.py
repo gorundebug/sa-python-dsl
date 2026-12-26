@@ -67,7 +67,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "operators": [
                 "Input", "SubStream", "Map", "Convert", "Filter", "FlatMap", "FlatMapIterable", "KeyBy",
                 "Join", "MultiJoin", "Merge", "Split", "Case", "When", "Process",
-                "Delay", "CycleLink", "Sink", "Query", "Error",
+                "Delay", "CycleLink", "Sink", "Query", "Error", "Transaction", "Statement",
             ],
             "keyed": {
                 "KeyBy": "produces a keyed value",
@@ -347,7 +347,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
                 "errorStream": "A typed message sent to an Error output carries the reason too: give it a field for the cause text, and log the original error where it is converted.",
             },
             "rules": [
-                "Only Input, Process, Sink, and Query expose a dedicated Error output.",
+                "Only Input, Process, Sink, Query, and Statement expose a dedicated Error output.",
                 "Declare the owner-to-Error graph edge before owner.on_error(error_stream).",
                 "An owner has at most one Error consumer and both streams belong to the same service.",
                 "Separate domain failure flow from transport or runtime retries.",
@@ -406,7 +406,9 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "When": "A typed branch of a Case; it does not evaluate its own condition.",
             "Sink": "Submit messages through a concrete connector Endpoint; owns an error output. Transport connectors only; PostgreSQL and S3 endpoints reject Sink and require Query. It declares an output type, so a request/response call such as gRPC is a Sink.",
             "Query": "Request-driven PostgreSQL or S3 operation emitting zero or more results; owns an error output.",
-            "Error": "Consume the error output of an Input, Process, Sink or Query. No function.",
+            "Error": "Consume the error output of an Input, Process, Sink, Query or Statement. No function.",
+            "Transaction": "A callable entry, as SubStream, whose body runs inside one transaction of its endpoint. Not supported by any language yet: validation rejects it. Do not use it until supported.",
+            "Statement": "One operation on the connection of the current transaction; no endpoint; owns an error output. Not supported by any language yet: validation rejects it. Do not use it until supported.",
         },
         "process-visual-style": {
             "contract": "An optional, authored hint on a Process node that records what the author intended the node to do. It is a reading aid for humans and agents that later modify the model. It provides no guarantee or evidence of behavior and does not influence code generation or runtime execution. The value is persisted for graph and status-page presentation. A judge may cross-check it against declared dependencies and topology and report contradictions; the field itself proves nothing.",

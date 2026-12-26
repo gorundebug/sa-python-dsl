@@ -17,6 +17,8 @@ def validate_query_bindings(stream):
         return []
     connector = endpoint.connector
     storage = connector.type in POSTGRES_TARGETS or connector.type in S3_TARGETS
+    if stream.type == "Transaction":
+        return []  # transaction_validation owns its endpoint.
     if stream.type != "Query":
         return [("endpoint", "Storage endpoints require Query, not Input or Sink")] if storage else []
     if not storage:
@@ -28,7 +30,9 @@ def validate_query_bindings(stream):
         errors.append(("endpoint", f"{connector.type} does not support {language}"))
     operations = {"Rows", "Execute"} if connector.type in POSTGRES_TARGETS else {"GetObject", "HeadObject", "ListObjects", "PutObject", "DeleteObject"}
     operation = endpoint.properties.get("queryOperation")
-    if not isinstance(operation, str) or operation not in operations:
+    if operation == "Transaction":
+        errors.append(("endpoint", "An endpoint with queryOperation Transaction serves a Transaction, not a Query"))
+    elif not isinstance(operation, str) or operation not in operations:
         errors.append(("endpoint", f"queryOperation must be one of {sorted(operations)}"))
     size = endpoint.properties.get("fetchSize", 256)
     if isinstance(size, bool) or not isinstance(size, int) or size <= 0:

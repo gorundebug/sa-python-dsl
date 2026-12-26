@@ -77,6 +77,16 @@ OBJECT_GUIDES = {
         "Business code needs to invoke and collect results from a reusable graph section.",
         "You only need visual folding, a separate service, or durable queuing.",
         [("Pipeline", "substream")], semantics="substreams"),
+    "transaction": _guide(
+        "A callable entry whose body runs inside one transaction. No language supports it yet; validation rejects it.",
+        "Once supported: several storage operations must commit or roll back together.",
+        "The selected language does not support transactions, or one operation is enough.",
+        [("Pipeline", "transaction"), ("PostgreSQLConnector", "transaction_endpoint")], semantics="node-selection"),
+    "statement": _guide(
+        "One operation on the connection of the current transaction. No language supports it yet; validation rejects it.",
+        "Once supported: a storage operation is a stage of a transaction body.",
+        "The operation is not part of a transaction; use Query.",
+        [("Pipeline", "statement")], semantics="node-selection"),
     "map": _guide(
         "Transform a value into a result through a business function.",
         "A meaningful stage transforms the message without collection expansion.",

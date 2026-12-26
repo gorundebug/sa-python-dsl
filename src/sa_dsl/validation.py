@@ -8,6 +8,9 @@ from typing import Any, Iterable
 from urllib.parse import urlsplit
 
 from .call_validation import call_warnings, validate_calls
+from .transaction_validation import (
+    CALLABLE_TYPES, ENDPOINT_TYPES, validate_statement, validate_transaction_endpoint,
+)
 from .query_validation import POSTGRES_TARGETS, validate_query_bindings, validate_query_connector
 from .pulsar_validation import validate_connector as validate_pulsar_connector, validate_endpoint as validate_pulsar_endpoint
 from .model import NULL, Connector, Endpoint, Project, Service, Stream
@@ -69,6 +72,8 @@ STREAM_TYPES = {
     "Case",
     "Sink",
     "Query",
+    "Transaction",
+    "Statement",
     "CycleLink",
     "Error",
     "Delay",
@@ -137,6 +142,8 @@ VISUAL_STYLES = {"read", "report", "invoke", "authorize", "verify", "select", "p
 OUTPUT_TYPES = {
     "Input",
     "SubStream",
+    "Transaction",
+    "Statement",
     "Map",
     "Convert",
     "Join",
@@ -160,8 +167,9 @@ FUNCTION_TYPES = {
     "Map",
     "MultiJoin",
     "Case",
+    "Statement",
 }
-ERROR_OUTPUT_TYPES = {"Input", "Process", "Sink", "Query"}
+ERROR_OUTPUT_TYPES = {"Input", "Process", "Sink", "Query", "Statement"}
 JOIN_STREAM_TYPES = {"Join", "MultiJoin"}
 SOURCES_TYPES = {"Input", "Join", "MultiJoin", "Merge"}
 # A stream field is accepted only on the types whose typed-API factory exposes
@@ -183,6 +191,7 @@ STREAM_FIELD_TYPES: dict[str, set[str]] = {
     "publicFunction": FUNCTION_TYPES,
     "valueType": OUTPUT_TYPES,
     "keyType": {"KeyBy"},
+    "queryOperation": {"Statement"},
     "duration": {"Delay"},
     "joinType": {"Join"},
     "joinStorage": JOIN_STREAM_TYPES,
@@ -370,7 +379,7 @@ class Validator:
     def validate(self) -> list[Diagnostic]:
         from .connector_directions import unavailable_connector, unsupported_direction
         for stream in self.streams.values():
-            direction = {"Input": "source", "Sink": "sink", "Query": "query"}.get(stream.type)
+            direction = {"Input": "source", "Sink": "sink", "Query": "query", "Transaction": "query"}.get(stream.type)
             if not direction or stream.endpoint is None:
                 continue
             connector_type = stream.endpoint.connector.type
@@ -1258,7 +1267,7 @@ class Validator:
             dependencies = ([stream.source] if stream.source else []) + list(
                 stream.sources
             )
-            if stream.type not in {"Input", "SubStream", "Merge"} and stream.source is None:
+            if stream.type not in CALLABLE_TYPES | {"Input", "Merge"} and stream.source is None:
                 self.add(
                     MISSING_SOURCE,
                     "semantic",
@@ -1375,7 +1384,7 @@ class Validator:
                 self.minimum(ttl, 1, path + ".ttl", "stream", stream.name, "ttl")
             else:
                 self.minimum(ttl, 0, path + ".ttl", "stream", stream.name, "ttl")
-            if stream.type in {"Input", "Sink", "Query"} and stream.endpoint is None:
+            if stream.type in ENDPOINT_TYPES and stream.endpoint is None:
                 self.add(
                     REQUIRED,
                     "schema",
@@ -1385,7 +1394,7 @@ class Validator:
                     stream.name,
                     field="endpoint",
                 )
-            if stream.endpoint is not None and stream.type not in {"Input", "Sink", "Query"}:
+            if stream.endpoint is not None and stream.type not in ENDPOINT_TYPES:
                 self.add(
                     RANGE,
                     "schema",
@@ -1428,7 +1437,7 @@ class Validator:
             for field, accepted in STREAM_FIELD_TYPES.items():
                 if stream.type in accepted or not _prop(stream, field):
                     continue
-                if field in FUNCTION_FIELDS and stream.type in {"Error", "SubStream"}:
+                if field in FUNCTION_FIELDS and stream.type in CALLABLE_TYPES | {"Error"}:
                     # Both already report a precise message of their own.
                     continue
                 self.add(
@@ -1519,21 +1528,25 @@ class Validator:
                     "stream",
                     stream.name,
                 )
+            if stream.type == "Transaction":
+                validate_transaction_endpoint(self, stream, path)
+            elif stream.type == "Statement":
+                validate_statement(self, stream, path)
             self.validate_connection_types(stream, path)
 
     def validate_substreams(self) -> None:
         for entry in self.streams.values():
-            if entry.type != "SubStream":
+            if entry.type not in CALLABLE_TYPES:
                 continue
             path = self.stream_path(entry)
             if entry.service.programming_language not in {"GoLang", "Python", "TypeScript", "Rust", "CppCoro", "CppUserver"}:
                 self.add(
                     UNSUPPORTED, "capability",
-                    "SubStream requires a supported service language",
+                    f"{entry.type} requires a supported service language",
                     path + ".type", "stream", entry.name,
                     programmingLanguage=entry.service.programming_language,
                 )
-            if entry.endpoint is not None:
+            if entry.type == "SubStream" and entry.endpoint is not None:
                 self.add(
                     RANGE, "schema", "SubStream does not use a transport endpoint",
                     path + ".endpoint", "stream", entry.name,
@@ -1541,20 +1554,20 @@ class Validator:
             if entry.sources:
                 self.add(
                     CARDINALITY, "semantic",
-                    "SubStream accepts one result source; combine multiple result producers explicitly",
+                    f"{entry.type} accepts one result source; combine multiple result producers explicitly",
                     path + ".sources", "stream", entry.name,
                     maximum=0, actual=len(entry.sources),
                 )
             if entry.function is not None or _prop(entry, "functionName"):
                 self.add(
                     RANGE, "schema",
-                    "SubStream is a callable graph entry, not an input business function",
+                    f"{entry.type} is a callable graph entry, not an input business function",
                     path + ".functionName", "stream", entry.name,
                 )
             if len(self.normal_consumers[entry.key]) != 1:
                 self.add(
                     CARDINALITY, "semantic",
-                    f"SubStream {entry.name!r} requires one body consumer; use Split for branching",
+                    f"{entry.type} {entry.name!r} requires one body consumer; use Split for branching",
                     path, "stream", entry.name, minimum=1, maximum=1,
                     actual=len(self.normal_consumers[entry.key]),
                 )
@@ -1562,14 +1575,14 @@ class Validator:
             if result is None:
                 self.add(
                     MISSING_SOURCE, "semantic",
-                    f"SubStream {entry.name!r} requires a result source",
+                    f"{entry.type} {entry.name!r} requires a result source",
                     path + ".source", "stream", entry.name,
                 )
                 continue
             if self.streams.get(result.key) is not result:
                 self.add(
                     UNKNOWN_REFERENCE, "semantic",
-                    "SubStream result source is not part of this project",
+                    f"{entry.type} result source is not part of this project",
                     path + ".source", "stream", entry.name,
                     reference=result.key,
                 )
@@ -1577,7 +1590,7 @@ class Validator:
             if result.service is not entry.service:
                 self.add(
                     TYPE_MISMATCH, "semantic",
-                    "SubStream result source must belong to its service",
+                    f"{entry.type} result source must belong to its service",
                     path + ".source", "stream", entry.name,
                 )
                 continue
@@ -1591,10 +1604,10 @@ class Validator:
                 if stream is entry or stream.key in reachable:
                     continue
                 reachable.add(stream.key)
-                if stream.service is not entry.service or stream.type == "SubStream":
+                if stream.service is not entry.service or stream.type in CALLABLE_TYPES:
                     self.add(
                         TYPE_MISMATCH, "semantic",
-                        "SubStream body must stay in its service and return to its own entry",
+                        f"{entry.type} body must stay in its service and return to its own entry",
                         self.stream_path(stream), "stream", stream.name,
                         substream=entry.key,
                     )
@@ -1605,7 +1618,7 @@ class Validator:
                     reachable.remove(stream.key)
                     self.add(
                         TYPE_MISMATCH, "semantic",
-                        "SubStream results must return through its own entry to the calling function, not escape into another execution scope",
+                        f"{entry.type} results must return through its own entry to the calling function, not escape into another execution scope",
                         self.stream_path(stream) + ".source", "stream", stream.name,
                         substream=entry.key,
                     )
@@ -1615,7 +1628,7 @@ class Validator:
             if result is entry or result.key not in reachable:
                 self.add(
                     TYPE_MISMATCH, "semantic",
-                    "SubStream result source must be reachable from its body",
+                    f"{entry.type} result source must be reachable from its body",
                     path + ".source", "stream", entry.name,
                     source=result.key,
                 )
@@ -1944,7 +1957,7 @@ class Validator:
         inputs: dict[str, list[Stream]] = defaultdict(list)
         sinks: dict[str, list[Stream]] = defaultdict(list)
         for stream in self.streams.values():
-            if not stream.endpoint or stream.type not in {"Input", "Sink", "Query"}:
+            if not stream.endpoint or stream.type not in ENDPOINT_TYPES:
                 continue
             key = (stream.service.key, stream.endpoint.key, stream.type)
             if stream.type == "Input" and key in seen:
@@ -1971,6 +1984,9 @@ class Validator:
             for sink in endpoint_sinks:
                 request = self.output_wire_type(sink.source)
                 response = self.output_wire_type(sink)
+                if sink.type == "Transaction":
+                    # Its endpoint sees only the argument; source is the result.
+                    request, response = response, None
                 for direction, expected, actual in (
                     ("request", request_type, request),
                     ("response", response_type, response),
@@ -2114,7 +2130,8 @@ class Validator:
                 + _text(_prop(stream, "valueType"))
                 + "@"
                 + _text(_prop(stream, "keyType"))
-                + ("@" + "@".join(map(str, source_wire)) if source_wire else "")
+                # The function of a transaction endpoint does not see the result.
+                + ("@" + "@".join(map(str, source_wire)) if source_wire and stream.type != "Transaction" else "")
             )
             signature += "@operator=" + stream.type + "@error=" + self.function_error_contract(stream)
             # Input and Sink endpoint handlers are different generated functions.
@@ -2260,7 +2277,7 @@ class Validator:
         adjacency: dict[str, list[str]] = defaultdict(list)
         for source, target in self.declared_edges:
             source_stream = self.streams[source]
-            if source_stream.type not in {"Input", "SubStream", "CycleLink"}:
+            if source_stream.type not in CALLABLE_TYPES | {"Input", "CycleLink"}:
                 adjacency[source].append(target)
         state: dict[str, int] = {}
 

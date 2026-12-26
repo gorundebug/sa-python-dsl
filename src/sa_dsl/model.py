@@ -158,6 +158,8 @@ class StreamType(str, Enum):
     CASE = "Case"
     SINK = "Sink"
     QUERY = "Query"
+    TRANSACTION = "Transaction"
+    STATEMENT = "Statement"
     CYCLE_LINK = "CycleLink"
     ERROR = "Error"
     DELAY = "Delay"
@@ -371,7 +373,7 @@ def _properties(values: Mapping[str, Any]) -> dict[str, Any]:
 def _declare_calls(declared: list[Stream], entries: tuple[Stream, ...]) -> None:
     for entry in entries:
         if not isinstance(entry, Stream):
-            raise DslValidationError("calls() accepts SubStream nodes of this project")
+            raise DslValidationError("calls() accepts SubStream and Transaction nodes of this project")
         declared.append(entry)
 
 
@@ -867,6 +869,55 @@ class Pipeline:
             appearance=appearance,
         )
 
+    def transaction(
+        self,
+        name: str,
+        *,
+        endpoint: Endpoint,
+        value_type: TypeDefinition,
+        source: Stream | None = None,
+        appearance: Appearance | None = None,
+    ) -> Stream:
+        """Declare a callable entry whose body runs inside one transaction.
+
+        It is called and returns its result as a SubStream does. The endpoint
+        selects the connector and the transaction options. The caller's
+        collector decides to commit or to roll back.
+        """
+        return self._stream(
+            name,
+            StreamType.TRANSACTION,
+            endpoint=endpoint,
+            value_type=value_type,
+            source=source,
+            appearance=appearance,
+        )
+
+    def statement(
+        self,
+        name: str,
+        *,
+        query_operation: str,
+        function: Function,
+        value_type: TypeDefinition,
+        source: Stream | None = None,
+        appearance: Appearance | None = None,
+    ) -> Stream:
+        """Execute one operation on the connection of the current transaction.
+
+        It has no endpoint: the connector is that of the innermost transaction
+        that is open when the message arrives.
+        """
+        return self._stream(
+            name,
+            StreamType.STATEMENT,
+            function=function,
+            value_type=value_type,
+            source=source,
+            appearance=appearance,
+            query_operation=query_operation,
+        )
+
     def map(
         self,
         name: str,
@@ -1163,7 +1214,7 @@ class Endpoint:
         return self.function.name
 
     def calls(self, *entries: Stream) -> Endpoint:
-        """Declare which SubStreams the handler of this endpoint may call.
+        """Declare which SubStreams and Transactions the handler of this endpoint may call.
 
         An entry must belong to a service that uses the endpoint. The declaration
         adds a typed field, named after the entry, to that handler's Dependencies.
@@ -1548,6 +1599,15 @@ class PostgreSQLConnector(Connector):
         return self._endpoint(name, function=function, query_operation=query_operation,
                               sql_file=sql_file, fetch_size=fetch_size, enabled=enabled)
 
+    def transaction_endpoint(
+        self, name: str, *, function: Function,
+        isolation_level: str | None = None, read_only: bool | None = None,
+        enabled: bool = True,
+    ) -> Endpoint:
+        """Options of a transaction. Without isolation_level the database default applies."""
+        return self._endpoint(name, function=function, query_operation="Transaction",
+                              isolation_level=isolation_level, read_only=read_only, enabled=enabled)
+
 
 class S3Connector(Connector):
     def endpoint(
@@ -1626,7 +1686,7 @@ class Stream:
         return self
 
     def calls(self, *entries: Stream) -> Stream:
-        """Declare which SubStreams the business function of this node may call.
+        """Declare which SubStreams and Transactions the business function of this node may call.
 
         This is a dependency, not dataflow: it adds a typed field, named after the
         entry, to the function's Dependencies and lets validation follow the call.

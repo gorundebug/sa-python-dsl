@@ -94,7 +94,7 @@ class CanonicalGraph:
             pipelines[pipeline] = {
                 "nodes": {key: node.get("type") for key, node in streams.items()},
                 **_present("inputs", {key: node.get("endpoint") for key, node in streams.items() if node.get("type") == "Input"}),
-                **_present("callableEntries", [key for key, node in streams.items() if node.get("type") == "SubStream"]),
+                **_present("callableEntries", [key for key, node in streams.items() if node.get("type") in {"SubStream", "Transaction"}]),
                 **_present("calls", {key: node["endpoint"] for key, node in streams.items()
                                      if node.get("endpoint") and node.get("type") != "Input"}),
                 **_present("declaredCalls", {key: node["calls"] for key, node in streams.items() if node.get("calls")}),
