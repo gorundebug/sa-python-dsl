@@ -11,6 +11,7 @@ from typing import Any
 from .authoring_errors import describe_exception, enrich_diagnostics
 from .model import Project
 from .source_locations import capture_source_locations
+from .validation import project_warnings
 
 
 _DENIED_AUDIT_EVENTS = frozenset(
@@ -59,9 +60,17 @@ def main() -> None:
             )
         diagnostics = [diagnostic.to_dict() for diagnostic in project.validate()]
         enrich_diagnostics(diagnostics, project, locations)
+        warnings = [] if diagnostics else project_warnings(project)
+        enrich_diagnostics(warnings, project, locations)
         payload = {
             "status": "failed" if diagnostics else "success",
-            "diagnostics": diagnostics,
+            "diagnostics": [*diagnostics, *warnings],
+            "model": {
+                "services": len(project.services),
+                "pipelines": sum(len(service.pipelines) for service in project.services.values()),
+                "nodes": sum(len(pipeline.streams) for service in project.services.values()
+                             for pipeline in service.pipelines.values()),
+            },
         }
         if not diagnostics and args.operation == "export":
             payload["yaml"] = project.to_yaml()

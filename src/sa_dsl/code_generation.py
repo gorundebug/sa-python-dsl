@@ -348,6 +348,9 @@ def to_api_document(document: Mapping[str, Any]) -> dict[str, Any]:
                 )
         links.extend((service.get("links") or {}).values())
 
+    def called(keys: list[str]) -> list[int]:
+        return [stream_ids.get(key, 0) for key in keys]
+
     data_connectors = []
     endpoints = []
     next_endpoint_id = 0
@@ -370,6 +373,9 @@ def to_api_document(document: Mapping[str, Any]) -> dict[str, Any]:
                 "idDataConnector": connector_id,
             }
             for key, value in endpoint.items():
+                if key == "calls":
+                    endpoint_value["idCalls"] = called(value)
+                    continue
                 endpoint_value[key] = (
                     _enum("grpcMethodType", value)
                     if key == "grpcMethodType"
@@ -387,6 +393,8 @@ def to_api_document(document: Mapping[str, Any]) -> dict[str, Any]:
                 stream["idSource"] = stream_ids.get(value, 0)
             elif key == "sources":
                 stream["idSources"] = [stream_ids.get(item, 0) for item in value]
+            elif key == "calls":
+                stream["idCalls"] = called(value)
             elif key == "endpoint":
                 stream["idEndpoint"] = endpoint_ids.get(value, 0)
             elif key == "errorStream":

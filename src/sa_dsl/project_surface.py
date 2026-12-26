@@ -19,6 +19,7 @@ PROJECT_SURFACE: Mapping[str, Any] = {
             "the service configuration shape and the environment values file",
             "any further file you add that is not named generated",
             "the go.mod of a Go service or module, once it exists",
+            "AGENTS.md and CLAUDE.md in the project root: the working rules for coding agents, with the checks that must run before work is finished",
         ],
         "generated": [
             "the generated makefiles, including the per-language and dependency-proxy fragments",
@@ -31,9 +32,9 @@ PROJECT_SURFACE: Mapping[str, Any] = {
     "makeSurface": {
         "rule": "Project-specific work is added to the root Makefile, not to a new script stack. The generated makefile is included from it and exposes its extension points as variables.",
         "variables": "The generated makefile declares per-language target lists, among them the build, test, lint, fmt, gen, clean, tools, docker build, docker dev build and integration target lists, and defines its other settings with conditional assignment.",
-        "pattern": "To replace a target list, assign it with the make `override` directive before including the generated makefile, for example `override LANG_TEST_TARGETS := docker-test`, then add your own targets after the include. Without `override` the generated makefile resets the list, and an assignment after the include comes too late. The value replaces the list of every language, so name everything that must still run.",
+        "pattern": "To replace a target list, assign it with the make `override` directive before including the generated makefile, for example `override LANG_TEST_TARGETS := golang-test database-test`, then add your own targets after the include. Without `override` the generated makefile resets the list, and an assignment after the include comes too late. The value replaces the list of every language, so name everything that must still run.",
         "bundleHook": "The bundle build additionally includes an optional project makefile fragment from the bundle directory, if present.",
-        "discovery": "Run the help target before adding anything. Sixty-seven targets are identical across all six language packs, so a target you need most likely exists.",
+        "discovery": "Run `make help` before running a command by hand or adding a target. The root and every service directory have their own list: the root targets work on all services, and `make -C <service> help` shows the targets of one. Most of the root targets are the same in every language, so the one you need most likely exists.",
     },
     "ports": {
         "rule": "Every service of a project needs its own HTTP and gRPC port: set both in HttpServer and GrpcServer. The defaults, 8080 and 9200, are the same for every service.",
@@ -45,15 +46,16 @@ PROJECT_SURFACE: Mapping[str, Any] = {
     "containers": {
         "rule": "Build, test, lint, format, generate code and run the project in Docker, through make. The developer's machine needs only make, Docker and git: do not install compilers, language packages, CLI tools or databases on it, and do not call pytest, go test, tsc, npm, cargo or cmake there directly.",
         "steps": [
-            "Run `make help` and use the existing target if it runs in Docker.",
-            "Check where a target runs: read its recipe. `[host]` in the help text means the developer's machine, and targets without a mark can use it too, including lint, fmt, gen and tools. In C++ projects the C++ targets already run in Docker.",
+            "Before running anything by hand, run `make help` in the project root, or `make -C <service> help` for one service, and use the existing target if it runs in Docker.",
+            "The generated `make test`, `make lint` and `make lint-fix` run in Docker for every language, in the root and in each service. test and lint use a copy of the sources; lint-fix writes the corrected files back to the project. Unit tests run while the image is built, so the output shows CACHED if nothing changed since the last successful run.",
+            "Check where any other target runs: read its recipe. `[host]` in the help text means the developer's machine, as in test-host and lint-host, and targets without a mark can use it too, including gen and tools.",
             "If the target is missing or runs on the host, add a Docker target to the root Makefile and put it in the matching target list, as in the example. The standard command, and run_verification with it, then uses the container.",
             "If a tool, system package or library is missing, add it to the Dockerfile of the image and rebuild the image. Never install it on the host, and do not install it by hand in a running container: that is lost.",
             "Generated Go function and endpoint stubs are not gofmt-formatted. Format the Go code after writing it and before a format check, with gofmt from the project's Go image.",
-            "If a test needs a database, broker or another service, start it with Compose and connect over its network.",
+            "The generated `make test` has no access to other containers. If a test needs a database, broker or another service, add a target as in the example: start the service with Compose and run the tests in a container on its network.",
         ],
         "image": "Reuse the development image that `make docker-build-dev` builds if it has what you need. Otherwise add a separate Dockerfile such as Dockerfile.test: a merge does not touch it, while a changed project Dockerfile must be kept through ownership.keepOnMerge. Pin versions, and keep downloaded packages and build caches in named volumes so that repeated runs are fast.",
-        "example": "override LANG_TEST_TARGETS := docker-test\ninclude make.generated.mk\n\n.PHONY: docker-test\ndocker-test: ## [Docker] Run all tests\n\tdocker build -f Dockerfile.test -t myproject-test .\n\tdocker run --rm myproject-test",
+        "example": "include make.generated.mk\n\n.PHONY: database-test\ndatabase-test: ## [Docker] Run the tests that need PostgreSQL\n\tdocker build -f Dockerfile.test -t myproject-test .\n\tdocker compose up -d --wait orders-db\n\tdocker run --rm --network myproject_default myproject-test",
         "exceptions": "`make architecture-check` already runs in Docker. Sign-in, git and merging a generated archive stay on the host. If something can only run on the host, say why and ask before installing anything.",
     },
     "kubernetesEnvironment": {

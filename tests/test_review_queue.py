@@ -9,7 +9,7 @@ from sa_dsl.mcp_resources import RESOURCE_CATALOG
 
 def test_review_catalogue_guidance_and_change_gates_resolve():
     rules = [rule for rule in ARCHITECTURE_RULES["rules"] if rule["verificationMode"] == "review"]
-    assert len(rules) == 34
+    assert len(rules) == 35
     for rule in rules:
         assert {"subject", "candidates", "evidence", "guidance"} <= rule.keys()
         category, topic = rule["guidance"].removeprefix("servicegen://").split("/")

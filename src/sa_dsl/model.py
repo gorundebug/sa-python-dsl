@@ -368,6 +368,13 @@ def _properties(values: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _declare_calls(declared: list[Stream], entries: tuple[Stream, ...]) -> None:
+    for entry in entries:
+        if not isinstance(entry, Stream):
+            raise DslValidationError("calls() accepts SubStream nodes of this project")
+        declared.append(entry)
+
+
 def _document(values: Mapping[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = OrderedDict()
     for name, value in values.items():
@@ -1149,15 +1156,26 @@ class Endpoint:
     connector: Connector
     function: Function
     properties: dict[str, Any] = field(default_factory=dict)
+    declared_calls: list[Stream] = field(default_factory=list)
 
     @property
     def function_name(self) -> str:
         return self.function.name
 
+    def calls(self, *entries: Stream) -> Endpoint:
+        """Declare which SubStreams the handler of this endpoint may call.
+
+        An entry must belong to a service that uses the endpoint. The declaration
+        adds a typed field, named after the entry, to that handler's Dependencies.
+        """
+        _declare_calls(self.declared_calls, entries)
+        return self
+
     def to_document(self) -> dict[str, Any]:
         return _document(
             {
                 "name": self.name,
+                "calls": [entry.key for entry in self.declared_calls] or None,
                 **self.function.to_properties(),
                 **self.properties,
             }
@@ -1565,6 +1583,7 @@ class Stream:
     error_stream: Stream | None = None
     appearance: Appearance = field(default_factory=Appearance)
     properties: dict[str, Any] = field(default_factory=dict)
+    declared_calls: list[Stream] = field(default_factory=list)
 
     def __rshift__(self, target: Stream) -> Stream:
         if not isinstance(target, Stream):
@@ -1604,6 +1623,15 @@ class Stream:
         if error_stream.type != StreamType.ERROR.value:
             raise DslValidationError("on_error() target must be an Error stream")
         self.error_stream = error_stream
+        return self
+
+    def calls(self, *entries: Stream) -> Stream:
+        """Declare which SubStreams the business function of this node may call.
+
+        This is a dependency, not dataflow: it adds a typed field, named after the
+        entry, to the function's Dependencies and lets validation follow the call.
+        """
+        _declare_calls(self.declared_calls, entries)
         return self
 
     def function_call(
@@ -1673,6 +1701,7 @@ class Stream:
                 ),
                 "endpoint": self.endpoint.key if self.endpoint else None,
                 "errorStream": self.error_stream.key if self.error_stream else None,
+                "calls": [entry.key for entry in self.declared_calls] or None,
                 **self.properties,
             }
         )

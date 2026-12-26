@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.3.1`.
+Catalog version `1.4.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -313,7 +313,17 @@ Preserve the original internal error cause. Context cancellation adds evidence; 
 
 Verification: `review`. Requires inspecting failure semantics and error-path tests.
 
-Verify nested error classification, internal causes and public responses.
+Verify nested error classification, internal causes and public responses. Wrapping itself is SA-ERROR-002.
+
+## SA-ERROR-002 – Wrap the original error at every level
+
+Check: `error-wrapping`. Severity: `review`.
+
+An error returned or raised because of another error must wrap the original one and say what was being done. Do not replace it with a general message, keep only its text, or ignore it. Hide details only in the public response, and log the complete error before that.
+
+Verification: `review`. A file that handles an error becomes a review item. The checker does not decide whether each error keeps its cause.
+
+Wrap with the language mechanism: fmt.Errorf with %w in Go, raise ... from in Python, cause in TypeScript, source() in Rust, std::throw_with_nested in C++. Test that the top level still finds the original error.
 
 ## SA-QUERY-002 – Keep native operation state local
 
@@ -425,15 +435,15 @@ Verification: `review`. Requires model and deployment review.
 
 Review endpoint, transport and deployment configuration.
 
-## SA-VERIFY-002 – Treat possible calls as static evidence
+## SA-VERIFY-002 – Wire and verify declared SubStream calls
 
 Check: `call-overlay`. Severity: `review`.
 
-Resolved SubStream code calls are possible relationships, read-only and separate from authored model links. A displayed relationship is not proof of actual invocation or business success.
+A node or endpoint that declares calls carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.
 
 Verification: `review`. Requires call analysis and runtime review.
 
-Check discovered identities, displayed relationships and runtime tests where applicable.
+Add the missing field, fill it and register the call in the maker, or remove the declaration. Test the calling function with the real entry.
 
 ## SA-AUTHORITY-001 – Declare the service capability scope
 
@@ -540,10 +550,10 @@ Move the value to the override layer and revert the model and generated defaults
 - `makerLifecycle` — SA-MAKER-003, SA-MAKER-005, SA-LIFECYCLE-001, SA-LIFECYCLE-003
 - `runtimeEntrypoints` — SA-LIFECYCLE-001, SA-DELIVERY-001
 - `messagesAndMakers` — SA-DATA-001, SA-MAKER-003, SA-CONTEXT-001, SA-DATA-002
-- `businessNodeReview` — SA-LIFECYCLE-002, SA-CONTEXT-002, SA-ERROR-001, SA-VERIFY-001, SA-EFFECT-001, SA-OWNERSHIP-001
+- `businessNodeReview` — SA-LIFECYCLE-002, SA-CONTEXT-002, SA-ERROR-001, SA-ERROR-002, SA-VERIFY-001, SA-EFFECT-001, SA-OWNERSHIP-001
 - `completionAndStartup` — SA-GRAPH-003, SA-LIFECYCLE-001, SA-LIFECYCLE-002, SA-MODEL-005, SA-MODEL-006, SA-LIFECYCLE-003
 - `boundariesAndReuse` — SA-GRAPH-002, SA-API-001, SA-QUERY-001, SA-QUERY-002, SA-VERIFY-002
-- `errorCauses` — SA-ERROR-001
+- `errorCauses` — SA-ERROR-001, SA-ERROR-002
 - `sdkChanges` — SA-SDK-001, SA-TEMPORAL-001
 - `buildAndDeployment` — SA-DELIVERY-001
 - `generationAndVerification` — SA-GENERATED-001, SA-GENERATED-002, SA-TASK-001, SA-VERIFY-001, SA-VERIFY-002
@@ -562,7 +572,7 @@ Move the value to the override layer and revert the model and generated defaults
 - `cardinality` — SA-MODEL-002
 - `execution` — SA-MODEL-003, SA-LIFECYCLE-002, SA-CONTEXT-002, SA-OWNERSHIP-001
 - `state` — SA-MODEL-004, SA-RETENTION-001
-- `failure` — SA-MODEL-002, SA-ERROR-001
+- `failure` — SA-MODEL-002, SA-ERROR-001, SA-ERROR-002
 - `durability` — SA-MODEL-005, SA-TEMPORAL-001, SA-EFFECT-001
 - `scheduling` — SA-MODEL-006
 - `cycles` — SA-MODEL-007

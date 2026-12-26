@@ -145,7 +145,7 @@ NODE_SELECTION: Mapping[str, Any] = {
         },
         "SubStream vs Process": {
             "question": "Is the stage reached by a call, or by the flow of the graph?",
-            "chooseSubStream": "Business code in this service invokes the pipeline directly and may await its result.",
+            "chooseSubStream": "Business code in this service invokes the pipeline directly and may await its result. Declare the call with caller.calls(entry).",
             "chooseProcess": "The stage is reached through its incoming edge.",
             "trap": "A SubStream is a callable entry, not a shared implementation. Reuse the function, not the entry node.",
             "adoption": "It is also how an existing application is moved onto the framework one process at a time: servicegen://semantics/incremental-adoption.",

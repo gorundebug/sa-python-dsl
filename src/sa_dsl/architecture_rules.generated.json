@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -582,7 +582,7 @@
       "check": "error-cause",
       "severity": "review",
       "requirement": "Preserve the original internal error cause. Context cancellation adds evidence; public API redaction must occur at the boundary. Visible state must not report success for an unsuccessful outcome.",
-      "remediation": "Verify nested error classification, internal causes and public responses.",
+      "remediation": "Verify nested error classification, internal causes and public responses. Wrapping itself is SA-ERROR-002.",
       "verificationMode": "review",
       "coverage": "Requires inspecting failure semantics and error-path tests.",
       "subject": "model.node",
@@ -604,6 +604,44 @@
         "error-path",
         "pipeline"
       ]
+    },
+    {
+      "id": "SA-ERROR-002",
+      "title": "Wrap the original error at every level",
+      "check": "error-wrapping",
+      "severity": "review",
+      "requirement": "An error returned or raised because of another error must wrap the original one and say what was being done. Do not replace it with a general message, keep only its text, or ignore it. Hide details only in the public response, and log the complete error before that.",
+      "remediation": "Wrap with the language mechanism: fmt.Errorf with %w in Go, raise ... from in Python, cause in TypeScript, source() in Rust, std::throw_with_nested in C++. Test that the top level still finds the original error.",
+      "verificationMode": "review",
+      "coverage": "A file that handles an error becomes a review item. The checker does not decide whether each error keeps its cause.",
+      "subject": "code.file",
+      "candidates": {
+        "code": {
+          "golang": {
+            "declares": "\\b\\w*[eE]rr\\w*\\s*!=\\s*nil\\b"
+          },
+          "python": {
+            "declares": "^\\s*except\\b"
+          },
+          "typescript": {
+            "declares": "\\bcatch\\s*[({]|\\.catch\\s*\\("
+          },
+          "rust": {
+            "declares": "\\bmap_err\\s*\\(|\\bErr\\s*\\("
+          },
+          "cppCoro": {
+            "declares": "\\bcatch\\s*\\("
+          },
+          "cppUserver": {
+            "declares": "\\bcatch\\s*\\("
+          }
+        }
+      },
+      "evidence": {
+        "cite": 1,
+        "ask": "Check every place in this file where an error is caught, returned or raised. Cite the lines that wrap the original error and answer finding if any place loses it."
+      },
+      "guidance": "servicegen://semantics/error-handling"
     },
     {
       "id": "SA-QUERY-002",
@@ -871,22 +909,28 @@
     },
     {
       "id": "SA-VERIFY-002",
-      "title": "Treat possible calls as static evidence",
+      "title": "Wire and verify declared SubStream calls",
       "check": "call-overlay",
       "severity": "review",
-      "requirement": "Resolved SubStream code calls are possible relationships, read-only and separate from authored model links. A displayed relationship is not proof of actual invocation or business success.",
-      "remediation": "Check discovered identities, displayed relationships and runtime tests where applicable.",
+      "requirement": "A node or endpoint that declares calls carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.",
+      "remediation": "Add the missing field, fill it and register the call in the maker, or remove the declaration. Test the calling function with the real entry.",
       "verificationMode": "review",
       "coverage": "Requires call analysis and runtime review.",
       "subject": "model.node",
       "candidates": {
-        "blocked": "declared call edges"
+        "model": {
+          "selector": "declared-calls"
+        }
       },
       "evidence": {
         "cite": 1,
-        "ask": "Cite the declared model field and its implementation."
+        "ask": "For each declared entry cite its Dependencies field, the maker or customization that fills it and registers the call, and the call in the function."
       },
-      "guidance": "servicegen://semantics/service-composition"
+      "guidance": "servicegen://semantics/service-composition",
+      "fingerprint": [
+        "endpoint",
+        "implementation"
+      ]
     },
     {
       "id": "SA-AUTHORITY-001",
@@ -1174,6 +1218,7 @@
         "SA-LIFECYCLE-002",
         "SA-CONTEXT-002",
         "SA-ERROR-001",
+        "SA-ERROR-002",
         "SA-VERIFY-001",
         "SA-EFFECT-001",
         "SA-OWNERSHIP-001"
@@ -1194,7 +1239,8 @@
         "SA-VERIFY-002"
       ],
       "errorCauses": [
-        "SA-ERROR-001"
+        "SA-ERROR-001",
+        "SA-ERROR-002"
       ],
       "sdkChanges": [
         "SA-SDK-001",
@@ -1280,7 +1326,8 @@
       ],
       "failure": [
         "SA-MODEL-002",
-        "SA-ERROR-001"
+        "SA-ERROR-001",
+        "SA-ERROR-002"
       ],
       "durability": [
         "SA-MODEL-005",

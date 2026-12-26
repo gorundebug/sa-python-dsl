@@ -65,9 +65,10 @@ SERVICE_COMPOSITION: Mapping[str, Any] = {
     },
     "streamWiring": {
         "question": "How does one stage call another modeled pipeline?",
-        "answer": "Through the typed accessor of a SubStream, passed into the maker as an ordinary dependency field. The maker closure captures the accessor during construction; the receiving type holds it as a field and invokes it later, after the graph is bound.",
+        "answer": "Declare it in the model with caller.calls(entry), then pass the typed accessor of the SubStream into the maker as an ordinary dependency field. The maker closure captures the accessor during construction; the receiving type holds it as a field and invokes it later, after the graph is bound.",
         "shape": "The field's type is the callable SubStream of its argument and result types. Name the field after the modeled SubStream, not after the graph or the recovery it participates in.",
-        "severalStreams": "A stage that coordinates several pipelines takes several such fields. That is the supported way to connect streams through dependency injection; it does not require the caller to appear in the graph.",
+        "registration": "In the same maker, register the call on the environment the maker received: RegisterSubStreamCall in Go, registerSubStreamCall in TypeScript and C++, register_substream_call in Python and Rust. Its only argument is the accessor; the caller is the stream this maker serves. The status graph of the running service then shows the call, and startup fails on a duplicate registration, on a SubStream that is not in the graph and on a cycle of registered calls. Register only in the maker, never in a message handler. Registration neither makes the call nor is compared with the model.",
+        "severalStreams": "A stage that coordinates several pipelines takes several such fields. That is the supported way to connect streams through dependency injection. A caller that is not in the graph uses the same accessor without a declaration.",
         "adoptionResource": "servicegen://semantics/incremental-adoption",
     },
     "configuration": {

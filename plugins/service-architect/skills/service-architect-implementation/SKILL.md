@@ -42,6 +42,22 @@ action rather than the whole document; each is under a kilobyte. The subsystem
 view at `servicegen://authoring/change-gates-subsystems` is for planning a change
 that spans several actions.
 
+## Validation is part of the change
+
+Do not skip a check because the change looks small, and do not report work as
+finished while one is open.
+
+- After a model edit call `validate_project`. Fix every error; fix or explain
+  every warning, for example `SA_MODEL_EMPTY` or `SA_SUBSTREAM_WITHOUT_CALLER`.
+- After a code change run `make architecture-check`, `make lint` and `make test`,
+  then answer the open review units of the affected tasks. Read the cited code
+  before each verdict.
+- Never make a check pass by editing generated rules, recorded evidence or the
+  checker, by deleting a test, or by marking a task as done.
+- When a tool is unavailable, needs sign-in, or a check cannot run, tell the
+  person. Do not continue as if it had passed.
+- Name the checks you ran, their results and what is still open in the final answer.
+
 ## Architecture rules and task verification
 
 Use `servicegen://authoring/review-queue` for current review obligations. The shared rule IDs come from the generated checker and [architecture rules](references/architecture-rules.md). Before changing business code, call `inspect_business_tasks`, identify the affected tasks in `spec`, and read their checklists. Follow `spec/implementation-order.md` and the implementation-order.md files in each service and pipeline directory; filenames identify functions and the order files describe the sequence from the graph inputs. Complete a connected capability, check the manual items when satisfied, and set `TASK_PATH` to the exact project-relative `path` in `spec/tasks.generated.json` (including its package prefix when present) and run the generated Docker-backed `make architecture-check` and `make architecture-check ARCHITECTURE_CHECK_ARGS="--verify-task $TASK_PATH"` for the affected tasks together. The task of an HTTP or gRPC Input can contain a `Call example`: complete the command with a valid request, run it against the running project and record the response there. The checker does not accept such a task without it, but does not run the command itself; never write a response you did not receive. The checker records successful verification and progress; multiple task paths are supported. After implementation, use `next_review_item(task=...)` and `answer_review_item` with exact citations and issued fingerprints, or the generated CLI. Read the linked guidance when a finding is returned, then fix and answer the new unit. Review every rule status. `review_required` and `unverified` remain open obligations; `gated` names the corresponding change gate. A `review_pending` status of `run_verification` means the code passed and only review questions are open: answer them, do not rework the code. A passing static check establishes only its declared condition; functional behavior requires runtime evidence.
@@ -297,10 +313,14 @@ instead of inventing an external contract module solely to share business code.
 Audit sibling types, generated imports/serdes and module dependencies after such
 a correction; remove obsolete managed contract artifacts only after tracing users.
 
-Preserve the original error at internal failure boundaries so callers can inspect
-its cause (for Go, errors.Is/As). Context cancellation is additional evidence, not
+Never lose the cause of a failure. At every level, an error returned or raised
+because of another one wraps the original and says what was being done: `%w` in
+Go, `raise ... from` in Python, `cause` in TypeScript, `source()` in Rust,
+`std::throw_with_nested` in C++. Do not replace it with a general message, keep
+only its text, or ignore it. Context cancellation is additional evidence, not
 a replacement for a failed Scan/Commit/read. Redact public responses at the API
-boundary; do not erase the internal cause to produce a safe public classification.
+boundary, after logging the complete error; do not erase the internal cause to
+produce a safe public classification.
 
 Use the destination project's merge entrypoint and hooks;
 a fresh archive's default hook is not the installed project's policy. Preserve
@@ -379,11 +399,14 @@ Build, test, lint, format, generate code and run the project in Docker, through
 
 - Do not install compilers, packages, CLI tools or databases on it, and do not
   call `pytest`, `go test`, `tsc`, `npm`, `cargo` or `cmake` there directly.
-- Start with `make help`. `[host]` marks a target that runs on the developer's
-  machine; for an unmarked one read the recipe.
+- Before running any command by hand, run `make help` in the project root, or
+  `make -C <service> help` for one service, and use the listed target.
+- `make test`, `make lint` and `make lint-fix` run in Docker for every language.
+  `[host]` marks a target that runs on the developer's machine; for an unmarked
+  one read the recipe.
 - If a target is missing or runs on the host, add a Docker target to the root
   Makefile. To make the standard command use it, write
-  `override LANG_TEST_TARGETS := docker-test` before
+  `override LANG_TEST_TARGETS := golang-test database-test` before
   `include make.generated.mk`. Without `override` it has no effect.
 - A merge keeps the root Makefile and files you add, such as `Dockerfile.test`. It
   replaces the Dockerfiles the generator provides, so prefer your own file. In an

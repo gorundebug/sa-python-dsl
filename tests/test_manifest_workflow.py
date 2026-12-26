@@ -121,6 +121,11 @@ class ManifestWorkflowTest(unittest.TestCase):
             self.assertTrue(validated.succeeded, validated.diagnostics)
             self.assertTrue(exported.succeeded, exported.diagnostics)
             self.assertIsNotNone(exported.rendered_yaml)
+            # An empty model is valid, but the author must learn that nothing was read.
+            self.assertEqual({"services": 0, "pipelines": 0, "nodes": 0}, validated.model)
+            warning, = validated.diagnostics
+            self.assertEqual(("SA_MODEL_EMPTY", "warning"), (warning["code"], warning["severity"]))
+            self.assertIn(str((workspace / "architecture.py").resolve()), warning["remediation"])
             output = write_canonical_yaml(manifest, exported.rendered_yaml or "")
             self.assertEqual(".service-architect/build/architecture.yaml", output)
             self.assertTrue((workspace / output).is_file())

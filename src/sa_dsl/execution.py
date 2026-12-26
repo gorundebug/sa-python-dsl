@@ -26,6 +26,7 @@ class ExecutionResult:
     rendered_yaml: str | None = None
     source_files: tuple[str, ...] = ()
     source_locations: dict[str, Any] | None = None
+    model: dict[str, int] | None = None
 
     @property
     def succeeded(self) -> bool:
@@ -39,6 +40,8 @@ class ExecutionResult:
             "project": {"name": self.project_name},
             "diagnostics": list(self.diagnostics),
         }
+        if self.model is not None:
+            payload["model"] = dict(self.model)
         if output is not None:
             payload["artifact"] = {"kind": "canonical-yaml", "path": output}
         return payload
@@ -185,6 +188,13 @@ def execute_project(
         located = execute_project(manifest, operation, timeout_seconds=timeout_seconds, capture_locations=True)
         if [_identity(item) for item in located.diagnostics] == [_identity(item) for item in diagnostics]:
             diagnostics = list(located.diagnostics)
+    model = payload.get("model")
+    if model is not None and (not isinstance(model, dict)
+            or any(type(count) is not int for count in model.values())):
+        return _execution_failure(manifest, operation, "SA_EXECUTION_PROTOCOL_ERROR",
+                                  "Python authoring returned an invalid model summary")
+    if status == "success" and model is not None and not model.get("services"):
+        diagnostics = [*diagnostics, _empty_model_diagnostic(manifest)]
     return ExecutionResult(
         operation=operation,
         status=status,
@@ -193,7 +203,24 @@ def execute_project(
         rendered_yaml=rendered_yaml,
         source_files=tuple(source_files),
         source_locations=source_locations,
+        model=model,
     )
+
+
+def _empty_model_diagnostic(manifest: ProjectManifest) -> dict[str, Any]:
+    """An empty model is valid, but it usually means the edits went to another file."""
+    entrypoint = manifest.authoring.entrypoint or ""
+    source = (manifest.workspace / Path(*entrypoint.split(":", 1)[0].split("."))).with_suffix(".py").resolve()
+    return {
+        "code": "SA_MODEL_EMPTY",
+        "severity": "warning",
+        "path": "$.services",
+        "message": f"The model {entrypoint} declares no services; generation would create an empty project",
+        "remediation": (
+            f"Describe the services in {source}. If you already did, "
+            "check that you edited this file and not a copy at another path."
+        ),
+    }
 
 
 def _identity(diagnostic: dict[str, Any]) -> tuple[Any, ...]:

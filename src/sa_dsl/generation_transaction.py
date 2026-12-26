@@ -204,8 +204,9 @@ def preview_generation_transaction(
         "status": "success",
         "project": {"name": manifest.name},
         "preview": {**metadata, "merge": report},
+        "model": exported.model,
         "configurationValues": gaps,
-        "diagnostics": configuration_diagnostics(gaps),
+        "diagnostics": [*exported.diagnostics, *configuration_diagnostics(gaps)],
     }
 
 

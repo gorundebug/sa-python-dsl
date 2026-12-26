@@ -97,6 +97,7 @@ class CanonicalGraph:
                 **_present("callableEntries", [key for key, node in streams.items() if node.get("type") == "SubStream"]),
                 **_present("calls", {key: node["endpoint"] for key, node in streams.items()
                                      if node.get("endpoint") and node.get("type") != "Input"}),
+                **_present("declaredCalls", {key: node["calls"] for key, node in streams.items() if node.get("calls")}),
                 **_present("otherPipelines", sorted({edge["pipeline"] for edge in self._crossing(service, pipeline)})),
             }
         return {
@@ -141,6 +142,7 @@ class CanonicalGraph:
             "producers": {item: self._neighbour(found, item) for item in before},
             "consumers": {item: self._neighbour(found, item) for item in after},
             "links": self._links(found, {key}),
+            **_present("declaredCallers", self._callers(key)),
             **({"endpoint": self._endpoint(node["endpoint"])} if node.get("endpoint") else {}),
             "types": {item: types[item] for item in sorted(used)},
             "complete": ["the node", "direct producers and consumers", "their links, endpoint and types"],
@@ -156,6 +158,10 @@ class CanonicalGraph:
             "endpoints": {item: self._endpoint(item) for item in body.get("endpoints") or {}},
             "complete": ["properties", "endpoints", "every node using them"], "omitted": {},
         }
+
+    def _callers(self, key: str) -> list[str]:
+        return [*(caller for (_, caller), (_, node) in self.nodes.items() if key in (node.get("calls") or ())),
+                *(f"endpoint {name}" for name, (_, body) in self.endpoints.items() if key in (body.get("calls") or ()))]
 
     def _neighbour(self, service: str, key: str) -> Mapping[str, Any]:
         pipeline, node = self.nodes.get((service, key), (None, {}))

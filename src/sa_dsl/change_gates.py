@@ -79,7 +79,7 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
         "added a callable entry": {
             "read": ["servicegen://semantics/substreams", "servicegen://semantics/incremental-adoption if existing code will call it"],
             "then": ["validate_project, which reports a body leaving its service, entering another entry or answering a transport input"],
-            "done": "Every call site has a deadline and an explicit completion condition, neither of which validation can see.",
+            "done": "Every caller declares the call with calls(entry), its Dependencies carry a field named after the entry, and the maker fills it and registers the call. Every call site has a deadline and an explicit completion condition, neither of which validation can see.",
         },
         "added a storage query": {
             "read": ["servicegen://semantics/query, including operations, backendLimits and transactions", "servicegen://semantics/connector-selection, the storage direction"],

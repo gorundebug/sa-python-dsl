@@ -597,6 +597,8 @@ def yaml_to_python_files(
         "Temporal": "temporal_connector",
         "Custom": "custom_connector",
     }
+    endpoint_calls: dict[str, list[str]] = {}
+    placed_endpoint_calls: set[tuple[str, str]] = set()
     for key, item in connector_documents.items():
         values = dict(item)
         endpoints = values.pop("endpoints", {}) or {}
@@ -636,6 +638,8 @@ def yaml_to_python_files(
             endpoint_name = endpoint_values.pop("name", endpoint_key)
             endpoint_variable = f"endpoint_{_snake(endpoint_key)}"
             writer.endpoints[endpoint_key] = (endpoint_module, endpoint_variable)
+            if entries := endpoint_values.pop("calls", None):
+                endpoint_calls[endpoint_key] = entries
             function = _function(endpoint_values, writer, endpoint_imports)
             if function is not None:
                 endpoint_values["function"] = function
@@ -949,6 +953,7 @@ def yaml_to_python_files(
 
         cross_connections = []
         error_connections = []
+        declared_calls: list[tuple[str, list[str]]] = []
         pipeline_files = []
         service_imports = [project_import]
         for pipeline_key, stream_items in pipelines.items():
@@ -967,6 +972,7 @@ def yaml_to_python_files(
                 stream_type = values.pop("type")
                 source = values.pop("source", None)
                 sources = values.pop("sources", None) or []
+                declared_calls.append((stream_key, values.pop("calls", None) or []))
                 endpoint = values.pop("endpoint", None)
                 error_stream = values.pop("errorStream", None)
                 function = _function(values, writer, pipeline_imports)
@@ -1111,6 +1117,36 @@ def yaml_to_python_files(
         for _, source_variable, _, error_variable in error_connections:
             service_body.append(f"{source_variable} | {error_variable}")
 
+        # Calls go last: caller and entry usually live in different pipelines.
+        for caller, entries in declared_calls:
+            variables = []
+            for reference in entries:
+                if reference not in stream_refs:
+                    raise ValueError(f"Unknown called SubStream {reference!r}")
+                variables.append(stream_refs[reference][2])
+            if variables:
+                imports = [f"from {package}.{stream_refs[key][1]} import {stream_refs[key][2]}"
+                           for key in (caller, *entries)]
+                for imported in dict.fromkeys(imports):
+                    if imported not in cross_imports:
+                        service_body.append(imported)
+                        cross_imports.add(imported)
+                service_body.append(f"{stream_refs[caller][2]}.calls({', '.join(variables)})")
+        for endpoint_key, entries in endpoint_calls.items():
+            variables = []
+            for reference in entries:
+                if reference in stream_refs:
+                    imported = f"from {package}.{stream_refs[reference][1]} import {stream_refs[reference][2]}"
+                    if imported not in cross_imports:
+                        service_body.append(imported)
+                        cross_imports.add(imported)
+                    variables.append(stream_refs[reference][2])
+                    placed_endpoint_calls.add((endpoint_key, reference))
+            if variables:
+                endpoint, imported = writer.ref_import(writer.endpoints, endpoint_key)
+                service_imports.append(imported)
+                service_body.append(f"{endpoint.text}.calls({', '.join(variables)})")
+
         for (
             expression,
             edge,
@@ -1163,6 +1199,10 @@ def yaml_to_python_files(
             '"""Generated pipelines."""\n',
         )
 
+    for endpoint_key, entries in endpoint_calls.items():
+        for reference in entries:
+            if (endpoint_key, reference) not in placed_endpoint_calls:
+                raise ValueError(f"Endpoint {endpoint_key!r} calls unknown SubStream {reference!r}")
     imports = [f"from .project.{project_file} import project"]
     for module in writer.registration_modules:
         imports.append(f"from .{module} import *")

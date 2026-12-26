@@ -559,12 +559,37 @@ with Split inside the body if needed. The result must be reachable in the same
 service. The entry has no business function, endpoint or extra error port.
 
 The generated service exposes a typed accessor; business makers can inject a
-narrow provider interface without declaring every call in the graph. A collector
+narrow provider interface, and calls are not drawn as graph links. A collector
 returns true when it has enough results; false keeps collecting. No message ID
 argument or copy of the graph is needed. Preserve runtime context, use deadlines
 for uncertain completion, and retain meaningful business boundaries rather than
 translating every code branch into a graph node. A visual component is not a
 callable SubStream and is not substituted for one during generation.
+
+### Declare SubStream calls
+
+`calls` says that the business function of a node uses a SubStream:
+
+```python
+decide.calls(entry)           # a node with its own function
+orders.create.calls(entry)    # the endpoint of an Input, Sink or Query
+```
+
+The generated `Dependencies` type of that function gets a typed field for each
+SubStream, named after it. Pass the value in the service wiring: the default
+maker does not build a function with dependencies. The declaration is not a
+graph link. YAML stores it as `calls` with the keys of the SubStreams, and the
+Designer shows it as **Dependencies** and as a separate layer of the graph.
+
+Validation rejects a target that is unknown, is not a SubStream, belongs to
+another service or closes a cycle of calls. It does not check that the code makes
+the call. A SubStream that nothing declares is reported as the warning
+`SA_SUBSTREAM_WITHOUT_CALLER`.
+
+Also register the call in the maker, on the environment that maker received:
+`env.RegisterSubStreamCall(s.Lookup())` in Go. The running service shows the
+registered calls in its status graph and does not start when they form a cycle.
+Registrations are not compared with `calls`.
 
 ### Native type bindings
 

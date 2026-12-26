@@ -192,6 +192,22 @@ For a YAML-only architecture, call `import_yaml_project` with workspace-relative
 source and output paths. The output must be absent or empty. Treat the resulting
 Python project as a migration candidate until validation and YAML round-trip agree.
 
+## Validation is part of the change
+
+Do not skip a check because the change looks small, and do not report work as
+finished while one is open.
+
+- After a model edit call `validate_project`. Fix every error; fix or explain
+  every warning, for example `SA_MODEL_EMPTY` or `SA_SUBSTREAM_WITHOUT_CALLER`.
+- After a code change run `make architecture-check`, `make lint` and `make test`,
+  then answer the open review units of the affected tasks. Read the cited code
+  before each verdict.
+- Never make a check pass by editing generated rules, recorded evidence or the
+  checker, by deleting a test, or by marking a task as done.
+- When a tool is unavailable, needs sign-in, or a check cannot run, tell the
+  person. Do not continue as if it had passed.
+- Name the checks you ran, their results and what is still open in the final answer.
+
 ## Architecture rules and task verification
 
 Use the shared `servicegen://authoring/architecture-rules` catalog for stable requirement IDs and the generated `make architecture-check` for implementation checks when a generated project is present. Every rule has an explicit verification status. `review_required` and `unverified` need separate evidence or review. For business implementation, inspect and maintain the affected `spec` tasks according to the implementation skill.

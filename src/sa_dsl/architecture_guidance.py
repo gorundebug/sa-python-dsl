@@ -42,9 +42,16 @@ for builds, container preparation, Docker Compose and Kubernetes; extend their
 supported hooks/profiles/values for local and test environments instead of
 creating independent build or deployment paths. Build, test, lint and generate
 code in Docker through make; do not install tools or packages on the developer's
-machine or call pytest, go test, npm, cargo or cmake there. If a target is missing
-or marked [host], add a Docker target to the root Makefile; if a tool is missing,
-add it to the Dockerfile. Test every deployment change in both Compose and
+machine or call pytest, go test, npm, cargo or cmake there. Before running any
+command by hand, run `make help` in the project root, and in the directory of the
+service when the work concerns one service: use the listed target if there is one.
+If a target is missing or marked [host], add a Docker target to the root Makefile; if a tool is missing,
+add it to the Dockerfile. In business code never lose the cause of a failure: an error
+returned or raised because of another one always wraps the original and says what was
+being done (%w in Go, raise ... from in Python, cause in TypeScript, source() in Rust,
+std::throw_with_nested in C++). Do not replace it with a general message, keep only its
+text, or ignore it; hide details only in the public response, after logging the complete
+error. Test every deployment change in both Compose and
 Kubernetes. Add databases, brokers and similar services to Kubernetes through their
 operators. See containers and kubernetesEnvironment in
 servicegen://semantics/project-surface. Before writing an endpoint handler or a

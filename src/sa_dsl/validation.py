@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Iterable
 from urllib.parse import urlsplit
 
+from .call_validation import call_warnings, validate_calls
 from .query_validation import POSTGRES_TARGETS, validate_query_bindings, validate_query_connector
 from .pulsar_validation import validate_connector as validate_pulsar_connector, validate_endpoint as validate_pulsar_endpoint
 from .model import NULL, Connector, Endpoint, Project, Service, Stream
@@ -397,6 +398,7 @@ class Validator:
         self.validate_connectors()
         self.validate_streams()
         self.validate_substreams()
+        validate_calls(self)
         self.validate_endpoint_contracts()
         self.validate_endpoint_usage()
         self.validate_functions()
@@ -2285,3 +2287,9 @@ class Validator:
 
 def validate_project(project: Project) -> list[Diagnostic]:
     return Validator(project).validate()
+
+
+def project_warnings(project: Project) -> list[dict[str, Any]]:
+    """Return advice about a valid project; it never blocks export or generation."""
+    validator = Validator(project)
+    return [] if validator.validate() else call_warnings(validator)
