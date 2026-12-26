@@ -1,3 +1,20 @@
+# Plugin 0.1.62 / SDK v0.2.212 release
+
+Declared SubStream calls across the six SDKs, graph visualization, updated
+architecture guidance and Docker check targets. The coordinated release
+completed across 22 repositories. Runtime pin `726d66a81bf47557fd10ca9120600340d2401f4f`. JetBrains 0.1.59
+and VS Code 0.1.51 share managed CLI 0.1.41 and embedded Designer 0.1.40.
+All five artifacts are public with matching SHA-256 digests and 84 matching
+runtime files across the wheel and both IDE packages. Designer MR !345 is
+merged into beta and master. Both sites serve verified immutable assets and
+the updated browser wheel.
+
+96 focused DSL tests, 35 focused Designer tests and installed MCP handshake
+(29 tools, 11 resources) passed. Heavy checks were not repeated. The existing
+nested model_go unknown-revision messages from mixed-example go mod tidy -e
+remain. AWS beta and production passed generation, status, ZIP download and
+public capabilities checks using identical immutable images.
+
 # Plugin 0.1.61 release
 
 Updated the MCP gRPC recipe to explain request deadlines and use of generated
