@@ -161,6 +161,9 @@
           "query": {
             "supported": true
           },
+          "transaction": {
+            "supported": true
+          },
           "source": {
             "supported": false,
             "reason": "PostgreSQLUserver endpoints require Query, not Input or Sink."

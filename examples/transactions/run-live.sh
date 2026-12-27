@@ -54,6 +54,23 @@ typescript)
         npm_config_update_notifier=false npx --no-install tsc --build tsconfig.test.json
         node --conditions=test --test --enable-source-maps "dist-test/test/**/*.test.js"'
     ;;
+cpp-userver)
+    # The image has the toolchain: make -C cppservicelib test-postgresql builds it and fills its Conan cache
+    image=${SA_TRANSACTION_CPP_USERVER_IMAGE:-cppservicelib-build}
+    dsn="postgresql://postgres@$name:5432/transfers"
+    set -- -e "ACCOUNTS_CONNECTION_STRING=$dsn" -e CPPSERVICELIB_ENABLE_POSTGRESQL=True -e CCACHE_DIR=/ccache \
+        -e CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-4}" -v sa-example-cpp-userver-ccache:/ccache \
+        -v "${SA_TRANSACTION_CPP_USERVER_CONAN:-cppservicelib_cppservicelib-conan2}:/conan" -v "$workspace/cppservicelib:/sdk:ro"
+    check='cp -r /overlay/. transferworker/; cd transferworker
+        printf "\ninclude(live/live_test.cmake)\n" >> CMakeLists.txt
+        bash /sdk/scripts/conan-install.sh Debug /build/conan
+        cmake -S . -B /build/service -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFETCH_CPP_DEPENDENCIES=OFF \
+            -DSERVICELIB_SOURCE_DIR=/sdk -DCMAKE_TOOLCHAIN_FILE="$(cat /build/conan/toolchain.path)" \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        cmake --build /build/service
+        ctest --test-dir /build/service --output-on-failure
+        /build/service/live_transfers'
+    ;;
 *) echo "No handlers for $language" >&2; exit 2 ;;
 esac
 
