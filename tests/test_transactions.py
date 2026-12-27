@@ -1,4 +1,5 @@
 """Transaction and Statement in the model: shape, round trip and capability."""
+import json
 import runpy
 import unittest
 from pathlib import Path
@@ -12,7 +13,7 @@ from sa_dsl.code_generation import to_api_document
 from sa_dsl.connector_directions import direction_capabilities, supports_transactions
 from sa_dsl.graph_view import view_graph
 from sa_dsl.importer import yaml_to_python_files
-from sa_dsl.transaction_guidance import availability
+from sa_dsl.transaction_guidance import availability, transactions
 
 
 def fixture():
@@ -64,6 +65,12 @@ class TransactionModelTest(unittest.TestCase):
         self.assertEqual(("Statement", "Rows"), (streams["debit"]["type"], streams["debit"]["queryOperation"]))
         generated = yaml_to_python_files(rendered, "transfers_architecture")
         self.assertEqual(document, yaml.safe_load(python_files_to_yaml(generated.files, generated.entrypoint)))
+
+    def test_guidance_names_the_limitations_of_languages(self):
+        limitations = transactions()["limitations"]
+        self.assertIn("cannot interrupt", limitations["Rust"])
+        self.assertIn("ReadCommitted", limitations["CppUserver"])
+        self.assertIn("limitations", json.dumps(transactions()))
 
     def test_api_document(self):
         document = to_api_document(fixture()[0].to_document())

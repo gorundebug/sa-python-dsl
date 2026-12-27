@@ -65,7 +65,7 @@ cpp-userver)
         printf "\ninclude(live/live_test.cmake)\n" >> CMakeLists.txt
         bash /sdk/scripts/conan-install.sh Debug /build/conan
         cmake -S . -B /build/service -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFETCH_CPP_DEPENDENCIES=OFF \
-            -DSERVICELIB_SOURCE_DIR=/framework -DCMAKE_TOOLCHAIN_FILE="$(cat /build/conan/toolchain.path)" \
+            -DSERVICELIB_SOURCE_DIR=/sdk -DCMAKE_TOOLCHAIN_FILE="$(cat /build/conan/toolchain.path)" \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
         cmake --build /build/service
         ctest --test-dir /build/service --output-on-failure

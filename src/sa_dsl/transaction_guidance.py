@@ -44,6 +44,10 @@ def transactions() -> dict:
             "Actions outside the connection, such as a broker, HTTP or another store, are not undone by a rollback.",
             "A Transaction cannot be called from a Temporal Workflow. Call it from an Activity.",
         ],
+        "limitations": {
+            "Rust": "sqlx cannot interrupt a statement that is already running. After a deadline or a cancellation the call returns and the connection is closed, but the server may keep the locks until that statement ends; then the transaction is rolled back. Set statement_timeout in the database when long statements must stop earlier.",
+            "CppUserver": "The client always names an isolation level. Without isolation_level it is ReadCommitted, even when the database has another default; state the level in the model when that matters.",
+        },
         "modeling": "Keep the nodes of the body business stages: a lock, a guard read or a write that has a name in the process. Do not turn every SQL expression into a node.",
         "example": "examples/transactions in the sa-python-dsl repository",
     }
