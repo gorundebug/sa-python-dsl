@@ -91,7 +91,7 @@ EXAMPLES: dict[str, dict[str, tuple[str, list[tuple[str, str]]]]] = {
             ("  public async beginRequest(", "      }"),
             ("      return { context: context.bounded(", "  }"),
             ("  public async consumeMessage(", "<    const items: OrderItem[]"),
-            ("    const itemResults: OrderItemResult[] = [];", "<      let status = orderState.status"),
+            ("    const itemResults: OrderItemResult[] = [];", "<        let status = orderState.status"),
             ("      writeJsonResponse(handlerData.response", "<}"),
         ]),
         "grpc-endpoint": ("inventoryservice/src/internal/functions/endpoint/process-order-item-source.ts",
