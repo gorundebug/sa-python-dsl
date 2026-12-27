@@ -1,3 +1,19 @@
+# Plugin 0.1.64 / SDK v0.2.214 release
+
+PostgreSQL Transaction and Statement support for all six SDKs, code generation,
+typed Python model, Designer and MCP guidance. The coordinated release completed
+across 22 repositories. Runtime pin `8d392b3f33925a5688cf12166037834ed5571b3f`. JetBrains 0.1.61 and VS Code 0.1.53
+share managed CLI 0.1.43 and embedded Designer 0.1.42. All five artifacts are
+public with matching SHA-256 digests and 81 matching runtime files. Designer MR
+!351 is merged into beta and master. Both sites serve verified immutable assets
+and the updated browser wheel. The previously pending 0.1.63 release is public.
+
+110 focused DSL tests, 39 focused Designer tests and installed MCP handshake
+(29 tools, 11 resources) passed. Heavy checks were not repeated. The existing
+nested model_go unknown-revision messages from mixed-example go mod tidy -e
+remain. AWS beta and production passed generation, status, ZIP download and
+public capabilities checks using identical immutable images.
+
 # Plugin 0.1.62 / SDK v0.2.212 release
 
 Declared SubStream calls across the six SDKs, graph visualization, updated

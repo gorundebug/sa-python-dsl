@@ -1,0 +1,73 @@
+{
+  "pluginVersion": "0.1.64",
+  "runtimePin": "8d392b3f33925a5688cf12166037834ed5571b3f",
+  "designerVersion": "0.1.42",
+  "managedCliVersion": "0.1.43",
+  "sdkRelease": "v0.2.214",
+  "generatorCommit": "8c8faa343e2f81c335894e8793b92ec2b2830585",
+  "designerMergeRequest": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/351",
+  "artifacts": {
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "4d4801c06e79059ea78c587112cc5fc7e08a769f6314075aeb316d7956718caf",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.64"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.64.zip",
+      "sha256": "8e1f8b045c29a8a67b705f8faeb72bf922bdebd6a99031764f07bd43b908703d",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.64"
+    },
+    "codex": {
+      "file": "service-architect-codex-0.1.64.zip",
+      "sha256": "8e1f8b045c29a8a67b705f8faeb72bf922bdebd6a99031764f07bd43b908703d",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.64"
+    },
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.61.zip",
+      "sha256": "675ea4cd1861f49a7ac51d13de8e2efed186580f0cf91a3d8ea88a5fbfe1a649",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.61"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.53.vsix",
+      "sha256": "6e7d7f230a8827985f3804c3b3fafe6f84c99d06bd077348241d8f67a6a8fc6b",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.53"
+    }
+  },
+  "checks": {
+    "coordinatedRepositories": 22,
+    "focusedDSLTests": 110,
+    "focusedDesignerTests": 39,
+    "installedMCP": {
+      "tools": 29,
+      "resources": 11,
+      "status": "pass"
+    },
+    "runtimeSourceParity": {
+      "status": "pass",
+      "files": 81
+    },
+    "githubArtifactDigestParity": "pass",
+    "designerBetaAndProductionAssetParity": "pass",
+    "designerBrowserWheelParity": "pass",
+    "designerAssetHashes": {
+      "designer.js": "73cd305dbf090fe844ffc420de1edebe825a99c1fd2c6cee855aca8bcddb2392",
+      "designer.css": "bc0dcc406ef3da3854755e877671ca71d5d21df9c3619fe1e5948756d02adccc"
+    },
+    "canonicalModelParity": "pass",
+    "runtimeContractExamples": "pass",
+    "heavyChecksRepeated": false,
+    "mixedExampleGoModTidy": "Existing unknown-revision messages for nested model_go modules during go mod tidy -e; release script completed."
+  },
+  "generatorDeployment": {
+    "beta": "verified",
+    "production": "verified",
+    "sameImmutableDigests": true,
+    "controlPlaneDigest": "sha256:f3b750bb9f91ef4dafc3cfb39c08848ff54f486e04bdf7fd74d813014eefd71e",
+    "generationWorkerDigest": "sha256:f9f94fa76d92686d123b6c982421c7f120fe8037e6e27c2f001097280ca87f4b"
+  }
+}
