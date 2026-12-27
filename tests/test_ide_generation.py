@@ -86,9 +86,12 @@ def test_generation_executes_installed_project_hook_with_explicit_environment(tm
         '#!/usr/bin/env bash\nset -euo pipefail\n'
         'test "${PROJECT_FORMAT_IMAGE:-}" = pinned-fixture-image\n'
         'test "${SERVICE_ARCHITECT_API_KEY-unset}" = unset\n'
+        'test "${DOCKER_HOST:-}:${SERVICEGEN_MERGE_FORMAT:-}" = unix:///fixture.sock:0\n'
         'if [[ "$1" == 0 ]]; then printf "project hook ran\\n" > "$SERVICEGEN_PROJECT_DIR_OVERRIDE/hook.txt"; fi\n'
     )
     monkeypatch.setenv("PROJECT_FORMAT_IMAGE", "pinned-fixture-image")
+    monkeypatch.setenv("DOCKER_HOST", "unix:///fixture.sock")
+    monkeypatch.setenv("SERVICEGEN_MERGE_FORMAT", "0")
     monkeypatch.setenv("SERVICE_ARCHITECT_API_KEY", "not-for-the-hook")
     monkeypatch.setenv("SERVICEGEN_MERGE_ENV_ALLOWLIST", "PROJECT_FORMAT_IMAGE")
     with patch("sa_dsl.ide_generation.generate_project_archive", side_effect=archive_writer(generated_archive().content)):

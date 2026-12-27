@@ -38,7 +38,15 @@ from .semantic_diff import document_revision
 
 PREVIEWS_RELATIVE_PATH = ".service-architect/previews"
 PREVIEW_TTL_SECONDS = 15 * 60
-MERGE_TIMEOUT_SECONDS = 5 * 60
+# The first merge may also build the formatter images.
+MERGE_TIMEOUT_SECONDS = 15 * 60
+# The merge formats sources in Docker. These names select the Docker daemon, the
+# package proxy and the formatting switch; none of them holds a credential.
+MERGE_ENVIRONMENT = (
+    "HOME", "LANG", "LC_ALL", "PATH", "TMPDIR",
+    "DOCKER_CERT_PATH", "DOCKER_CONFIG", "DOCKER_CONTEXT", "DOCKER_HOST", "DOCKER_TLS_VERIFY",
+    "DEPENDENCY_PROXY_DIR", "SERVICEGEN_MERGE_FORMAT",
+)
 MAX_ARCHIVE_FILES = 100_000
 MAX_ARCHIVE_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
 _PREVIEW_ID = re.compile(r"^[A-Za-z0-9_-]{20,128}$")
@@ -402,7 +410,7 @@ def _run_merge(
     command.extend(["--report-json", str(report_path), str(archive_path)])
     environment = {
         key: os.environ[key]
-        for key in ("HOME", "LANG", "LC_ALL", "PATH", "TMPDIR")
+        for key in MERGE_ENVIRONMENT
         if key in os.environ
     }
     # Hooks may need project-specific reproducible build inputs, but generation

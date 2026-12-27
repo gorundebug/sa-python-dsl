@@ -28,7 +28,7 @@
       "requirement": "Generator-owned language code must be regenerated from its declared model and contracts. Generated Go source is formatted before recording its integrity fingerprint. A remaining fingerprint difference requires review.",
       "remediation": "Compare the changed source with fresh generator output and regenerate changes to the runtime wiring or contracts.",
       "verificationMode": "enforced",
-      "coverage": "Exact source fingerprint detects changes to generator-owned source. The generated Go baseline is a gofmt fixed point; TypeScript HTTP contract imports follow the workspace formatting configuration. The checker does not infer semantic equivalence for arbitrary source changes."
+      "coverage": "Exact source fingerprint detects changes to generator-owned source. The merge formats generator-owned source with the pinned formatters and records the digests of the formatted files. The checker does not infer semantic equivalence for arbitrary source changes."
     },
     {
       "id": "SA-TASK-001",
