@@ -8,10 +8,10 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGNER = ROOT.parent / "service_architect" / "service_architect_vue3"
-VERSION = "0.1.41"
+VERSION = "0.1.42"
 SOURCE = DESIGNER / "public" / "mcp-ui" / VERSION
 ASSET_DIGESTS = {
-    "designer.js": "b26e235535a4759b2961b60f7f036fe0802defba278ce05359c9b2c65773f448",
+    "designer.js": "73cd305dbf090fe844ffc420de1edebe825a99c1fd2c6cee855aca8bcddb2392",
     "designer.css": "bc0dcc406ef3da3854755e877671ca71d5d21df9c3619fe1e5948756d02adccc",
 }
 DESTINATIONS = (
