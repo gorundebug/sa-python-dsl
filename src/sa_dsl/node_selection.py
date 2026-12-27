@@ -20,7 +20,7 @@ NODE_SELECTION: Mapping[str, Any] = {
     "externalEffect": {
         "rule": "A stage whose purpose is to reach an external system is modeled with an endpoint, so the destination, protocol, address and operation stay visible in the model and in the connector catalogue.",
         "transport": "HTTP, gRPC, Kafka, NATS, JetStream, RabbitMQ, RedisStreams, Pulsar, Temporal and Custom endpoints reject Query and support Sink; they support Input wherever the selected runtime adapter allows it, which is not every language.",
-        "storage": "PostgreSQL and S3 endpoints support Query only, and reject Input and Sink in every language. A database write or an object upload is therefore a Query, never a Sink.",
+        "storage": "PostgreSQL and S3 endpoints support Query, a PostgreSQL endpoint can also hold the options of a Transaction, and both reject Input and Sink in every language. A database write or an object upload is therefore a Query, or a Statement when it must commit together with others, never a Sink.",
         "perLanguage": "Verify the selected language before relying on a direction: servicegen://authoring/connector-capabilities carries directionCapabilities, and servicegen://workspace/current/capabilities carries what the installed generator supports.",
         "consequence": "An external effect performed inside a Process leaves no connector, no endpoint and no destination in the model. It is invisible to review, to the architecture diff and to the generated diagram, and the capability it uses is the only remaining evidence.",
         "exception": "Access that is incidental to a cohesive business stage, and owned by that stage, may stay inside it. The test is whether the external system is the point of the stage or an implementation detail of a decision the stage makes.",
@@ -111,6 +111,13 @@ NODE_SELECTION: Mapping[str, Any] = {
             "chooseProcess": "Storage access is incidental to a cohesive business stage that owns it.",
             "trap": "A node per SQL statement turns the graph into an access log. Model the storage interaction that has business meaning, and model it rather than hiding it.",
             "transactions": "Operations that must commit together are Statements of one Transaction, not several Query nodes: each Query commits on its own. See transactions in servicegen://semantics/query.",
+        },
+        "Query vs Transaction": {
+            "question": "Must this operation commit together with another one?",
+            "chooseQuery": "No. One operation commits on its own.",
+            "chooseTransaction": "Yes. The operations are Statements in the body of one Transaction, and the caller decides to commit or roll back.",
+            "trap": "Two Query nodes in a row are two commits: a failure of the second leaves the first one written.",
+            "recipe": "servicegen://patterns/storage-transaction",
         },
         "Split vs FlatMapIterable": {
             "question": "Are the outputs the same message, or elements of a collection?",

@@ -86,6 +86,11 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
             "then": ["validate_project", "the build and test targets"],
             "done": "The interaction is one operation of the seven, a transactional unit was not split into several nodes, and the selected runtime's limits for this backend are known.",
         },
+        "added a transaction": {
+            "read": ["servicegen://semantics/query, the transactions section: rules, decision and limitations of the selected language", "servicegen://patterns/storage-transaction"],
+            "then": ["validate_project", "the build and test targets", "a test against a real database: commit, rollback of a business failure, a failed Statement and a conflict"],
+            "done": "Every path of the body, error outputs included, reaches the result. The caller declares and registers the call, decides for every kind of result, answers only after the call has returned, and handles a conflict and an unknown outcome on purpose. No action outside the connection is expected to roll back.",
+        },
         "answered a review unit": {
             "read": ["the rule requirement and evidence question in the issued unit; open the cited artifact locations"],
             "then": ["record the answer using answer_review_item or the generated architecture-check --review-answer command; inspect the current queue"],

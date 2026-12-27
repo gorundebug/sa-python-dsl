@@ -373,6 +373,13 @@ Empty success emits zero values. If a callable SubStream awaits a reply, define
 the application's empty/error reply or use a caller deadline; routing an error
 does not itself return a SubStream result.
 
+Operations that must commit together are Statements of one Transaction. Read
+`transactions` in `servicegen://semantics/query` before you write the caller: its
+collector returns Continue, Commit or Rollback, the commit is executed after the
+collector, so answer after the call has returned. Decide what to do after a
+conflict and after an unknown outcome. Pass on the received context, because it
+carries the transaction, and check the limitations of the selected language.
+
 Create shared pools and native clients through service infrastructure makers,
 as for gRPC. Endpoints reuse them; main and per-request handlers do not create
 clients. Preserve native resource ownership through service shutdown, release

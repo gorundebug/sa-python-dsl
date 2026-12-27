@@ -12,6 +12,7 @@ PATTERN_CATALOG: Mapping[str, dict[str, Any]] = {
         "topics": [
             "kafka-processing",
             "storage-query",
+            "storage-transaction",
             "parallel-request-aggregation",
             "service-to-service-call",
             "iterable-worker-aggregation",
@@ -33,6 +34,14 @@ PATTERN_CATALOG: Mapping[str, dict[str, Any]] = {
         "semanticsResource": "servicegen://semantics/query",
         "exampleResources": ["servicegen://examples/query-postgresql", "servicegen://examples/query-s3"],
         "acceptance": "Validate/export the Python model, then verify generation, compilation and native execution with selected capabilities. An authoring recipe is not runtime acceptance.",
+    },
+    "storage-transaction": {
+        "intent": "Commit or roll back several storage operations together.",
+        "prerequisites": ["PostgreSQL connector", "typed argument and result", "runtime secrets"],
+        "topology": ["caller with a function", "Transaction", "one Statement per operation", "Error of every Statement mapped to the result type", "Merge as the result", "Merge >> Transaction"],
+        "decisions": ["isolation level", "which results commit", "retry after a conflict", "unknown outcome", "deadline of the call"],
+        "antiPatterns": ["several Query nodes that must commit together", "a Statement error that does not reach the result", "replying to the client in the collector", "expecting a broker or HTTP call to roll back", "one Statement for each SQL expression"],
+        "semanticsResource": "servicegen://semantics/query",
     },
     "kafka-processing": {
         "intent": "Consume broker messages, process them, and optionally publish results.",
@@ -116,6 +125,12 @@ REVIEW_CHECKLIST = {
         "Changing a handler stage does not alter another handler; shared factories create fresh instances",
         "No artificial merge of unrelated inputs or reply-routing machinery to undo it",
         "Endpoint consolidation is deliberate and limited to one request/response contract; genuine shared business boundaries remain explicit",
+    ],
+    "transactions": [
+        "Operations that must commit together are Statements of one Transaction; a sequence of Query nodes was not left where a partial write is wrong",
+        "Every path of a transaction body, error outputs included, reaches its result, and the collector decides for every kind of result",
+        "The caller answers after the call has returned, and treats a conflict and an unknown outcome on purpose",
+        "The body has no broker, HTTP or other external action that is expected to roll back",
     ],
     "framework": [
         "Before external integration implementation, local/test substitution without changing business logic was checked; if substitution required rewriting the application process, the dependency boundary was reconsidered",

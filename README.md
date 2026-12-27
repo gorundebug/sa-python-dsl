@@ -575,13 +575,15 @@ decide.calls(entry)           # a node with its own function
 orders.create.calls(entry)    # the endpoint of an Input, Sink or Query
 ```
 
+A Transaction is called and declared in the same way.
+
 The generated `Dependencies` type of that function gets a typed field for each
 SubStream, named after it. Pass the value in the service wiring: the default
 maker does not build a function with dependencies. The declaration is not a
 graph link. YAML stores it as `calls` with the keys of the SubStreams, and the
 Designer shows it as **Dependencies** and as a separate layer of the graph.
 
-Validation rejects a target that is unknown, is not a SubStream, belongs to
+Validation rejects a target that is unknown, is not a SubStream or Transaction, belongs to
 another service or closes a cycle of calls. It does not check that the code makes
 the call. A SubStream that nothing declares is reported as the warning
 `SA_SUBSTREAM_WITHOUT_CALLER`.
@@ -590,6 +592,25 @@ Also register the call in the maker, on the environment that maker received:
 `env.RegisterSubStreamCall(s.Lookup())` in Go. The running service shows the
 registered calls in its status graph and does not start when they form a cycle.
 Registrations are not compared with `calls`.
+
+## Transactions
+
+A Transaction is called like a SubStream, but its body runs in one database
+transaction. Each Statement in the body is one operation of that transaction:
+
+```python
+options = database.transaction_endpoint("Save options", isolation_level="Serializable",
+                                        function=Function("SaveOptions"))
+tx = body.transaction("Save", endpoint=options, value_type=order)
+insert = body.statement("Insert", source=tx, value_type=saved, query_operation="Rows",
+                        function=Function("Insert"))
+insert >> tx
+caller.calls(tx)
+```
+
+The caller decides: for every result its collector returns Continue, Commit or
+Rollback. Lead the error outputs of the Statements to the result too. PostgreSQL
+is supported in all six targets. See [the complete example](examples/transactions).
 
 ### Native type bindings
 

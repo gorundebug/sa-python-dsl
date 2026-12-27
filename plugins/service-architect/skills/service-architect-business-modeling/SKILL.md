@@ -104,9 +104,9 @@ keep different contracts separate. This is an API design decision, not permissio
 to merge existing independent handlers. Real business joins, fan-out and callable
 SubStreams remain valid when they serve an explicit process purpose.
 
-A pipeline must have an identifiable trigger: endpoint, schedule, SubStream caller
-or startup/CLI invocation. Document that role in the model. Declare SubStream
-calls in `calls` of the node or endpoint that invokes them: the diagram draws only
+A pipeline must have an identifiable trigger: endpoint, schedule, SubStream or
+Transaction caller, or startup/CLI invocation. Document that role in the model.
+Declare these calls in `calls` of the node or endpoint that invokes them: the diagram draws only
 declared calls. Do not invent a caller for a startup-only call.
 
 Carry real typed inputs and results between stages. Do not pass only an ID while

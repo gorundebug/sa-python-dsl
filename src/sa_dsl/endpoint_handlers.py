@@ -31,7 +31,7 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
         "asyncOutliving": "Asynchronous send callbacks can outlive EndRequest. Do not release state they still capture.",
     },
     "methods": {
-        "BeginRequest": "Acquire what the request needs and return (context, state, error). It is the right place to open a resource whose lifetime is the request, including a transaction. Release on its own failure path.",
+        "BeginRequest": "Acquire what the request needs and return (context, state, error). It is the right place to open a resource whose lifetime is the request. Release on its own failure path. Do not open a database transaction here to join several nodes: model a Transaction, see transactions in servicegen://semantics/query.",
         "ConsumeMessage": "The admitted message. On a source it converts and emits into the graph; on a sink it converts the outgoing value and calls Send. Returning an error ends the request and skips Eof.",
         "Eof": "End of the inbound message stream. For unary and server-streaming it is called once, right after the single successful ConsumeMessage; for client-streaming and bidirectional it is called when the client closes its send side. It is not called if ConsumeMessage returned an error.",
         "EndRequest": "Finalise. It receives the error that stopped the pipeline, or nothing on success. Whether it may return an error differs by connector; see differences below.",

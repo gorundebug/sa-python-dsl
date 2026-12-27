@@ -158,7 +158,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "rules": [
                 "Connect the body through ordinary operators and bind its result producer with result >> entry.",
                 "Keep each callable body in its own named pipeline, with fresh nodes; reuse business functions or factories rather than handler nodes.",
-                "The body must not reply directly to a transport Input or enter another SubStream. Return only through its own entry; the caller completes its transport request. This includes Error branches and Split outputs, but does not forbid modeled Sink operations inside the body.",
+                "The body must not reply directly to a transport Input or enter another SubStream or Transaction. Return only through its own entry; the caller completes its transport request. This includes Error branches and Split outputs, but does not forbid modeled Sink operations inside the body.",
                 "The entry value_type describes the input argument; the result type comes from its result source.",
                 "A substream belongs to one service. It is not a connector, a visual component, or a copy of the graph per call.",
                 "Expose named typed service accessors; business functions can declare their own narrow dependency interfaces next to custom makers.",
@@ -166,7 +166,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
                 "The declaration adds a typed field to the caller's Dependencies in a newly generated function file; the field has the entry's name. An existing function file is yours and is not changed: add the field there yourself. Fill the field in your maker closure from the typed service accessor.",
                 "In that maker also register the call on the environment it received: env.RegisterSubStreamCall(s.Lookup()) in Go, registerSubStreamCall in TypeScript and C++, register_substream_call in Python and Rust. The status graph of the running service shows registered calls, and startup rejects a duplicate, a SubStream that is not in the graph and a cycle. Registrations are not compared with calls in the model.",
                 "Makers run before the streams of the graph exist. Capture and register the accessor there, but do not invoke it until the service processes messages. The order in which streams are created does not matter for a call.",
-                "Validation follows declared calls only: the target must be a SubStream of the same service, and calls must not form a cycle. Warnings name an entry without a declared caller and a caller that needs the same pool as the body it waits for.",
+                "Validation follows declared calls only: the target must be a SubStream or Transaction of the same service, and calls must not form a cycle. Warnings name an entry without a declared caller and a caller that needs the same pool as the body it waits for.",
                 "A declaration does not prove that the code makes the call, and an undeclared call still works. It is only invisible to these checks and to the diagram.",
                 "Do not use a string-based runtime registry to find an entry.",
                 "Use the owning language's typed Consume/consume method and collector interface or function adapter. The collector returns a boolean: false keeps receiving, true completes this call; context cancellation also ends the wait. Await asynchronous language APIs.",

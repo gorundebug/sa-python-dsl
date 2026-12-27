@@ -101,6 +101,43 @@ result = pipeline.merge("Selected Quote Result", sources=(quote, review))
 result >> entry
 '''),
     },
+    "storage-transaction": {
+        "useWhen": ["Several operations of one database must commit together or not at all."],
+        "avoidWhen": ["One operation is enough; use Query.", "The operations belong to different stores, or to a store and a broker; a transaction does not cover both."],
+        "contracts": {
+            "types": "value_type of the Transaction is the argument. The type of the node connected back to it is the result. The errors of the Statements are mapped to that result type.",
+            "cardinality": "Emit one result per call. The collector may ask for more results with Continue.",
+            "execution": "The body runs on one connection, which is held until the decision. SaveOrder is the caller, and it runs outside the transaction.",
+            "correlation": "Pass the received context on: it carries the transaction to the Statements.",
+            "completion": "SaveOrder commits a saved order and rolls back a failed one. It answers after the call has returned, because the commit is executed after the collector.",
+            "failure": "A failed Statement reaches the result through its error output, and the caller rolls back. The SDK does not repeat a call: SaveOrder decides what to do after a conflict or an unknown outcome.",
+        },
+        "example": _example('''
+database = project.postgresql_bun_connector("Orders", connections_count=10, operation_timeout_ms=5000)
+options = database.transaction_endpoint("Save order options", isolation_level="Serializable",
+                                        function=Function("SaveOrderOptions"))
+failure = project.error_type("OrderFailure")
+
+entry = pipeline.substream("Place Order", value_type=value)
+save = pipeline.process("Save Order", source=entry, value_type=value,
+                        function=Function("SaveOrder", module=LOCAL_MODULE))
+save >> entry
+
+body = service.pipeline("Order Transaction")
+tx = body.transaction("Order Transaction", endpoint=options, value_type=value)
+reserve = body.statement("Reserve Stock", source=tx, value_type=value, query_operation="Execute",
+                         function=Function("ReserveStock", module=LOCAL_MODULE))
+insert = body.statement("Insert Order", source=reserve, value_type=value, query_operation="Rows",
+                        function=Function("InsertOrder", module=LOCAL_MODULE))
+outcomes = [insert]
+for statement in (reserve, insert):
+    failed = body.error(statement.name + " Failure", source=statement, value_type=failure)
+    outcomes.append(body.map(statement.name + " Failed", source=failed, value_type=value,
+                             function=Function("FailedOrder", module=LOCAL_MODULE)))
+body.merge("Order Outcome", sources=outcomes) >> tx
+save.calls(tx)
+'''),
+    },
     "failure-compensation": {
         "useWhen": ["A failure changes the business outcome or requires an explicit compensating action."],
         "avoidWhen": ["The error is handled entirely within a stage.", "A durable multi-step compensation is being mistaken for local rollback."],
@@ -394,6 +431,7 @@ _OBJECTS = {
     "broadcast-fan-out": ("substream", "split", "process"),
     "iterable-worker-aggregation": ("substream", "flat-map-iterable", "map", "process"),
     "conditional-routing": ("case", "when", "merge"),
+    "storage-transaction": ("transaction", "statement", "error", "merge"),
     "failure-compensation": ("process", "error", "map", "merge"),
     "bounded-feedback": ("merge", "case", "when", "cycle-link"),
     "temporal-sequential": ("temporal-endpoint", "input", "sink"),

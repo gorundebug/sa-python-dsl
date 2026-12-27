@@ -72,6 +72,11 @@ class TransactionModelTest(unittest.TestCase):
         self.assertIn("ReadCommitted", limitations["CppUserver"])
         self.assertIn("limitations", json.dumps(transactions()))
 
+    def test_guidance_explains_the_decision_in_every_supported_language(self):
+        languages = {target["name"] for target in direction_capabilities()["languages"]
+                     if supports_transactions(target["name"])}
+        self.assertEqual(languages, set(transactions()["decision"]) - {"rule"})
+
     def test_api_document(self):
         document = to_api_document(fixture()[0].to_document())
         streams = {stream["name"]: stream for stream in document["streams"]}

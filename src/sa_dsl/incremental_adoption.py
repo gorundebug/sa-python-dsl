@@ -76,7 +76,7 @@ INCREMENTAL_ADOPTION: Mapping[str, Any] = {
     "verification": {
         "enforced": [
             "A SubStream has no endpoint and no function, exactly one body consumer, and a result source that is reachable from its body and belongs to the same service.",
-            "A body that leaves its service, enters another SubStream or answers a transport Input is a diagnostic.",
+            "A body that leaves its service, enters another SubStream or Transaction, or answers a transport Input is a diagnostic.",
         ],
         "notEnforced": [
             "Deadlines, completion conditions and the deadlock hazard at a ported call site.",

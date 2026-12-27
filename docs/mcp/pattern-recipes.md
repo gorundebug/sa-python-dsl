@@ -22,6 +22,7 @@ runtime supports every combination.
 | `broadcast-fan-out` | Deliver each value to independent observers | Split neither expands a collection nor waits for all results |
 | `iterable-worker-aggregation` | Expand a collection and collect invocation-local results | The business collector decides completion and partial failure |
 | `conditional-routing` | Select one ordered alternative | When does not evaluate its own predicate |
+| `storage-transaction` | Commit several storage operations together | The caller decides; an external action is not rolled back |
 | `failure-compensation` | Explicit error routing and recovery | Error routes an already-typed failure; it does not convert it |
 | `bounded-feedback` | Revisit a stage through CycleLink | Business code must implement and test the termination bound |
 | `temporal-sequential` | Call durable Activities in order | Side effects belong in Activities, not Workflow code |

@@ -133,6 +133,12 @@ selects the native library and the endpoint selects the operation. Get/Put are
 endpoint operations, not new stream kinds; SQL RETURNING uses Rows. Discover the
 exact factory and endpoint signature through the live API catalog.
 
+Each Query commits on its own. When several operations must commit together, use a
+Transaction with one Statement per operation: read `transactions` in
+`servicegen://semantics/query` and `servicegen://patterns/storage-transaction`.
+Lead every path of the body, error outputs included, to its result, and declare
+the caller with `calls`.
+
 Model request/result/error types and the visible request producer. Query can
 emit zero or many results; EndRequest receives the result collector and may emit
 an application-defined completion. Do not create a completion port or assume an
