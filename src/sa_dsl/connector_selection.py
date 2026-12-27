@@ -67,8 +67,8 @@ CONNECTOR_SELECTION: Mapping[str, Any] = {
         "verified": "This is checked: an endpoint on a connector the language pack does not carry is reported, naming the connector and the target.",
     },
     "direction": {
-        "storage": "PostgreSQL and S3 endpoints serve Query only, in every language, and reject Input and Sink.",
-        "transactionalUnit": "Modeling storage as Query has a limit: the endpoint operations include no transaction, so several statements that must commit together cannot become several Query nodes. Such a stage stays a Process, which is why transactional storage work legitimately has no connector in the model. The transactions section of servicegen://semantics/query covers what is possible within one endpoint.",
+        "storage": "PostgreSQL and S3 endpoints serve Query, and PostgreSQL also Transaction. In every language they reject Input and Sink.",
+        "transactionalUnit": "Each Query commits on its own. Operations that must commit together are Statements of one Transaction, whose endpoint belongs to the PostgreSQL connector. S3 has no transactions. See transactions in servicegen://semantics/query.",
         "transport": "Every other connector rejects Query. A transport endpoint is an Input or a Sink.",
         "consequence": "There is no such thing as a database Sink or an HTTP Query. The connector class decides the node type, which is why the boundary and the node are one decision.",
         "nodeResource": "servicegen://semantics/node-selection",

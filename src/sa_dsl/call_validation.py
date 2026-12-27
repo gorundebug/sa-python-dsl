@@ -37,6 +37,7 @@ def validate_calls(validator: Validator) -> None:
             path = f"$.dataConnectors.{endpoint.connector.key}.endpoints.{endpoint.key}.calls"
             services = {user.service.key for user in validator.streams.values() if user.endpoint is endpoint}
             _targets(validator, endpoint, path, "endpoint", services)
+    _workflow_transactions(validator)
     _cycles(validator)
 
 
@@ -94,10 +95,39 @@ def _called(stream: Stream) -> list[Stream]:
     return [entry for entry in calls if entry.type in CALLABLE_TYPES and entry.service is stream.service]
 
 
+def _workflow_transactions(validator: Validator) -> None:
+    """Workflow code must be deterministic, so only an Activity may open a transaction."""
+    from .validation import UNSUPPORTED
+
+    for start in validator.streams.values():
+        if (start.type != "Input" or start.endpoint is None
+                or start.endpoint.properties.get("temporalExecutionType") != "Workflow"):
+            continue
+        visited: set[str] = set()
+        pending = [start]
+        while pending:
+            stream = pending.pop()
+            if stream.key in visited or (stream.type == "Input" and stream is not start):
+                continue
+            visited.add(stream.key)
+            for entry in _called(stream):
+                if entry.type != "Transaction":
+                    pending.append(entry)
+                    continue
+                validator.add(UNSUPPORTED, "capability",
+                              f"Transaction {entry.name!r} cannot run in the Temporal Workflow {start.name!r}; "
+                              "call it from an Activity",
+                              validator.stream_path(stream), "stream", stream.name,
+                              feature="transaction", reference=entry.key)
+            pending.extend(validator.normal_consumers[stream.key])
+            pending.extend(validator.error_consumers[stream.key])
+
+
 def _cycles(validator: Validator) -> None:
     from .validation import INVALID_CYCLE
 
-    adjacency = {entry.key: list(dict.fromkeys(called.key for stream in _body(validator, entry)
+    # The endpoint function of a Transaction runs within its call.
+    adjacency = {entry.key: list(dict.fromkeys(called.key for stream in [entry, *_body(validator, entry)]
                                                for called in _called(stream)))
                  for entry in _entries(validator)}
     done: set[str] = set()

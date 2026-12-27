@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "source": "ServiceGen language-pack targets.json features.source/features.sink/features.query",
+  "source": "ServiceGen language-pack targets.json features.source/features.sink/features.query/features.transaction",
   "languages": [
     {
       "id": 1,
@@ -84,6 +84,9 @@
           "sink": {
             "supported": false,
             "reason": "PostgreSQLBun endpoints require Query, not Input or Sink."
+          },
+          "transaction": {
+            "supported": true
           }
         },
         "S3AWS": {

@@ -1,0 +1,56 @@
+"""What an author needs to know about Transaction and Statement.
+
+The list of languages comes from the packs, so the text never promises support
+that validation refuses.
+"""
+from __future__ import annotations
+
+from .connector_directions import direction_capabilities, supports_transactions
+
+
+def _languages(supported: bool) -> list[str]:
+    return [target["name"] for target in direction_capabilities()["languages"]
+            if supports_transactions(target["name"]) is supported]
+
+
+def availability() -> str:
+    """One sentence for short descriptions of the two node types."""
+    missing = _languages(False)
+    if not missing:
+        return "Supported by every language."
+    return (f"Supported by {', '.join(_languages(True)) or 'no language'}; "
+            f"validation rejects it for {', '.join(missing)}.")
+
+
+def transactions() -> dict:
+    result = {
+        "availability": availability(),
+        "use": "Several storage operations that must commit together form the body of a Transaction, one Statement per operation. A single operation needs only Query.",
+        "model": {
+            "endpoint": "connector.transaction_endpoint(name, function=..., isolation_level='Serializable', read_only=False). isolation_level is ReadCommitted, RepeatableRead or Serializable; omit it for the default of the database.",
+            "entry": "tx = pipeline.transaction(name, endpoint=endpoint, value_type=argument_type)",
+            "body": "pipeline.statement(name, source=..., value_type=result_type, query_operation='Rows' or 'Execute', function=...), together with any other nodes.",
+            "result": "last_node >> tx. The type of that node is the result type; value_type of the Transaction is the argument.",
+            "call": "caller.calls(tx). The caller receives a typed dependency through its maker, exactly as for a SubStream.",
+        },
+        "rules": [
+            "The caller decides. For every result its collector returns Continue, Commit or Rollback, and the call executes the decision. Bring every path to the result, error outputs included; a lost path holds the connection until the context ends, and then the transaction is rolled back.",
+            "A Statement owns an error output, as Query. A failed operation does not end the transaction by itself: route the error to the result and roll back there. In PostgreSQL a transaction with a failed operation cannot commit, and Commit then returns an aborted error.",
+            "Commit and Rollback return no error when they happen as decided. An error of the call is a failure of the transaction: not started, aborted, conflict, commit failed or outcome unknown. After a conflict nothing was written and the caller may repeat the call. After an unknown outcome check the data before repeating.",
+            "Reply to a client after the call returns, not in the collector: the commit has not happened yet there.",
+            "A Statement works only inside a transaction and uses the connection of the innermost one. It may be in a SubStream called from the body. Outside a transaction it fails with an error that names the node.",
+            "The rows of a selection are read completely before the first one is emitted, so select a bounded number of them.",
+            "A Transaction called inside another one of the same connector joins it: only the outer one commits, and an inner Rollback forbids the commit. On another connector it is a separate transaction, and the two are not atomic together.",
+            "Actions outside the connection, such as a broker, HTTP or another store, are not undone by a rollback.",
+            "A Transaction cannot be called from a Temporal Workflow. Call it from an Activity.",
+        ],
+        "modeling": "Keep the nodes of the body business stages: a lock, a guard read or a write that has a name in the process. Do not turn every SQL expression into a node.",
+        "example": "examples/transactions in the sa-python-dsl repository",
+    }
+    missing = _languages(False)
+    if missing:
+        result["otherLanguages"] = (
+            f"{', '.join(missing)}: a unit that commits several operations together is not expressible as nodes. It stays "
+            "in the function of the stage that owns it, or inside one Query endpoint that opens the transaction in "
+            "BeginRequest, builds the operation from it, and commits or rolls back in EndRequest by the received error.")
+    return result

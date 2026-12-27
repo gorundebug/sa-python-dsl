@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -253,10 +253,10 @@
       "title": "Keep independent handlers in their own pipelines",
       "check": "handler-ownership",
       "severity": "error",
-      "requirement": "Every independently callable transport, schedule or SubStream handler owns a named pipeline and its distinct entry and processing nodes. Explicit business joins and callable SubStreams remain valid.",
+      "requirement": "Every independently callable transport, schedule, SubStream or Transaction handler owns a named pipeline and its distinct entry and processing nodes. Explicit business joins and callable SubStreams remain valid.",
       "remediation": "Give independent handlers separate pipeline topology while reusing function implementations.",
       "verificationMode": "partial",
-      "coverage": "Named input/SubStream pipelines and explicit graph joins. Business independence and hidden call paths need review."
+      "coverage": "Named input/SubStream/Transaction pipelines and explicit graph joins. Business independence and hidden call paths need review."
     },
     {
       "id": "SA-GRAPH-002",
@@ -295,7 +295,8 @@
       "candidates": {
         "model": {
           "types": [
-            "Query"
+            "Query",
+            "Statement"
           ]
         }
       },
@@ -656,7 +657,8 @@
       "candidates": {
         "model": {
           "types": [
-            "Query"
+            "Query",
+            "Statement"
           ]
         }
       },
@@ -676,8 +678,8 @@
       "title": "Identify the source of each pipeline",
       "check": "pipeline-trigger",
       "severity": "review",
-      "requirement": "A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or startup/CLI trigger. Use modeled results, errors and supported execution operators.",
-      "remediation": "Trace actual triggers and review the declared SubStream calls.",
+      "requirement": "A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or Transaction, or startup/CLI trigger. Use modeled results, errors and supported execution operators.",
+      "remediation": "Trace actual triggers and review the declared SubStream and Transaction calls.",
       "verificationMode": "review",
       "coverage": "Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve.",
       "subject": "model.pipeline",
@@ -909,7 +911,7 @@
     },
     {
       "id": "SA-VERIFY-002",
-      "title": "Wire and verify declared SubStream calls",
+      "title": "Wire and verify declared SubStream and Transaction calls",
       "check": "declared-calls",
       "severity": "review",
       "requirement": "A node or endpoint that declares calls carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.",
@@ -1353,6 +1355,8 @@
     "default": "servicegen://semantics/operator-selection",
     "endpoint": "servicegen://authoring/endpoint-handlers",
     "query": "servicegen://semantics/query",
+    "statement": "servicegen://semantics/query",
+    "transaction": "servicegen://semantics/query",
     "schedule-source": "servicegen://semantics/local-scheduling",
     "temporal-source": "servicegen://semantics/temporal-orchestration",
     "temporal-sink": "servicegen://semantics/temporal-orchestration"

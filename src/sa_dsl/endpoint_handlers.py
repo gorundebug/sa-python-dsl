@@ -40,7 +40,7 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
         "OnError": "Transport and consumer-group errors, including failures that happen before any message or handler state exists. It may run concurrently with requests and must return promptly. It does not select the retry policy and it acknowledges nothing.",
         "Concurrency": "The maximum number of messages processed in parallel. It is called on every incoming message, so the limit can change at runtime; zero means unlimited.",
         "RestoreCheckpoint": "Next offsets from externally restored durable state, keyed by partition. Returning nothing keeps broker-managed positions; a non-nil map enables strict restoration and must cover every assigned partition. Use already loaded state and never mutate the map you return.",
-        "BuildQuery": "A storage method: build the native query or statement from the message. It returns an interface, so a builder created from a transaction satisfies it just as one created from the pool does.",
+        "BuildQuery": "A storage method: build the native query or statement from the message and the database handle it receives: that handle is the open transaction when there is one, never a pool kept elsewhere. It returns an interface, so a builder created from a transaction satisfies it just as one created from the pool does.",
         "BuildRequest": "The same role for an object-storage operation: build the native request. Returning no request is an error.",
         "HandleRow": "Map the current row only. Iteration and closing belong to the SDK.",
         "HandleResult": "Map the native result and emit zero or more values. Do not retain the native response or its body beyond the call.",
@@ -49,6 +49,8 @@ ENDPOINT_HANDLERS: Mapping[str, Any] = {
         "source": ["BeginRequest", "ConsumeMessage", "GetMessageID", "EndRequest", "plus Eof, OnError, Concurrency or RestoreCheckpoint where the connector has them"],
         "sink": ["BeginRequest", "ConsumeMessage", "EndRequest", "plus HandleResponse or OnError where the connector has them"],
         "query": ["BeginRequest", "EndRequest", "plus the operation's own BuildQuery or BuildRequest and HandleRow or HandleResult"],
+        "transaction": ["BeginRequest before the transaction opens: set a deadline, change the options or refuse", "EndRequest after it ended, with the outcome and the error"],
+        "statement": "not an endpoint, but its function has the methods of a query handler",
     },
     "connectorDifferences": [
         "EndRequest returns an error on gRPC and returns nothing on Kafka and the brokers. Copying a handler between connectors without re-reading the interface produces code that does not compile at best and silently drops the final error at worst.",

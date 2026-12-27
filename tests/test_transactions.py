@@ -1,5 +1,7 @@
 """Transaction and Statement in the model: shape, round trip and capability."""
+import runpy
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import yaml
@@ -7,8 +9,10 @@ import yaml
 from sa_dsl import Function, Golang, Project, ServiceModule
 from sa_dsl.browser import python_files_to_yaml
 from sa_dsl.code_generation import to_api_document
+from sa_dsl.connector_directions import direction_capabilities, supports_transactions
 from sa_dsl.graph_view import view_graph
 from sa_dsl.importer import yaml_to_python_files
+from sa_dsl.transaction_guidance import availability
 
 
 def fixture():
@@ -42,12 +46,6 @@ def fixture():
 
 
 class TransactionModelTest(unittest.TestCase):
-    def setUp(self):
-        # No pack declares transactions yet; the model rules are tested as if one did.
-        patcher = patch("sa_dsl.transaction_validation.supports_transactions", return_value=True)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
     def errors(self, change):
         values = fixture()
         change(*values)
@@ -149,11 +147,44 @@ class TransactionModelTest(unittest.TestCase):
 
         self.assertIn("SG_SEMANTIC_INVALID_CYCLE", [code for code, _ in self.errors(change)])
 
+    def test_endpoint_function_calling_its_transaction_is_a_cycle(self):
+        self.assertIn("SG_SEMANTIC_INVALID_CYCLE", [code for code, _ in self.errors(lambda *v: v[3].calls(v[5]))])
+
+    def test_a_workflow_cannot_open_a_transaction(self):
+        for execution in ("Workflow", "Activity"):
+            with self.subTest(execution):
+                project, *_ = fixture()
+                receive = project.connectors["transport"].endpoints["receive"]
+                receive.properties["temporalExecutionType"] = execution
+                refused = [item for item in project.validate()
+                           if "cannot run in the Temporal Workflow 'Received'; call it from an Activity" in item.message]
+                self.assertEqual(execution == "Workflow", bool(refused))
+
 
 class TransactionCapabilityTest(unittest.TestCase):
-    def test_no_language_supports_it_yet(self):
-        found = {(item.code, item.object_name) for item in fixture()[0].validate()}
+    def test_a_pack_must_declare_transactions(self):
+        with patch("sa_dsl.transaction_validation.supports_transactions", return_value=False):
+            found = {(item.code, item.object_name) for item in fixture()[0].validate()}
         self.assertEqual({("SG_CAPABILITY_UNSUPPORTED_FEATURE", name) for name in ("Transfer", "Debit", "Credit")}, found)
+
+    def test_the_example_is_valid_for_every_declared_language(self):
+        root = Path(__file__).resolve().parents[1] / "examples/transactions"
+        source = runpy.run_path(str(root / "project.py"))
+        languages = set()
+        for target in source["TARGETS"]:
+            with self.subTest(target):
+                project = source["build_project"](target)
+                self.assertEqual([], project.validate())
+                languages.add(next(iter(project.services.values())).programming_language)
+                self.assertTrue((root / target).is_dir())
+        declared = {item["name"] for item in direction_capabilities()["languages"] if supports_transactions(item["name"])}
+        self.assertEqual(declared, languages)
+
+    def test_agent_texts_name_exactly_the_declared_languages(self):
+        self.assertTrue(availability().startswith("Supported by "))
+        for item in direction_capabilities()["languages"]:
+            refused = item["name"] in availability().partition("rejects it for ")[2].rstrip(".").split(", ")
+            self.assertNotEqual(supports_transactions(item["name"]), refused, item["name"])
 
 
 if __name__ == "__main__":

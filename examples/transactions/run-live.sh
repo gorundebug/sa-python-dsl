@@ -1,0 +1,42 @@
+#!/bin/sh
+# Overlay the handlers of a language on a generated project, build it and run
+# the live test, all in containers: run-live.sh <language> <generated project>
+set -eu
+language=${1:?Choose a language of project.py}
+generated=$(CDPATH= cd -- "${2:?Pass the generated project directory}" && pwd)
+example=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+workspace=$(CDPATH= cd -- "$example/../../.." && pwd)
+name="sa-transactions-$language-$$"
+
+case "$language" in
+go)
+    image=${SA_TRANSACTION_GO_IMAGE:-golang:1.26.4-bookworm}
+    dsn="postgres://postgres@$name:5432/transfers?sslmode=disable"
+    set -- -e "GOPROXY=${GOPROXY:-https://proxy.golang.org,direct}" -e "GOSUMDB=${GOSUMDB:-sum.golang.org}" \
+        -e GOWORK=off -e GOTOOLCHAIN=local -v sa-example-go-mod:/go/pkg/mod -v sa-example-go-build:/root/.cache/go-build \
+        -v "$workspace/servicelib:/sdk:ro"
+    check='cd transferworker; cp -r /overlay/internal/. internal/
+        test -z "$(gofmt -l /overlay | tee /dev/stderr)"
+        go mod edit -replace github.com/gorundebug/servicelib=/sdk
+        go vet -mod=mod ./...
+        go test -mod=mod -race -count=1 -timeout=120s ./...'
+    ;;
+*) echo "No handlers for $language" >&2; exit 2 ;;
+esac
+
+cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; docker network rm "$name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT INT TERM
+docker network create "$name" >/dev/null
+docker run -d --rm --name "$name" --network "$name" --tmpfs /var/lib/postgresql/data \
+    -v "$example/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro" \
+    -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=transfers \
+    "${SA_TRANSACTION_PG_IMAGE:-postgres:16.4-bookworm}" >/dev/null
+# The initialization server does not listen on TCP, so this waits for the final one.
+attempt=0
+until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d transfers >/dev/null 2>&1; do
+    attempt=$((attempt + 1)); [ "$attempt" -lt 60 ] || { docker logs "$name" >&2; exit 1; }
+    sleep 1
+done
+docker run --rm --network "$name" --add-host host.docker.internal:host-gateway -e "SA_TRANSACTION_PG_DSN=$dsn" "$@" \
+    -v "$generated:/generated:ro" -v "$example/$language:/overlay:ro" \
+    "$image" bash -ec "cp -r /generated /work; cd /work; $check"

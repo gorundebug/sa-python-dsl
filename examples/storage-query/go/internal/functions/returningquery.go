@@ -34,12 +34,12 @@ func (ep *ReturningQuery) BeginRequest(ctx context.Context, _ dataquery.StreamCo
 
 // BuildQuery builds a Bun query using request data and separate SQL parameters.
 // The SDK executes it once; it never replays writes or partially emitted results.
-func (ep *ReturningQuery) BuildQuery(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state ReturningQueryHandlerState, value *types.StorageRequest, db *bun.DB) (postgresqlbun.RowsQuery, error) {
+func (ep *ReturningQuery) BuildQuery(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state ReturningQueryHandlerState, value *types.StorageRequest, db bun.IDB) (postgresqlbun.RowsQuery, error) {
 	state.requestID = value.RequestID
 	return postgresqlbun.RawRows(db, "INSERT INTO query_example_items (key, value) VALUES (?, ?) RETURNING value", value.Key, value.Value), nil
 }
 
-func (ep *ReturningQuery) HandleRow(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state ReturningQueryHandlerState, rows *sql.Rows, db *bun.DB) error {
+func (ep *ReturningQuery) HandleRow(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state ReturningQueryHandlerState, rows *sql.Rows, db bun.IDB) error {
 	var value []byte
 	if err := rows.Scan(&value); err != nil {
 		return err

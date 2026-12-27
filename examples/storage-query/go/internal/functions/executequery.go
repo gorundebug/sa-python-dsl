@@ -35,7 +35,7 @@ func (ep *ExecuteQuery) BeginRequest(ctx context.Context, _ dataquery.StreamCont
 
 // BuildQuery builds a Bun query using request data and separate SQL parameters.
 // The SDK executes it once; it never replays writes or partially emitted results.
-func (ep *ExecuteQuery) BuildQuery(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state ExecuteQueryHandlerState, value *types.StorageRequest, db *bun.DB) (postgresqlbun.ExecQuery, error) {
+func (ep *ExecuteQuery) BuildQuery(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state ExecuteQueryHandlerState, value *types.StorageRequest, db bun.IDB) (postgresqlbun.ExecQuery, error) {
 	state.requestID = value.RequestID
 	return db.NewRaw("INSERT INTO query_example_items (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", value.Key, value.Value), nil
 }

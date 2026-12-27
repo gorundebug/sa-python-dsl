@@ -15,6 +15,7 @@ from .service_composition import SERVICE_COMPOSITION
 from .node_selection import NODE_SELECTION
 from .architecture_objects import architecture_object_index, describe_architecture_object
 from .query_examples import QUERY_EXAMPLES
+from .transaction_guidance import availability, transactions
 
 
 # Shared by discovery and authoring guidance; capabilities remain authoritative.
@@ -84,26 +85,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
                 "S3": ["GetObject", "HeadObject", "ListObjects", "PutObject", "DeleteObject"],
             },
             "handlersResource": "servicegen://authoring/endpoint-handlers",
-            "transactions": {
-                "limit": "These seven operations are the whole set. There is no transaction operation and no begin, commit, rollback or savepoint, and one endpoint executes one native operation per message. A unit of work that must commit several statements together is therefore not expressible as several Query nodes.",
-                "consequence": "A read-modify-write under a lock, a quota reservation, an ownership fencing step or an atomic admission stays inside the stage that owns it. That is why such work legitimately has no connector in the model; it is not an omission to correct by splitting it into Query nodes.",
-                "whatIsPossible": "A transaction within one Query endpoint is expressible today, because the endpoint lifecycle is application-owned: open the transaction in BeginRequest from the connector pool, keep it in the handler state, build the modeled statement from the transaction rather than from the pool, and commit or roll back in EndRequest according to the error it receives.",
-                "mechanics": [
-                    "BeginRequest returns the context, the handler state and an error. The state is the application's own type and reaches both the operation and EndRequest.",
-                    "The error EndRequest receives is the combined outcome: the operation's own error, or the operation context's cancellation or timeout. A nil error is the commit condition and a non-nil error is the rollback condition.",
-                    "EndRequest runs on the context BeginRequest returned, not on the operation context, so a commit issued there is not cancelled by the operation timeout. The handler therefore controls the commit deadline through the context it returns.",
-                    "A failed BeginRequest is not followed by EndRequest. Anything it acquired, including an opened transaction, is released on its own failure path.",
-                    "Returning no context from BeginRequest is itself an error; return a real derived context.",
-                    "The query builders the adapter accepts are interfaces, so a builder created from the transaction satisfies them and the supplied pool handle can be ignored.",
-                ],
-                "cost": [
-                    "Statements executed inside BeginRequest or EndRequest are not nodes. The graph shows one operation while the transaction contains several, which is the readability loss the model exists to avoid. Accept it for the transaction's own bookkeeping, such as acquiring the lock, a guard read and the commit; do not hide a business stage there.",
-                    "The transaction is held for the whole invocation. Result mapping happens inside the operation and a synchronous downstream consumer delays it, so a slow stage behind the Query extends the lock.",
-                    "One endpoint and one connector. No transaction spans two stores, so a PostgreSQL and S3 pair still needs compensation.",
-                    "No durability: a process failure rolls the transaction back, which is correct, but a unit that must survive a restart remains Temporal's work.",
-                ],
-                "beforeUsingIt": "Decide whether the work is a single operation with transactional bookkeeping, which fits here, or a business process of several stages, which belongs in the stage that owns it until the model can express a transactional scope.",
-            },
+            "transactions": transactions(),
             "libraries": {
                 "GoLang": "PostgreSQLBun", "TypeScript": "PostgreSQLKysely",
                 "Python": "PostgreSQLSQLAlchemy", "Rust": "PostgreSQLSQLx",
@@ -407,8 +389,8 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "Sink": "Submit messages through a concrete connector Endpoint; owns an error output. Transport connectors only; PostgreSQL and S3 endpoints reject Sink and require Query. It declares an output type, so a request/response call such as gRPC is a Sink.",
             "Query": "Request-driven PostgreSQL or S3 operation emitting zero or more results; owns an error output.",
             "Error": "Consume the error output of an Input, Process, Sink, Query or Statement. No function.",
-            "Transaction": "A callable entry, as SubStream, whose body runs inside one transaction of its endpoint. Not supported by any language yet: validation rejects it. Do not use it until supported.",
-            "Statement": "One operation on the connection of the current transaction; no endpoint; owns an error output. Not supported by any language yet: validation rejects it. Do not use it until supported.",
+            "Transaction": "A callable entry, as SubStream, whose body runs inside one transaction of its endpoint; the caller decides to commit or roll back. " + availability(),
+            "Statement": "One operation on the connection of the current transaction; no endpoint; owns an error output. " + availability(),
         },
         "process-visual-style": {
             "contract": "An optional, authored hint on a Process node that records what the author intended the node to do. It is a reading aid for humans and agents that later modify the model. It provides no guarantee or evidence of behavior and does not influence code generation or runtime execution. The value is persisted for graph and status-page presentation. A judge may cross-check it against declared dependencies and topology and report contradictions; the field itself proves nothing.",

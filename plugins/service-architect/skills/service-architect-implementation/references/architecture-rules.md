@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.4.1`.
+Catalog version `1.5.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -159,9 +159,9 @@ Review both phases, verify rejection preserves the previous generation, and test
 
 Check: `handler-ownership`. Severity: `error`.
 
-Every independently callable transport, schedule or SubStream handler owns a named pipeline and its distinct entry and processing nodes. Explicit business joins and callable SubStreams remain valid.
+Every independently callable transport, schedule, SubStream or Transaction handler owns a named pipeline and its distinct entry and processing nodes. Explicit business joins and callable SubStreams remain valid.
 
-Verification: `partial`. Named input/SubStream pipelines and explicit graph joins. Business independence and hidden call paths need review.
+Verification: `partial`. Named input/SubStream/Transaction pipelines and explicit graph joins. Business independence and hidden call paths need review.
 
 Give independent handlers separate pipeline topology while reusing function implementations.
 
@@ -339,11 +339,11 @@ Inspect request state, resource cleanup and asynchronous completion.
 
 Check: `pipeline-trigger`. Severity: `review`.
 
-A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or startup/CLI trigger. Use modeled results, errors and supported execution operators.
+A meaningful pipeline must have an identifiable endpoint, schedule, callable SubStream or Transaction, or startup/CLI trigger. Use modeled results, errors and supported execution operators.
 
 Verification: `review`. Requires model and call-site review, including dynamic or startup invocations. An unreachable model object is a defect, not a reserve.
 
-Trace actual triggers and review the declared SubStream calls.
+Trace actual triggers and review the declared SubStream and Transaction calls.
 
 ## SA-GO-STYLE-001 – Use named multiline Go struct literals
 
@@ -435,7 +435,7 @@ Verification: `review`. Requires model and deployment review.
 
 Review endpoint, transport and deployment configuration.
 
-## SA-VERIFY-002 – Wire and verify declared SubStream calls
+## SA-VERIFY-002 – Wire and verify declared SubStream and Transaction calls
 
 Check: `declared-calls`. Severity: `review`.
 

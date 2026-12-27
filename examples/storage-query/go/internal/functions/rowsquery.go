@@ -34,12 +34,12 @@ func (ep *RowsQuery) BeginRequest(ctx context.Context, _ dataquery.StreamContext
 
 // BuildQuery builds a Bun query using request data and separate SQL parameters.
 // The SDK executes it once; it never replays writes or partially emitted results.
-func (ep *RowsQuery) BuildQuery(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state RowsQueryHandlerState, value *types.StorageRequest, db *bun.DB) (postgresqlbun.RowsQuery, error) {
+func (ep *RowsQuery) BuildQuery(ctx context.Context, _ dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state RowsQueryHandlerState, value *types.StorageRequest, db bun.IDB) (postgresqlbun.RowsQuery, error) {
 	state.requestID = value.RequestID
 	return postgresqlbun.RawRows(db, "SELECT value FROM query_example_items WHERE key = ?", value.Key), nil
 }
 
-func (ep *RowsQuery) HandleRow(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state RowsQueryHandlerState, rows *sql.Rows, db *bun.DB) error {
+func (ep *RowsQuery) HandleRow(ctx context.Context, sc dataquery.StreamContext[*types.StorageRequest, *types.StorageResult, error], state RowsQueryHandlerState, rows *sql.Rows, db bun.IDB) error {
 	var value []byte
 	if err := rows.Scan(&value); err != nil {
 		return err

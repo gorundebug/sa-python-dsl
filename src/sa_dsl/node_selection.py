@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from .transaction_guidance import availability
+
 
 # Structural facts are derived from the validation contract in sa_dsl.validation,
 # the typed authoring API in sa_dsl.model, the generated connector direction
@@ -53,7 +55,7 @@ NODE_SELECTION: Mapping[str, Any] = {
             "Input", "SubStream", "Map", "Convert", "Join", "MultiJoin", "Process",
             "FlatMap", "FlatMapIterable", "KeyBy", "Sink", "Query", "Error", "When", "Transaction", "Statement",
         ],
-        "transactions": "Transaction and Statement are part of the model format, but no language supports them yet and validation rejects both. Do not add them to a project.",
+        "transactions": "A Transaction declares its result with source, as a SubStream. A Statement has no endpoint; it uses the connection of the transaction it runs in. " + availability(),
         "passesInputTypeThrough": ["Filter", "Merge", "Split", "Case", "CycleLink", "Delay"],
         "ownsErrorOutput": ["Input", "Process", "Sink", "Query", "Statement"],
         "needsNoSource": ["Input", "SubStream", "Transaction", "Merge"],
@@ -64,7 +66,7 @@ NODE_SELECTION: Mapping[str, Any] = {
             "Split requires at least two consumers.",
             "Case may feed only When streams, and When may consume only a Case.",
             "An Error stream may consume only a type that owns an error output. Any stream has at most one error consumer, counted separately from its normal consumer.",
-            "A SubStream has exactly one body consumer, no endpoint and no function. Its declared source is the stream that produces its result, not its input, and that producer must be reachable from the body and belong to the same service. Its own value type describes the argument, not the returned value.",
+            "A SubStream or Transaction has exactly one body consumer and no function; a Transaction also has an endpoint. Its declared source is the stream that produces its result, not its input, and that producer must be reachable from the body and belong to the same service. Its own value type describes the argument, not the returned value.",
         ],
         "joinState": [
             "Join and MultiJoin require a joinStorage and a ttl of at least one; renewTTL extends the ttl on each match. A Join also requires a joinType.",
@@ -108,7 +110,7 @@ NODE_SELECTION: Mapping[str, Any] = {
             "chooseQuery": "The stage is a request-driven PostgreSQL or S3 operation, declared on an endpoint.",
             "chooseProcess": "Storage access is incidental to a cohesive business stage that owns it.",
             "trap": "A node per SQL statement turns the graph into an access log. Model the storage interaction that has business meaning, and model it rather than hiding it.",
-            "transactions": "A unit that must commit several statements together is not expressible as several Query nodes: the endpoint operations include no transaction. Such a stage stays a Process, and a transaction within one endpoint is covered by servicegen://semantics/query.",
+            "transactions": "Operations that must commit together are Statements of one Transaction, not several Query nodes: each Query commits on its own. See transactions in servicegen://semantics/query.",
         },
         "Split vs FlatMapIterable": {
             "question": "Are the outputs the same message, or elements of a collection?",

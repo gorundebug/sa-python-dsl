@@ -29,3 +29,9 @@ package-plugin: architecture-rules-check
 .PHONY: package-check
 package-check:
 	$(PYTHON) scripts/check_broker_packages.py $(PACKAGE_CHECK_ARGS)
+
+# Builds a generated project of examples/transactions with its handlers and runs
+# the live test in Docker.
+.PHONY: test-transaction-example
+test-transaction-example:
+	examples/transactions/run-live.sh "$(LANGUAGE)" "$(GENERATED)"
