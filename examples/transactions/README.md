@@ -14,7 +14,9 @@ a journal entry. The three changes commit together or not at all.
 with its name. Go: call `installCallMakers` of `internal/app/calls.go` from
 `customMakersInit`. Python: call `install_call_makers` of `internal/app/calls.py`
 from `custom_makers_init`. TypeScript: call `installCallMakers` of
-`src/internal/app/calls.ts` from `customMakersInit`.
+`src/internal/app/calls.ts` from `customMakersInit`. Rust: add `mod calls;` to
+`src/internal/app/service.rs` and call `calls::install_call_makers(makers)` from
+`custom_makers_init`.
 
 The live test covers a commit, a refusal before opening, a business failure, a
 failure of the database in the middle of the body, a repeated request, concurrent

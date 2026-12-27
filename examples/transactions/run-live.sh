@@ -29,6 +29,18 @@ python)
     check='cd transferworker; cp -r /overlay/. .
         PYTHONPATH=src:/sdk/src python -m pytest -q -p no:cacheprovider tests/test_live_transfers.py'
     ;;
+rust)
+    # The image has the toolchain and the configured registry: make -C rustservicelib docker-build DOCKER_TARGET=toolchain
+    image=${SA_TRANSACTION_RUST_IMAGE:-rustservicelib-toolchain}
+    dsn="postgresql://postgres@$name:5432/transfers"
+    set -- -e "ACCOUNTS_CONNECTION_STRING=$dsn" -e CARGO_TARGET_DIR=/target \
+        -v sa-example-cargo-registry:/usr/local/cargo/registry -v sa-example-cargo-target:/target \
+        -v "$workspace/rustservicelib:/sdk:ro"
+    check='cd transferworker; cp -r /overlay/. .
+        sed -i "s/let _ = makers;/calls::install_call_makers(makers);/; \$ a mod calls;" src/internal/app/service.rs
+        sed -i "s#^servicelib-gorundebug = .*#servicelib-gorundebug = { path = \"/sdk\" }#" Cargo.toml
+        cargo test -- --nocapture'
+    ;;
 typescript)
     # The image has the SDK and its dependencies: make -C tsservicelib docker-build DOCKER_TARGET=build
     image=${SA_TRANSACTION_TYPESCRIPT_IMAGE:-tsservicelib-test}

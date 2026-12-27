@@ -345,6 +345,9 @@
           "sink": {
             "supported": false,
             "reason": "PostgreSQLSQLx endpoints require Query, not Input or Sink."
+          },
+          "transaction": {
+            "supported": true
           }
         },
         "S3AWS": {
