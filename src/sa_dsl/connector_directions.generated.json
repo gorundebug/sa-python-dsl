@@ -451,6 +451,9 @@
           "sink": {
             "supported": false,
             "reason": "PostgreSQLKysely endpoints require Query, not Input or Sink."
+          },
+          "transaction": {
+            "supported": true
           }
         },
         "S3AWS": {

@@ -29,6 +29,19 @@ python)
     check='cd transferworker; cp -r /overlay/. .
         PYTHONPATH=src:/sdk/src python -m pytest -q -p no:cacheprovider tests/test_live_transfers.py'
     ;;
+typescript)
+    # The image has the SDK and its dependencies: make -C tsservicelib docker-build DOCKER_TARGET=build
+    image=${SA_TRANSACTION_TYPESCRIPT_IMAGE:-tsservicelib-test}
+    dsn="postgresql://postgres@$name:5432/transfers"
+    set -- -e "ACCOUNTS_CONNECTION_STRING=$dsn"
+    check='cp -r /overlay/. transferworker/
+        ln -s /workspace/node_modules node_modules
+        mkdir -p transferworker/node_modules/@gorundebug
+        ln -s /workspace transferworker/node_modules/@gorundebug/tsservicelib
+        cd transferworker
+        npm_config_update_notifier=false npx --no-install tsc --build tsconfig.test.json
+        node --conditions=test --test --enable-source-maps "dist-test/test/**/*.test.js"'
+    ;;
 *) echo "No handlers for $language" >&2; exit 2 ;;
 esac
 

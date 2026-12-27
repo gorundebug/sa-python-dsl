@@ -13,7 +13,8 @@ a journal entry. The three changes commit together or not at all.
 `schema.sql` creates the tables. The handlers of a language are in the directory
 with its name. Go: call `installCallMakers` of `internal/app/calls.go` from
 `customMakersInit`. Python: call `install_call_makers` of `internal/app/calls.py`
-from `custom_makers_init`.
+from `custom_makers_init`. TypeScript: call `installCallMakers` of
+`src/internal/app/calls.ts` from `customMakersInit`.
 
 The live test covers a commit, a refusal before opening, a business failure, a
 failure of the database in the middle of the body, a repeated request, concurrent
