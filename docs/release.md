@@ -1,3 +1,12 @@
+# Plugin 0.1.66 / Designer 0.1.43 release
+
+Declared SubStream calls use solid violet links in the Designer. JetBrains
+0.1.63 and VS Code 0.1.55 include the same Designer 0.1.43. Claude and Codex
+0.1.66 load the published version. The validated runtime pin and managed CLI
+0.1.44 remain compatible with SDK v0.2.215. All five artifacts are public with
+matching SHA-256 digests and 81 matching runtime files. Designer MR !363 is
+merged into beta and master; both websites serve byte-identical assets.
+
 # Plugin 0.1.65 / SDK v0.2.215 release
 
 Generated code formatting and client merge improvements across the six SDKs.
