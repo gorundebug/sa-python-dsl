@@ -16,8 +16,8 @@ with its name. Go: call `installCallMakers` of `internal/app/calls.go` from
 from `custom_makers_init`. TypeScript: call `installCallMakers` of
 `src/internal/app/calls.ts` from `customMakersInit`. Rust: add `mod calls;` to
 `src/internal/app/service.rs` and call `calls::install_call_makers(makers)` from
-`custom_makers_init`. C++/userver: `internal/app/service.cpp` installs the
-makers in `customMakersInit`.
+`custom_makers_init`. C++/userver and C++/coro: `internal/app/service.cpp`
+installs the makers in `customMakersInit`.
 
 The live test covers a commit, a refusal before opening, a business failure, a
 failure of the database in the middle of the body, a repeated request, concurrent

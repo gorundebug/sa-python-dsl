@@ -65,7 +65,26 @@ cpp-userver)
         printf "\ninclude(live/live_test.cmake)\n" >> CMakeLists.txt
         bash /sdk/scripts/conan-install.sh Debug /build/conan
         cmake -S . -B /build/service -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFETCH_CPP_DEPENDENCIES=OFF \
-            -DSERVICELIB_SOURCE_DIR=/sdk -DCMAKE_TOOLCHAIN_FILE="$(cat /build/conan/toolchain.path)" \
+            -DSERVICELIB_SOURCE_DIR=/framework -DCMAKE_TOOLCHAIN_FILE="$(cat /build/conan/toolchain.path)" \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        cmake --build /build/service
+        ctest --test-dir /build/service --output-on-failure
+        /build/service/live_transfers'
+    ;;
+cpp-coro)
+    # The image has the toolchain: make -C cppcoroservicelib test-postgresql builds it and fills its Conan cache
+    image=${SA_TRANSACTION_CPP_CORO_IMAGE:-cppcoroservicelib-conan-build}
+    dsn="postgresql://postgres@$name:5432/transfers"
+    set -- -e "ACCOUNTS_CONNECTION_STRING=$dsn" -e SERVICELIB_SOURCE_DIR=/framework -e CONAN_HOME=/conan -e CCACHE_DIR=/ccache \
+        -e DEPENDENCY_CONAN_REMOTE_URL -e DEPENDENCY_GITHUB_RAW_URL \
+        -e CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-4}" -v sa-example-cpp-coro-ccache:/ccache \
+        -v "${SA_TRANSACTION_CPP_CORO_CONAN:-cppcoroservicelib-conan2}:/conan" -v "$workspace/cppcoroservicelib:/sdk:ro"
+    check='cp -r /overlay/. transferworker/; cd transferworker
+        printf "\ninclude(live/live_test.cmake)\n" >> CMakeLists.txt
+        mkdir /framework; tar -C /sdk --exclude=./build --exclude=./.git -cf - . | tar -C /framework -xf - # Conan writes there
+        bash scripts/conan-install.generated.sh Debug /build/conan
+        cmake -S . -B /build/service -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFETCH_CPP_DEPENDENCIES=OFF \
+            -DSERVICELIB_SOURCE_DIR=/framework -DCMAKE_TOOLCHAIN_FILE="$(cat /build/conan/toolchain.path)" \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
         cmake --build /build/service
         ctest --test-dir /build/service --output-on-failure

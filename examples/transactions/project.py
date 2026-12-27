@@ -1,8 +1,9 @@
 """A money transfer: two accounts and a journal entry change together or not at all."""
-from sa_dsl import CppUserver, Function, Golang, Project, Python, Rust, ServiceModule, TypeDefinitionFormat, TypeScript
+from sa_dsl import CppCoro, CppUserver, Function, Golang, Project, Python, Rust, ServiceModule, TypeDefinitionFormat, TypeScript
 
 # A language is added here together with its handlers and live test.
 TARGETS = {
+    "cpp-coro": (CppCoro, "postgresql_libpq_connector"),
     "cpp-userver": (CppUserver, "postgresql_userver_connector"),
     "go": (lambda: Golang(version="1.26.4"), "postgresql_bun_connector"),
     "python": (Python, "postgresql_sqlalchemy_connector"),

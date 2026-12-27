@@ -540,6 +540,9 @@
           "query": {
             "supported": true
           },
+          "transaction": {
+            "supported": true
+          },
           "source": {
             "supported": false,
             "reason": "PostgreSQLLibpq endpoints require Query, not Input or Sink."
