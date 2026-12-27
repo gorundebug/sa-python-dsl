@@ -21,6 +21,14 @@ go)
         go vet -mod=mod ./...
         go test -mod=mod -race -count=1 -timeout=120s ./...'
     ;;
+python)
+    # The image has the dependencies of the SDK: make -C pyservicelib build-test-image
+    image=${SA_TRANSACTION_PYTHON_IMAGE:-pyservicelib-test}
+    dsn="postgresql://postgres@$name:5432/transfers"
+    set -- -v "$workspace/pyservicelib:/sdk:ro"
+    check='cd transferworker; cp -r /overlay/. .
+        PYTHONPATH=src:/sdk/src python -m pytest -q -p no:cacheprovider tests/test_live_transfers.py'
+    ;;
 *) echo "No handlers for $language" >&2; exit 2 ;;
 esac
 
@@ -37,6 +45,6 @@ until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d transfers >/dev
     attempt=$((attempt + 1)); [ "$attempt" -lt 60 ] || { docker logs "$name" >&2; exit 1; }
     sleep 1
 done
-docker run --rm --network "$name" --add-host host.docker.internal:host-gateway -e "SA_TRANSACTION_PG_DSN=$dsn" "$@" \
+docker run --rm --entrypoint bash --network "$name" --add-host host.docker.internal:host-gateway -e "SA_TRANSACTION_PG_DSN=$dsn" "$@" \
     -v "$generated:/generated:ro" -v "$example/$language:/overlay:ro" \
-    "$image" bash -ec "cp -r /generated /work; cd /work; $check"
+    "$image" -ec "cp -r /generated /work; cd /work; $check"

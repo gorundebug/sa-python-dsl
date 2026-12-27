@@ -267,6 +267,9 @@
           "sink": {
             "supported": false,
             "reason": "PostgreSQLSQLAlchemy endpoints require Query, not Input or Sink."
+          },
+          "transaction": {
+            "supported": true
           }
         },
         "S3AWS": {

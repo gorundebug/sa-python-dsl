@@ -1,9 +1,10 @@
 """A money transfer: two accounts and a journal entry change together or not at all."""
-from sa_dsl import Function, Golang, Project, ServiceModule, TypeDefinitionFormat
+from sa_dsl import Function, Golang, Project, Python, ServiceModule, TypeDefinitionFormat
 
 # A language is added here together with its handlers and live test.
 TARGETS = {
     "go": (lambda: Golang(version="1.26.4"), "postgresql_bun_connector"),
+    "python": (Python, "postgresql_sqlalchemy_connector"),
 }
 
 

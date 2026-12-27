@@ -11,8 +11,9 @@ a journal entry. The three changes commit together or not at all.
   connection of the open transaction. Called outside a transaction, it fails.
 
 `schema.sql` creates the tables. The handlers of a language are in the directory
-with its name. In Go, call `installCallMakers` of `internal/app/calls.go` from
-`customMakersInit`.
+with its name. Go: call `installCallMakers` of `internal/app/calls.go` from
+`customMakersInit`. Python: call `install_call_makers` of `internal/app/calls.py`
+from `custom_makers_init`.
 
 The live test covers a commit, a refusal before opening, a business failure, a
 failure of the database in the middle of the body, a repeated request, concurrent
