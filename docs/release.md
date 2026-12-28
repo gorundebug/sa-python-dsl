@@ -22,6 +22,14 @@ passed. AWS beta and production passed generation, status, ZIP download and
 public capabilities checks using identical immutable images. The existing nested
 model_go unknown-revision messages from mixed-example go mod tidy -e remain.
 
+Full independent conformance passed 29/29 suites using v0.2.215 SDK and generator
+checkouts and harness `4c407ba7d38202dac92bb912cae8663021ddbf35`. The TypeScript interoperability fixture
+uses test-only commit `5eff663a1bd3108752f1d95c21776956a77a3739` to forward
+EndRequest errors. All runtime sources remain at the released revision.
+Kubernetes passed for all six runtimes after recovering the exact Helm 4.2.3
+image from the dependency proxy and retrying with temporary anonymous Docker
+configuration.
+
 # Plugin 0.1.64 / SDK v0.2.214 release
 
 PostgreSQL Transaction and Statement support for all six SDKs, code generation,

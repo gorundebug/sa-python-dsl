@@ -68,5 +68,18 @@
     "sameImmutableDigests": true,
     "controlPlaneDigest": "sha256:bfed2bb88d7b5332e1d3be2deed70ab7357eae6cacf329650819f1c41ac12017",
     "generationWorkerDigest": "sha256:5df6add984a1c16560989601a644667265e622ca197a545774f57f0c6c840936"
+  },
+  "conformance": {
+    "status": "pass",
+    "suitesPassed": 29,
+    "suiteCount": 29,
+    "exampleProfile": "function-call",
+    "sdkRelease": "v0.2.215",
+    "harnessCommit": "4c407ba7d38202dac92bb912cae8663021ddbf35",
+    "reportSha256": "1350fa768fc565265ae4531f9149021a02643641cdd6f6cd42ba3d957255c20b",
+    "testFixtureCommit": "5eff663a1bd3108752f1d95c21776956a77a3739",
+    "testFixturePath": "tsservicelib/test/grpc-cross-language.test.ts",
+    "runtimeSourceOverrides": false,
+    "notes": "Release-tag runtime and generator checkouts. The TypeScript interoperability test uses a test-only fix to propagate errors through EndRequest. Kubernetes retried with verified Helm 4.2.3 image and a temporary Docker configuration after the Desktop credential helper stalled."
   }
 }

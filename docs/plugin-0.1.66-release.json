@@ -51,5 +51,14 @@
     },
     "pluginManifestRuntimePin": "unchanged",
     "heavyChecksRepeated": false
+  },
+  "generatorMainDeployment": {
+    "commit": "d4079f921e609ec70c761dfbc17fe0e2db8807dc",
+    "version": "v0.2.215",
+    "beta": "verified",
+    "production": "verified",
+    "sameImmutableDigests": true,
+    "controlPlaneDigest": "sha256:1d2a2e6fa8b52e08220047e0879a5b9dc7dcb753dbfbc34ed7b16e7d15d46917",
+    "generationWorkerDigest": "sha256:27d2bd4912286b2024d77570b73fa0578dab2c8462fccffcbdbdcf749b493da2"
   }
 }
