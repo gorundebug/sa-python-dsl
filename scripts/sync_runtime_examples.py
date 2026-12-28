@@ -107,7 +107,7 @@ EXAMPLES: dict[str, dict[str, tuple[str, list[tuple[str, str]]]]] = {
         "http-endpoint": ("orderservice/src/internal/functions/endpoint/process_order_source.rs", [
             ("    fn bad_request(", "    }"),
             ("    async fn begin_request(", "        }"),
-            ("        let timeout = Duration::from_millis(", "    }"),
+            ("        let expected_items = order.items.len();", "    }"),
             ("    async fn consume_message(", "<                        let status = "),
             ("                        match serde_json::to_vec(&response)", "<}"),
         ]),
