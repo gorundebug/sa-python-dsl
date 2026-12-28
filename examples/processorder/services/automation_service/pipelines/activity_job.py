@@ -38,7 +38,7 @@ process_activity_job = activity_job_pipeline.map(
     function=Function(
         name='ProcessActivityJob',
         package=automation_package,
-        description='Record Activity progress with DurableCallHeartbeat and return the processed job result.\n',
+        description='Record Activity progress with DurableCallHeartbeat, using the value processing: followed by the job. Return the job prefixed with activity:processed:\n',
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,

@@ -10,7 +10,7 @@ endpoint_analytics_orders = connector_analytics_functions.endpoint(
         name='AnalyticsOrders',
         package=endpoint_package,
         public=False,
-        description='Produce a deterministic order analytics event for the canonical join examples.',
+        description='Produce two order analytics events for the join examples: key high-value with value 10 and key standard with value 1.',
     ),
 )
 
@@ -21,7 +21,7 @@ endpoint_analytics_payments = connector_analytics_functions.endpoint(
         name='AnalyticsPayments',
         package=endpoint_package,
         public=False,
-        description='Produce a deterministic payment analytics event for the canonical join examples.',
+        description='Produce two payment analytics events for the join examples: key high-value with value 20 and key standard with value 2.',
     ),
 )
 
@@ -32,7 +32,7 @@ endpoint_analytics_shipments = connector_analytics_functions.endpoint(
         name='AnalyticsShipments',
         package=endpoint_package,
         public=False,
-        description='Produce a deterministic shipment analytics event for the canonical multi-way join example.',
+        description='Produce two shipment analytics events for the multi-way join example: key high-value with value 30 and key standard with value 3.',
     ),
 )
 
@@ -43,7 +43,7 @@ endpoint_joined_analytics = connector_analytics_functions.endpoint(
         name='JoinedAnalytics',
         package=endpoint_package,
         public=False,
-        description='Validate the result of the two-way analytics join.',
+        description='Accept only the two-way join results with key high-value and total 30 or key standard and total 3; return an error for any other result.',
     ),
 )
 
@@ -54,7 +54,7 @@ endpoint_high_value_analytics = connector_analytics_functions.endpoint(
         name='HighValueAnalytics',
         package=endpoint_package,
         public=False,
-        description='Validate analytics results routed to the high-value Case branch.',
+        description='Accept only the multi-way join result with key high-value and total 60; return an error for any other result.',
     ),
 )
 
@@ -65,7 +65,7 @@ endpoint_standard_analytics = connector_analytics_functions.endpoint(
         name='StandardAnalytics',
         package=endpoint_package,
         public=False,
-        description='Validate analytics results routed to the standard Case branch.',
+        description='Accept only the multi-way join result with key standard and total 6; return an error for any other result.',
     ),
 )
 
@@ -76,7 +76,7 @@ endpoint_cycle_analytics_input = connector_analytics_functions.endpoint(
         name='CycleAnalyticsInput',
         package=endpoint_package,
         public=False,
-        description='Produce one deterministic analytics event that exercises the finite feedback cycle.',
+        description='Produce one analytics event with key cycle and value 0 that starts the finite feedback cycle.',
     ),
 )
 
@@ -87,7 +87,7 @@ endpoint_cycle_analytics_result = connector_analytics_functions.endpoint(
         name='CycleAnalyticsResult',
         package=endpoint_package,
         public=False,
-        description='Validate the terminal event emitted after three passes through the feedback cycle.',
+        description='Accept only the terminal event of the feedback cycle, with key cycle and value 3; return an error for any other event.',
     ),
 )
 
@@ -98,7 +98,7 @@ endpoint_substream_analytics_input = connector_analytics_functions.endpoint(
         name='SubstreamAnalyticsInput',
         package=endpoint_package,
         public=False,
-        description='Produce one deterministic analytics event that invokes the service-local SubStream example.',
+        description='Produce one analytics event with key substream and value 7 for the service-local SubStream example.',
     ),
 )
 
@@ -109,6 +109,6 @@ endpoint_substream_analytics_result = connector_analytics_functions.endpoint(
         name='SubstreamAnalyticsResult',
         package=endpoint_package,
         public=False,
-        description='Validate the result returned by the service-local SubStream example.',
+        description='Accept only the SubStream result with key substream and total 14; return an error for any other result.',
     ),
 )

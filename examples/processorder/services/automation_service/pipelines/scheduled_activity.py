@@ -37,7 +37,7 @@ process_scheduled_activity = scheduled_activity_pipeline.map(
     function=Function(
         name='ProcessScheduledActivity',
         package=automation_package,
-        description='Return the visible result of one scheduled Activity execution.\n',
+        description='Record Activity progress with DurableCallHeartbeat, using the value processing: followed by the job. Return the job prefixed with activity:processed:\n',
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,

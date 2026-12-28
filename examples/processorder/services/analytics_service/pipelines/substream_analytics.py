@@ -22,7 +22,7 @@ build_substream_analytics_result = substream_analytics_pipeline.map(
     function=Function(
         name='BuildSubstreamAnalyticsResult',
         package=substreamanalytics_package,
-        description='Transform one callable SubStream input into its analytics result.',
+        description='Return a substream analytics result that keeps the event key and has twice the event value as its total.',
         module=LOCAL_MODULE,
     ),
     value_type=analytics_result,

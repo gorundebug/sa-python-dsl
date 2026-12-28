@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.5.0`.
+Catalog version `1.6.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -235,6 +235,16 @@ Verification: `partial`. Recognizes explicit SDK scaffold markers, language-leve
 
 Implement the function and meaningful tests; inspect any deliberate unsupported path.
 
+## SA-TASK-006 – Implement what the task describes
+
+Check: `described-behaviour`. Severity: `review`.
+
+The implementation does everything its task describes, and nothing visible to its callers that the task leaves out: results, statuses, values, limits, order and failures. When the two differ, find out which one is wrong. Correct the description in the model, not in the generated task.
+
+Verification: `review`. Asked only for functions whose code or task changed against the selected Git baseline and whose task has a description. It does not run the function.
+
+Implement the missing behaviour and cover it with a test, or correct the description in the model and generate again.
+
 ## SA-MAKER-004 – Validate required dependencies at construction
 
 Check: `dependency-validation`. Severity: `warning`.
@@ -445,6 +455,36 @@ Verification: `review`. Requires code and runtime review.
 
 Add the missing field, fill it and register the call in the maker, or remove the declaration. Test the calling function with the real entry.
 
+## SA-TEST-001 – Keep related tests current
+
+Check: `related-tests`. Severity: `review`.
+
+When a function changes, review its existing tests together with it. Update tests whose expected behaviour changed, delete tests of removed behaviour, and add cases to an existing test file when one fits. Do not adjust a test to the code unless the requirement changed.
+
+Verification: `review`. Asked only for functions changed against the selected Git baseline. Related tests are found by the names they use; tests that reach the function indirectly are not listed.
+
+Compare every listed test file with the current requirement. Correct, merge or delete outdated tests and run them.
+
+## SA-TEST-002 – Every test is run by a command
+
+Check: `unrun-tests`. Severity: `warning`.
+
+Every test file and every check script is run by `make test`, by `make integration-test`, by CI, or is listed in `spec/manual-tests.md` with a reason and its make command.
+
+Verification: `partial`. Follows calls from make files, CI, images and Compose files through scripts, without running anything. Check scripts are those named check-, test- or verify-. New and changed files are errors; existing ones are one warning. A mentioned test can still be excluded by the options of its command; a name built at run time is not recognized.
+
+Add the test to a standard command, or delete it if its behaviour is gone. List a test that needs special hardware or a paid service in spec/manual-tests.md: - `path` — reason — `make command`.
+
+## SA-TEST-003 – A missing dependency fails the test
+
+Check: `conditional-skips`. Severity: `warning`.
+
+A test that needs a database, broker or another service is an integration test and fails when the service is absent. It must not skip itself, because the run would still succeed.
+
+Verification: `partial`. Recognizes a skip next to a read of an environment variable in Go, Python, TypeScript, JavaScript and C++. A helper that its own file starts as a child process with that variable is allowed. New and changed files are errors; existing ones are one warning.
+
+Mark the test as an integration test and run it from `make integration-test`, which starts what it needs, through `scripts/no-skipped-tests.generated.sh`. Replace the skip with a failure.
+
 ## SA-AUTHORITY-001 – Declare the service capability scope
 
 Check: `service-authority`. Severity: `review`.
@@ -539,7 +579,7 @@ Move the value to the override layer and revert the model and generated defaults
 
 ### implementation
 
-- `workflow` — SA-TASK-001, SA-TASK-002, SA-TASK-003, SA-TASK-004, SA-TASK-005, SA-GENERATED-001, SA-MODEL-001, SA-VERIFY-001
+- `workflow` — SA-TASK-001, SA-TASK-002, SA-TASK-003, SA-TASK-004, SA-TASK-005, SA-TASK-006, SA-GENERATED-001, SA-MODEL-001, SA-VERIFY-001, SA-TEST-001, SA-TEST-002, SA-TEST-003
 - `frameworkFirst` — SA-TRANSPORT-001, SA-GRAPH-002, SA-SDK-001, SA-AUTHORITY-001
 - `handlerOwnership` — SA-GRAPH-001, SA-GRAPH-003, SA-MODEL-002
 - `functionImplementations` — SA-MAKER-001, SA-MAKER-002, SA-MAKER-003, SA-GO-STYLE-001, SA-MAKER-007
@@ -556,7 +596,7 @@ Move the value to the override layer and revert the model and generated defaults
 - `errorCauses` — SA-ERROR-001, SA-ERROR-002
 - `sdkChanges` — SA-SDK-001, SA-TEMPORAL-001
 - `buildAndDeployment` — SA-DELIVERY-001
-- `generationAndVerification` — SA-GENERATED-001, SA-GENERATED-002, SA-TASK-001, SA-VERIFY-001, SA-VERIFY-002
+- `generationAndVerification` — SA-GENERATED-001, SA-GENERATED-002, SA-TASK-001, SA-VERIFY-001, SA-VERIFY-002, SA-TEST-001, SA-TEST-002, SA-TEST-003
 
 ### review
 
@@ -576,4 +616,4 @@ Move the value to the override layer and revert the model and generated defaults
 - `durability` — SA-MODEL-005, SA-TEMPORAL-001, SA-EFFECT-001
 - `scheduling` — SA-MODEL-006
 - `cycles` — SA-MODEL-007
-- `proof` — SA-MODEL-001, SA-TASK-002, SA-TASK-003, SA-VERIFY-001, SA-VERIFY-002
+- `proof` — SA-MODEL-001, SA-TASK-002, SA-TASK-003, SA-TASK-006, SA-VERIFY-001, SA-VERIFY-002, SA-TEST-001, SA-TEST-002, SA-TEST-003

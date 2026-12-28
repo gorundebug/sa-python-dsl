@@ -37,7 +37,7 @@ process_scheduled_workflow = scheduled_workflow_pipeline.map(
     function=Function(
         name='ProcessScheduledWorkflow',
         package=automation_package,
-        description='Return the visible result of one scheduled Workflow execution.\n',
+        description='Return the scheduled Workflow job prefixed with workflow:processed:\n',
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,

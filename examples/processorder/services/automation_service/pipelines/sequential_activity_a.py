@@ -24,7 +24,7 @@ process_sequential_activity_a = sequential_activity_a_pipeline.map(
     function=Function(
         name='ProcessSequentialActivityA',
         package=automation_package,
-        description="Return sequential Activity A's typed result to its Temporal sink.\n",
+        description="Return the job prefixed with sequential:a: as the result of Activity A.\n",
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,

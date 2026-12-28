@@ -53,8 +53,8 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
         },
         "implemented a business function": {
             "read": ["servicegen://authoring/implementation-guidelines, functionImplementations and messagesAndMakers", "servicegen://semantics/service-composition for where its dependencies come from"],
-            "then": ["the service's build and test targets", "the architecture-check target"],
-            "done": "The stage's own contract is unchanged, the body holds no configuration lookup by name, and no external effect appears that the model does not declare.",
+            "then": ["the task description, sentence by sentence against the implementation (SA-TASK-006); correct a wrong description in the model", "the existing tests of the function: update or delete the outdated ones", "the service's build and test targets", "the architecture-check target"],
+            "done": "The stage's own contract is unchanged, the code does everything the task describes, its tests describe the current behaviour, the body holds no configuration lookup by name, and no external effect appears that the model does not declare.",
         },
         "implemented an endpoint handler": {
             "read": ["servicegen://authoring/endpoint-handlers, in full, before writing anything; requestIdentity explains how a result returns to the waiting request", "the selected runtime's own handler interface, because signatures differ by connector"],
@@ -90,6 +90,11 @@ CHANGE_GATES_SOURCE: Mapping[str, Any] = {
             "read": ["servicegen://semantics/query, the transactions section: rules, decision and limitations of the selected language", "servicegen://patterns/storage-transaction"],
             "then": ["validate_project", "the build and test targets", "a test against a real database: commit, rollback of a business failure, a failed Statement and a conflict"],
             "done": "Every path of the body, error outputs included, reaches the result. The caller declares and registers the call, decides for every kind of result, answers only after the call has returned, and handles a conflict and an unknown outcome on purpose. No action outside the connection is expected to roll back.",
+        },
+        "added or changed tests": {
+            "read": ["the Tests section of spec/rules.md: fast, integration and manual tests and how each language marks them", "the existing tests of the function, before adding a file"],
+            "then": ["the test target", "the integration-test target once for a finished group of tasks, when a changed function has integration tests", "the architecture-check target: SA-TEST-002 lists tests and check scripts that no command runs, SA-TEST-003 tests that skip themselves, and SA-TEST-001 asks about the related tests of each changed function"],
+            "done": "Every related test matches the current requirement, tests of removed behaviour are gone, and every test file is run by a command or listed in spec/manual-tests.md.",
         },
         "answered a review unit": {
             "read": ["the rule requirement and evidence question in the issued unit; open the cited artifact locations"],

@@ -52,8 +52,11 @@ finished while one is open.
 - After a code change run `make architecture-check`, `make lint` and `make test`,
   then answer the open review units of the affected tasks. Read the cited code
   before each verdict.
+- When behaviour changes, update its existing tests instead of adding new ones
+  beside them; delete the tests of removed behaviour. Every test is run by
+  `make test`, by `make integration-test`, or is listed in `spec/manual-tests.md`.
 - Never make a check pass by editing generated rules, recorded evidence or the
-  checker, by deleting a test, or by marking a task as done.
+  checker, by deleting or weakening a test of behaviour that still exists, or by marking a task as done.
 - When a tool is unavailable, needs sign-in, or a check cannot run, tell the
   person. Do not continue as if it had passed.
 - Name the checks you ran, their results and what is still open in the final answer.

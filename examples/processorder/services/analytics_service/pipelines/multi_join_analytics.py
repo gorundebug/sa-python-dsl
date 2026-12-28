@@ -80,7 +80,7 @@ route_analytics_result = multi_join_analytics_pipeline.case(
     function=Function(
         name='RouteAnalyticsResult',
         package=multijoinanalytics_package,
-        description='Route high-value analytics results to the first branch and all others to the second branch.',
+        description='Route analytics results with a total of at least 50 to the first branch and all others to the second branch.',
         module=LOCAL_MODULE,
     ),
     appearance=Appearance(x=-89, y=-1589),

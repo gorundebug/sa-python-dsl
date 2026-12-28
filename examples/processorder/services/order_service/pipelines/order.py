@@ -60,7 +60,7 @@ map_to_order_state = order_pipeline.map(
     function=Function(
         name='MapToOrderState',
         package=order_package,
-        description='Produce a TIMED_OUT order result that preserves the order ID and submitted total.\nDo not add item results at this stage; results received before the timeout are included in the final response.\n',
+        description='Produce a TIMED_OUT order result that preserves the order ID and submitted total.\nDo not add item results at this stage; results received before the timeout are included in the final response.\nRecord the time when this result is produced.\n',
         module=LOCAL_MODULE,
     ),
     value_type=order_state,

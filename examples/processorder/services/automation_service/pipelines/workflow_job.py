@@ -59,7 +59,7 @@ process_workflow_job = workflow_job_pipeline.map(
     function=Function(
         name='ProcessWorkflowJob',
         package=automation_package,
-        description='Continue the Workflow as new once, then return its final result.\n',
+        description='Continue the Workflow as new once with the job prefixed with continued: and then return the job without this prefix, prefixed with workflow:processed:\n',
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,

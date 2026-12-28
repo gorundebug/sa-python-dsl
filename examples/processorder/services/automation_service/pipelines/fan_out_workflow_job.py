@@ -53,7 +53,7 @@ observe_fan_out_activity_b = fan_out_workflow_job_pipeline.map(
     function=Function(
         name='ObserveFanoutActivityB',
         package=automation_package,
-        description='Observe the typed result returned by the Activity B fan-out branch.\n',
+        description='Pass the result of the Activity B fan-out branch through unchanged.\n',
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,
@@ -76,7 +76,7 @@ observe_fan_out_activity_c = fan_out_workflow_job_pipeline.map(
     function=Function(
         name='ObserveFanoutActivityC',
         package=automation_package,
-        description='Observe the typed result returned by the Activity C fan-out branch.\n',
+        description='Pass the result of the Activity C fan-out branch through unchanged.\n',
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,

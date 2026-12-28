@@ -24,7 +24,7 @@ process_fan_out_activity_a = fan_out_activity_a_pipeline.map(
     function=Function(
         name='ProcessFanoutActivityA',
         package=automation_package,
-        description="Return Activity A's typed result before the Workflow Split.\n",
+        description="Return the job prefixed with fanout:a: before the Workflow splits into two branches.\n",
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -376,6 +376,27 @@
       "remediation": "Implement the function and meaningful tests; inspect any deliberate unsupported path.",
       "verificationMode": "partial",
       "coverage": "Recognizes explicit SDK scaffold markers, language-level unimplemented operations, and missing inline Rust tests when the task requires them. Cannot determine algorithmic completeness."
+    },
+    {
+      "id": "SA-TASK-006",
+      "title": "Implement what the task describes",
+      "check": "described-behaviour",
+      "severity": "review",
+      "requirement": "The implementation does everything its task describes, and nothing visible to its callers that the task leaves out: results, statuses, values, limits, order and failures. When the two differ, find out which one is wrong. Correct the description in the model, not in the generated task.",
+      "remediation": "Implement the missing behaviour and cover it with a test, or correct the description in the model and generate again.",
+      "verificationMode": "review",
+      "coverage": "Asked only for functions whose code or task changed against the selected Git baseline and whose task has a description. It does not run the function.",
+      "subject": "code.file",
+      "candidates": {
+        "changed": "described-behaviour"
+      },
+      "evidence": {
+        "cite": 1,
+        "codeCite": 1,
+        "note": true,
+        "ask": "Go through the description sentence by sentence and cite the code that implements each statement. In the note name every statement that is missing or done differently, and visible behaviour that the description does not mention, or say that there is none."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines"
     },
     {
       "id": "SA-MAKER-004",
@@ -935,6 +956,46 @@
       ]
     },
     {
+      "id": "SA-TEST-001",
+      "title": "Keep related tests current",
+      "check": "related-tests",
+      "severity": "review",
+      "requirement": "When a function changes, review its existing tests together with it. Update tests whose expected behaviour changed, delete tests of removed behaviour, and add cases to an existing test file when one fits. Do not adjust a test to the code unless the requirement changed.",
+      "remediation": "Compare every listed test file with the current requirement. Correct, merge or delete outdated tests and run them.",
+      "verificationMode": "review",
+      "coverage": "Asked only for functions changed against the selected Git baseline. Related tests are found by the names they use; tests that reach the function indirectly are not listed.",
+      "subject": "code.file",
+      "candidates": {
+        "changed": "related-tests"
+      },
+      "evidence": {
+        "cite": 1,
+        "note": true,
+        "ask": "In the note say for every listed test file whether it is current, updated or must go, and why. Cite the assertion that covers the changed behaviour."
+      },
+      "guidance": "servicegen://authoring/implementation-guidelines"
+    },
+    {
+      "id": "SA-TEST-002",
+      "title": "Every test is run by a command",
+      "check": "unrun-tests",
+      "severity": "warning",
+      "requirement": "Every test file and every check script is run by `make test`, by `make integration-test`, by CI, or is listed in `spec/manual-tests.md` with a reason and its make command.",
+      "remediation": "Add the test to a standard command, or delete it if its behaviour is gone. List a test that needs special hardware or a paid service in spec/manual-tests.md: - `path` — reason — `make command`.",
+      "verificationMode": "partial",
+      "coverage": "Follows calls from make files, CI, images and Compose files through scripts, without running anything. Check scripts are those named check-, test- or verify-. New and changed files are errors; existing ones are one warning. A mentioned test can still be excluded by the options of its command; a name built at run time is not recognized."
+    },
+    {
+      "id": "SA-TEST-003",
+      "title": "A missing dependency fails the test",
+      "check": "conditional-skips",
+      "severity": "warning",
+      "requirement": "A test that needs a database, broker or another service is an integration test and fails when the service is absent. It must not skip itself, because the run would still succeed.",
+      "remediation": "Mark the test as an integration test and run it from `make integration-test`, which starts what it needs, through `scripts/no-skipped-tests.generated.sh`. Replace the skip with a failure.",
+      "verificationMode": "partial",
+      "coverage": "Recognizes a skip next to a read of an environment variable in Go, Python, TypeScript, JavaScript and C++. A helper that its own file starts as a child process with that variable is allowed. New and changed files are errors; existing ones are one warning."
+    },
+    {
       "id": "SA-AUTHORITY-001",
       "title": "Declare the service capability scope",
       "check": "service-authority",
@@ -1151,9 +1212,13 @@
         "SA-TASK-003",
         "SA-TASK-004",
         "SA-TASK-005",
+        "SA-TASK-006",
         "SA-GENERATED-001",
         "SA-MODEL-001",
-        "SA-VERIFY-001"
+        "SA-VERIFY-001",
+        "SA-TEST-001",
+        "SA-TEST-002",
+        "SA-TEST-003"
       ],
       "frameworkFirst": [
         "SA-TRANSPORT-001",
@@ -1256,7 +1321,10 @@
         "SA-GENERATED-002",
         "SA-TASK-001",
         "SA-VERIFY-001",
-        "SA-VERIFY-002"
+        "SA-VERIFY-002",
+        "SA-TEST-001",
+        "SA-TEST-002",
+        "SA-TEST-003"
       ]
     },
     "review": {
@@ -1346,8 +1414,12 @@
         "SA-MODEL-001",
         "SA-TASK-002",
         "SA-TASK-003",
+        "SA-TASK-006",
         "SA-VERIFY-001",
-        "SA-VERIFY-002"
+        "SA-VERIFY-002",
+        "SA-TEST-001",
+        "SA-TEST-002",
+        "SA-TEST-003"
       ]
     }
   },

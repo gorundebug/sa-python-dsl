@@ -58,7 +58,7 @@ map_inventory_item_error = inventory_item_pipeline.map(
     function=Function(
         name='GetInventoryItemError',
         package=inventory_item_package,
-        description='When inventory processing fails, return an OUT_OF_STOCK result with the available quantity reported by the inventory check.\nPreserve the order and item identity, requested quantity, unit price, and failure message.\n',
+        description='When inventory processing fails, return an OUT_OF_STOCK result with the available quantity reported by the inventory check.\nPreserve the order and item identity, requested quantity and unit price, and add the message that inventory is out of stock.\n',
         module=LOCAL_MODULE,
     ),
     value_type=order_item_result,

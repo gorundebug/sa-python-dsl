@@ -24,7 +24,7 @@ process_fan_out_activity_c = fan_out_activity_c_pipeline.map(
     function=Function(
         name='ProcessFanoutActivityC',
         package=automation_package,
-        description="Return Activity C's typed fan-out result.\n",
+        description="Return the job prefixed with fanout:c: as the result of Activity C.\n",
         module=LOCAL_MODULE,
     ),
     value_type=automation_job,
