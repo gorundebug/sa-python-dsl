@@ -5,8 +5,8 @@ at v0.2.217. Claude/Codex 0.1.68 pin runtime
 `3c4424d1986d9c93219dcb7073e29ce3d8579b0e`. JetBrains 0.1.65 and VS Code 0.1.57
 bundle managed CLI 0.1.46 and Designer 0.1.43. All five artifacts are public
 with verified SHA-256 digests and 81 matching runtime files. Designer MR !375
-targets beta with the updated browser wheel and canonical example; merge and
-website deployment are pending. The published immutable Designer assets match
+is merged into beta and master, and both websites serve the verified browser
+wheel and canonical example. The published immutable Designer assets match
 both IDE packages.
 
 89 focused DSL tests and 51 analyzer tests passed. The installed MCP handshake

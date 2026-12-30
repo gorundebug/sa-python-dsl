@@ -49,7 +49,7 @@
       "designer.js": "75c4552e7f2b975d792d87ff9549d1af7d6616f790dc8f25bfcba6830628fa17",
       "designer.css": "bc0dcc406ef3da3854755e877671ca71d5d21df9c3619fe1e5948756d02adccc"
     },
-    "designerBrowserWheelParity": "pending Designer MR merge and deployment",
+    "designerBrowserWheelParity": "pass",
     "focusedDslTests": {
       "status": "pass",
       "tests": 89
@@ -64,6 +64,18 @@
     "focusedAnalyzerTests": {
       "status": "pass",
       "tests": 51
+    },
+    "designerSiteDeployment": {
+      "beta": {
+        "commit": "00773cba157e5885941a77e9ca76d3edc1a035c2",
+        "amplifyJob": "225",
+        "status": "SUCCEED"
+      },
+      "production": {
+        "commit": "f545307c8d32e83abb778b00f4c98c7a5c0097c3",
+        "amplifyJob": "576",
+        "status": "SUCCEED"
+      }
     }
   },
   "generatorDeployment": {
@@ -75,5 +87,5 @@
     "controlPlaneDigest": "sha256:a8843af1f87852e144d4a7dd4bab18e6b3260cb0838265c5346863656e1f4ea3",
     "generationWorkerDigest": "sha256:78da44b6dae980c6a3cc7350777cf5be7029babb2c1da9bc1beb2b8c07bc8e94"
   },
-  "designerMergeRequestStatus": "open"
+  "designerMergeRequestStatus": "merged into beta and master"
 }
