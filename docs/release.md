@@ -1,3 +1,19 @@
+# Plugin 0.1.68 / SDK v0.2.217 release
+
+All six SDKs, the generator, canonical examples and workspace pins are released
+at v0.2.217. Claude/Codex 0.1.68 pin runtime
+`3c4424d1986d9c93219dcb7073e29ce3d8579b0e`. JetBrains 0.1.65 and VS Code 0.1.57
+bundle managed CLI 0.1.46 and Designer 0.1.43. All five artifacts are public
+with verified SHA-256 digests and 81 matching runtime files. Designer MR !375
+targets beta with the updated browser wheel and canonical example; merge and
+website deployment are pending. The published immutable Designer assets match
+both IDE packages.
+
+89 focused DSL tests and 51 analyzer tests passed. The installed MCP handshake
+passed (30 tools, 11 resources). AWS beta and production passed generation,
+status, ZIP download and public capabilities checks using identical immutable
+images. Full independent conformance was not repeated for this release.
+
 # Plugin 0.1.67 / SDK v0.2.216 release
 
 All six SDKs, the generator, canonical examples and workspace pins are released

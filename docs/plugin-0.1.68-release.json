@@ -1,0 +1,79 @@
+{
+  "pluginVersion": "0.1.68",
+  "runtimePin": "3c4424d1986d9c93219dcb7073e29ce3d8579b0e",
+  "designerVersion": "0.1.43",
+  "managedCliVersion": "0.1.46",
+  "sdkRelease": "v0.2.217",
+  "generatorCommit": "ab41e25bf28fb6f0554f62b1ecbbb0fbfff982aa",
+  "designerMergeRequest": "https://gitlab.com/sergeyalexeev/service_architect_vue3/-/merge_requests/375",
+  "artifacts": {
+    "dsl": {
+      "file": "sa_python_dsl-0.1.0-py3-none-any.whl",
+      "sha256": "7f32a6a317a136a46b6559da9b13120ee86622564a6f2aab7e6174c6b261360c",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.68"
+    },
+    "claude": {
+      "file": "service-architect-claude-0.1.68.zip",
+      "sha256": "cf0e9587e3b61707f3dd0d6be180261c63d0a005a740dde6ffb6ce037f17df9a",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.68"
+    },
+    "codex": {
+      "file": "service-architect-codex-0.1.68.zip",
+      "sha256": "cf0e9587e3b61707f3dd0d6be180261c63d0a005a740dde6ffb6ce037f17df9a",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/sa-python-dsl/releases/tag/v0.1.68"
+    },
+    "jetbrains": {
+      "file": "service-architect-jetbrains-0.1.65.zip",
+      "sha256": "cf6f88a1a52fb902bedf4221159fe7a23c0f3c876680041807dce5acf9b3ef1a",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-jetbrains/releases/tag/v0.1.65"
+    },
+    "vscode": {
+      "file": "service-architect-vscode-0.1.57.vsix",
+      "sha256": "b87af71780637393666fa6e55c9dd0986533016ae3cbc7b2f3d08357dc58ed7c",
+      "published": true,
+      "releaseUrl": "https://github.com/gorundebug/service-architect-vscode/releases/tag/v0.1.57"
+    }
+  },
+  "checks": {
+    "runtimeSourceParity": {
+      "status": "pass",
+      "files": 81
+    },
+    "githubArtifactDigestParity": "pass",
+    "designerBetaAndProductionAssetParity": "pass",
+    "designerAssetHashes": {
+      "designer.js": "75c4552e7f2b975d792d87ff9549d1af7d6616f790dc8f25bfcba6830628fa17",
+      "designer.css": "bc0dcc406ef3da3854755e877671ca71d5d21df9c3619fe1e5948756d02adccc"
+    },
+    "designerBrowserWheelParity": "pending Designer MR merge and deployment",
+    "focusedDslTests": {
+      "status": "pass",
+      "tests": 89
+    },
+    "installedMcpConformance": {
+      "status": "pass",
+      "tools": 30,
+      "resources": 11
+    },
+    "architectureRuleAndRuntimeExampleSync": "pass",
+    "heavyChecksRepeated": false,
+    "focusedAnalyzerTests": {
+      "status": "pass",
+      "tests": 51
+    }
+  },
+  "generatorDeployment": {
+    "commit": "ab41e25bf28fb6f0554f62b1ecbbb0fbfff982aa",
+    "version": "v0.2.217",
+    "beta": "verified",
+    "production": "verified",
+    "sameImmutableDigests": true,
+    "controlPlaneDigest": "sha256:a8843af1f87852e144d4a7dd4bab18e6b3260cb0838265c5346863656e1f4ea3",
+    "generationWorkerDigest": "sha256:78da44b6dae980c6a3cc7350777cf5be7029babb2c1da9bc1beb2b8c07bc8e94"
+  },
+  "designerMergeRequestStatus": "open"
+}
