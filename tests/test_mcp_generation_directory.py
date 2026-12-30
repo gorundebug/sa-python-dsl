@@ -13,6 +13,7 @@ import yaml
 
 from sa_dsl.code_generation import GeneratedProjectArchive
 from sa_dsl.doctor import diagnose_project
+from sa_dsl.generation_report import implementation_steps
 from sa_dsl.generation_transaction import apply_generation_transaction, preview_generation_transaction
 from sa_dsl.manifest import load_manifest
 from sa_dsl import mcp_server
@@ -155,6 +156,69 @@ def test_tasks_verification_and_doctor_use_generated_directory(tmp_path):
         assert next(item for item in diagnosed["checks"] if item["id"] == "mergeContract")["status"] == "pass"
     finally:
         mcp_server.configure_workspace(Path.cwd())
+
+
+def test_tasks_of_a_file_name_its_review_and_open_questions(tmp_path):
+    authoring_project(tmp_path)
+    spec = tmp_path / "spec/orders/create"
+    spec.mkdir(parents=True)
+    source = "orders/internal/functions/order.go"
+    (spec / "task-functions.MakeOrder.md").write_text(TASK)
+    (spec / "review-functions.MakeOrder.md").write_text("# Review: MakeOrder\n")
+    for name in (source, "orders/internal/functions/order_test.go", "orders/internal/functions/shared.go"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("package functions\n")
+    report = {"tasks": [{"path": "spec/orders/create/task-functions.MakeOrder.md", "openQuestions": 2,
+                         "openRules": ["SA-TEST-001"], "findingRules": []}]}
+    makefile = tmp_path / "Makefile"
+    makefile.write_text("architecture-check:\n\t@echo '$(ARCHITECTURE_CHECK_ARGS)' > arguments\n\t@echo '%s'\n" % json.dumps(report))
+    mcp_server.configure_workspace(tmp_path)
+    try:
+        for name in (source, str(tmp_path / source), "orders/internal/functions/order_test.go"):
+            found = mcp_server.inspect_business_tasks("example-architecture", file=name)
+            assert found["status"] == "success", found
+            task, = found["tasks"]
+            assert task["review"] == "spec/orders/create/review-functions.MakeOrder.md"
+            assert (task["openQuestions"], task["openRules"]) == (2, ["SA-TEST-001"])
+        assert "--task-file orders/internal/functions/order_test.go" in (tmp_path / "arguments").read_text()
+        assert mcp_server.inspect_business_tasks("example-architecture", file="orders/internal/functions/shared.go")["tasks"] == []
+        for name in ("orders/missing.go", "../outside.go"):
+            assert mcp_server.inspect_business_tasks("example-architecture", file=name)["status"] == "failed"
+        # A project generated before the checker had this option.
+        makefile.write_text("architecture-check:\n\t@echo 'unrecognized arguments' >&2; exit 2\n")
+        task, = mcp_server.inspect_business_tasks("example-architecture", file=source)["tasks"]
+        assert "openQuestions" not in task
+        assert task["openQuestionsUnavailable"].startswith("The checker of this project was generated before")
+    finally:
+        mcp_server.configure_workspace(Path.cwd())
+
+
+def test_next_task_asks_the_checker_and_names_the_steps(tmp_path):
+    authoring_project(tmp_path)
+    answer = {"counts": {"total": 2, "todo": 1}, "task": {"path": "spec/orders/create/task-functions.MakeOrder.md", "state": "todo"}}
+    makefile = tmp_path / "Makefile"
+    makefile.write_text("architecture-check:\n\t@echo '$(ARCHITECTURE_CHECK_ARGS)' > arguments\n\t@echo '%s'\n" % json.dumps(answer))
+    mcp_server.configure_workspace(tmp_path)
+    call = lambda **filters: asyncio.run(mcp_server.next_task("example-architecture", **filters))
+    try:
+        result = call(owner="orders")
+        assert result["status"] == "success" and result["task"] == answer["task"], result
+        assert (tmp_path / "arguments").read_text().strip() == "--next-task --format json --owner orders"
+        assert answer["task"]["path"] in result["nextSteps"][-1]
+        assert call(owner="orders; true")["status"] == "failed"
+        makefile.write_text("architecture-check:\n\t@echo '%s'\n" % json.dumps({**answer, "task": None}))
+        assert "nextSteps" not in call()
+        makefile.write_text("architecture-check:\n\t@echo 'unrecognized arguments' >&2; exit 2\n")
+        assert "implementation-order.md" in call()["diagnostics"][0]["message"]
+    finally:
+        mcp_server.configure_workspace(Path.cwd())
+
+
+def test_merge_with_new_tasks_says_how_to_implement_them():
+    task = lambda action, name: {"action": action, "path": f"spec/orders/create/task-functions.{name}.md"}
+    assert implementation_steps({"files": [task("UPD", "Old"), {"action": "ADD", "path": "spec/orders/review.md"}]}) == []
+    steps = implementation_steps({"files": [task("ADD", "First"), task("ADD", "Second"), task("UPD", "Old")]})
+    assert steps[0].startswith("2 new functions have tasks") and "next_task" in steps[1]
 
 
 def test_doctor_rejects_credentials_path_outside_authoring_project(tmp_path):

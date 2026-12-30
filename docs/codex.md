@@ -84,7 +84,8 @@ The `sa-dsl-mcp` command starts the local stdio server. It exposes:
 | `preview_generation` | Calls the backend and stores an immutable preview | Report exact ServiceGen merge actions and revisions. |
 | `apply_generation` | Applies one immutable preview | Merge only when preview, archive and workspace hashes still match. |
 | `inspect_graph` | Reads the exported canonical YAML | Overview of the whole architecture, or one complete service, pipeline, node or connector. |
-| `inspect_business_tasks` | Reads generated task files | List tasks compactly; return one (`task`) or all (`detail="full"`) with types and uses. |
+| `inspect_business_tasks` | Reads generated task files | List tasks compactly; return one (`task`) or all (`detail="full"`) with types and uses. Pass `file` for the task of a source file, its review record and open review questions. |
+| `next_task` | Runs the generated checker in Docker | Get the one task to work on now, with its description and checklist; begun work comes first. |
 | `run_verification` | Runs one allow-listed Make target | Execute `build`, `test`, `lint`, `integration-test`, `merge-validate`, or `architecture-check`. |
 | `init_project` | Creates a new project directory | Start an empty architecture project in a workspace that has none. |
 | `import_yaml_project` | Creates a new project directory | Migrate canonical YAML into modular typed Python and create its manifest. |

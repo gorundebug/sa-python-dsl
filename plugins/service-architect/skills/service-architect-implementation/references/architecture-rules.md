@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.6.0`.
+Catalog version `1.7.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -35,13 +35,13 @@ Verification: `enforced`. Generated task identity, artifact paths, behaviour and
 
 Reconcile the task with its generated function identity and current model.
 
-## SA-TASK-002 – Track directly changed business tasks
+## SA-TASK-002 – Complete the task of every written function
 
 Check: `task-progress`. Severity: `error`.
 
 For an implementation change, identify and complete the affected tasks in spec. Record completion only when their checklist is satisfied and required verification has succeeded. The task of an HTTP or gRPC Input also needs a completed call example: a command that calls this endpoint and the response it returned.
 
-Verification: `enforced`. Directly changed implementation/test/task paths against the selected Git baseline; indirect/shared changes are reported separately.
+Verification: `enforced`. Every function whose code differs from the generated stub, committed or not. Functions written before the project tracked completion are listed in spec/task-baseline.json and are checked once they change; indirect/shared changes are reported separately.
 
 Review the affected task checklist and use the generated task verification command; record blocked tasks explicitly.
 

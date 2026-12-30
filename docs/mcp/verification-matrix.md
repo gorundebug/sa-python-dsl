@@ -27,6 +27,7 @@ resource templates. Known failures and live-service gates remain listed below.
 | `inspect_graph` | Views, completeness and selection errors in `test_graph_view.py` | Agent comparison on project-wide questions |
 | `init_project` | Creation, refusal to replace and use by other tools in `test_agent_workflow.py` | Installed-wheel end-to-end |
 | `inspect_business_tasks` | Task/progress parsing in `test_business_tasks.py`, output-root consistency in `test_mcp_generation_directory.py` | Real generated business task catalogue |
+| `next_task` | Selection order in servicegen `scripts/test_architecture_check.py`, adapter and older checkers in `test_mcp_generation_directory.py` | Agent run on a generated project |
 | `run_verification` | Fixed argv, bounded capture, process cleanup and audit-error tests | Correct the separate MCP timeout injection fixture; Windows execution |
 | `import_yaml_project` | Existing importer/CLI regressions and stdio discovery | Re-audit a complete import/edit/export cycle from installed wheel |
 | `preview_architecture_diff` | Entity and ordering regressions in `test_semantic_diff.py`; canonical editing workflow | Installed-wheel end-to-end |

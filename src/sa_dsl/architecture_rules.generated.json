@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -42,13 +42,13 @@
     },
     {
       "id": "SA-TASK-002",
-      "title": "Track directly changed business tasks",
+      "title": "Complete the task of every written function",
       "check": "task-progress",
       "severity": "error",
       "requirement": "For an implementation change, identify and complete the affected tasks in spec. Record completion only when their checklist is satisfied and required verification has succeeded. The task of an HTTP or gRPC Input also needs a completed call example: a command that calls this endpoint and the response it returned.",
       "remediation": "Review the affected task checklist and use the generated task verification command; record blocked tasks explicitly.",
       "verificationMode": "enforced",
-      "coverage": "Directly changed implementation/test/task paths against the selected Git baseline; indirect/shared changes are reported separately."
+      "coverage": "Every function whose code differs from the generated stub, committed or not. Functions written before the project tracked completion are listed in spec/task-baseline.json and are checked once they change; indirect/shared changes are reported separately."
     },
     {
       "id": "SA-TASK-003",

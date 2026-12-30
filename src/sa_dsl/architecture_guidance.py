@@ -17,7 +17,9 @@ canonical YAML is generated interchange. Inspect business tasks for the project.
 Read the existing architecture with inspect_graph: its overview covers the whole
 project; select a service, pipeline, node or connector for complete definitions.
 Before a change read the choice topic named by the task or the relevant action
-gate in servicegen://authoring/change-gates. After implementing, use
+gate in servicegen://authoring/change-gates. Implement generated functions one at
+a time: call next_task, write the function and its tests, complete the task, then
+call next_task again. After implementing, use
 servicegen://authoring/review-queue and next_review_item for affected tasks;
 record exact evidence using answer_review_item. Read a finding's guidance URI
 when returned and resolve it. Run the generated architecture-check verification. A rule absent

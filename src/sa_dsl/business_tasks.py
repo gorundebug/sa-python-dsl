@@ -35,6 +35,9 @@ _COMPLETED = re.compile(
 )
 
 
+_CODE_SUFFIXES = {".go", ".py", ".ts", ".tsx", ".rs", ".cpp", ".cc", ".cxx", ".hpp", ".h", ".hh"}
+
+
 class BusinessTaskError(ValueError):
     def __init__(self, code: str, message: str, path: str = "$.verification") -> None:
         super().__init__(message)
@@ -78,7 +81,7 @@ def inspect_business_tasks(workspace: Path) -> dict[str, Any]:
 
 
 _COMPACT_FIELDS = ("id", "name", "status", "owner", "pipeline", "kind", "language", "file", "implementationOrder",
-                   "verificationState")
+                   "verificationState", "review", "openQuestions", "openRules", "findingRules", "openQuestionsUnavailable")
 
 
 def compact_task(task: Mapping[str, Any]) -> dict[str, Any]:
@@ -89,6 +92,29 @@ def compact_task(task: Mapping[str, Any]) -> dict[str, Any]:
         if pipelines:
             result["pipelines"] = pipelines
     return result
+
+
+def _function_path(path: str) -> str:
+    """The path that a function has in common with its header and with the test beside it."""
+    return str(Path(path).with_suffix("")).removesuffix("_test")
+
+
+def tasks_for_file(workspace: Path, tasks: Sequence[Mapping[str, Any]], file: str) -> tuple[str, list[dict[str, Any]]]:
+    """Tasks of an implementation, test, task or review file, with the review record of each."""
+    root = workspace.resolve()
+    path = (root / file).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise BusinessTaskError("SA_TASK_INSPECTION_FAILED", f"file not found in the generated project: {file}", "$.file")
+    relative = path.relative_to(root).as_posix()
+    selected = []
+    for task in tasks:
+        document = Path(task["id"])
+        review = document.with_name(document.name.replace("task-", "review-", 1)).as_posix()
+        source = task.get("file")
+        if relative in {source, task.get("testFile"), task["id"], review} or (
+                source and path.suffix in _CODE_SUFFIXES and _function_path(relative) == _function_path(source)):
+            selected.append({**task, "review": review} if (root / review).is_file() and review != task["id"] else dict(task))
+    return relative, selected
 
 
 def tasks_by_owner(tasks: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, int]]:

@@ -35,6 +35,21 @@ def compact_merge(report: Mapping[str, Any], *, full_report: str) -> dict[str, A
     }
 
 
+def implementation_steps(report: Mapping[str, Any]) -> list[str]:
+    """What to do after a merge: generated functions are stubs until their tasks are completed."""
+    added = [item["path"] for item in report["files"]
+             if item["action"] == "ADD" and item["path"].startswith("spec/") and Path(item["path"]).name.startswith("task-")]
+    if not added:
+        return []
+    subject = "1 new function has a task" if len(added) == 1 else f"{len(added)} new functions have tasks"
+    return [
+        f"{subject} in spec/. The generated code compiles, but the functions are not implemented.",
+        "Call next_task: it returns one task with its description and checklist. Implement that function with its tests, "
+        "complete the task, then call next_task again until none remain. architecture-check rejects a written "
+        "function whose task is not completed.",
+    ]
+
+
 def _group(path: str) -> str:
     return path.split("/", 1)[0] + "/" if "/" in path else "./"
 

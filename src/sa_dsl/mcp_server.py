@@ -17,8 +17,8 @@ from mcp.server.mcpserver import Context
 from mcp.types import ToolAnnotations
 
 from .auth import load_env
-from .review_queue import ReviewCitation, compact_review_summary, run_review_command
-from .business_tasks import BusinessTaskError, compact_task, inspect_business_tasks as inspect_tasks, tasks_by_owner, run_verification as execute_verification
+from .review_queue import ReviewCitation, add_open_questions, compact_review_summary, inspect_next_task, run_review_command
+from .business_tasks import BusinessTaskError, compact_task, inspect_business_tasks as inspect_tasks, tasks_by_owner, tasks_for_file, run_verification as execute_verification
 from .designer import DEFAULT_ASSET_BASE, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
 from .doctor import diagnose_project
 from .execution import execute_project, write_canonical_yaml
@@ -27,7 +27,7 @@ from .generation_access import BrowserSignIn, SignInError, sign_in_api_url, veri
 from .code_generation import credential_source, credential_values
 from .generation_transaction import PREVIEWS_RELATIVE_PATH, apply_generation_transaction, preview_generation_transaction
 from .graph_view import GraphViewError, view_graph
-from .generation_report import compact_merge
+from .generation_report import compact_merge, implementation_steps
 from .generation_workspace import generation_directory
 from .manifest import ManifestError, ProjectManifest, load_manifest
 from .migration import import_yaml_project as import_yaml_project_application
@@ -720,6 +720,10 @@ async def apply_generation(
     )
     await ctx.report_progress(2, 2, "Generation apply finished")
     record_operation(manifest.workspace, "apply-generation", result, started)
+    if result.get("status") == "success":
+        steps = implementation_steps(result["application"]["merge"])
+        if steps:
+            result["nextSteps"] = steps
     if detail == "summary":
         _summarize_merge(result, manifest, "application", "applied.json")
     return result
@@ -786,28 +790,37 @@ def inspect_graph(project_path: str = ".", service: str | None = None, pipeline:
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
 def inspect_business_tasks(project_path: str = ".", owner: str | None = None, limit: int = 100, offset: int = 0,
-                           task: str | None = None, detail: Literal["compact", "full"] = "compact") -> dict[str, Any]:
+                           task: str | None = None, detail: Literal["compact", "full"] = "compact",
+                           file: str | None = None) -> dict[str, Any]:
     """List generated function tasks and recorded progress, optionally for an owner.
 
     Listed tasks are compact: identity, status, pipeline and file. Pass task (its
     id, taskId or function name) for one task with types, uses and descriptions,
-    or detail="full" to list all of them that way. byOwner always counts the whole
+    or detail="full" to list all of them that way. Before editing a file pass
+    file (its path in the generated project) for the task it implements, the review
+    record and the number of open review questions. byOwner always counts the whole
     project. Page using offset and limit. Run architecture-check to verify
     completion evidence.
     """
 
     try:
         manifest = load_manifest(_project_path(project_path))
-        result = inspect_tasks(generation_directory(manifest, boundary_root=_workspace.root))
+        destination = generation_directory(manifest, boundary_root=_workspace.root)
+        result = inspect_tasks(destination)
+        in_file = result["tasks"]
+        if file is not None:
+            file, in_file = tasks_for_file(destination, in_file, file)
     except (ManifestError, WorkspaceBoundaryError) as error:
         return _manifest_failure("inspect-business-tasks", error)
+    except BusinessTaskError as error:
+        return _failure("inspect-business-tasks", error.code, str(error), error.path)
     except OSError as error:
         return _failure(
             "inspect-business-tasks", "SA_TASK_INSPECTION_FAILED", str(error), "$.spec"
         )
     if not 1 <= limit <= 500 or offset < 0:
         return _failure("inspect-business-tasks", "SA_TASK_INSPECTION_FAILED", "limit must be 1..500 and offset must be non-negative", "$.limit")
-    owned = [item for item in result["tasks"] if owner is None or item["owner"] == owner]
+    owned = [item for item in in_file if owner is None or item["owner"] == owner]
     matched = [item for item in owned if task is None or task in (item["id"], item.get("taskId"), item["name"])]
     if task is not None and not matched:
         near = difflib.get_close_matches(task, sorted({item["name"] for item in owned}), n=5, cutoff=0.5)
@@ -816,6 +829,8 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
         return failure
     full = detail == "full" or task is not None
     page = matched[offset:offset + limit]
+    if file is not None and page:
+        add_open_questions(destination, file, page)
     return {
         "schemaVersion": "1.0",
         "operation": "inspect-business-tasks",
@@ -824,6 +839,7 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
         "summary": result["summary"],
         "byOwner": tasks_by_owner(result["tasks"]),
         "detail": "full" if full else "compact",
+        **({"file": file} if file is not None else {}),
         "tasks": page if full else [compact_task(item) for item in page],
         "implementationOrderFiles": result["implementationOrderFiles"],
         "page": {"offset": offset, "limit": limit, "total": len(matched), "nextOffset": offset + limit if offset + limit < len(matched) else None},
@@ -831,6 +847,38 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
         "verifications": result["verifications"],
         "diagnostics": [],
     }
+
+
+@mcp.tool(title="Get the next task to implement", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+async def next_task(project_path: str = ".", owner: str | None = None) -> dict[str, Any]:
+    """Get the one task to work on now, in the implementation order, with its description and checklist.
+
+    Begun work comes first: a function that is written or changed but whose task
+    is not completed. Implement the function and its tests, tick the checklist
+    items you did, answer next_review_item for the task and record it with
+    run_verification("architecture-check", tasks=[path]). Then call this again.
+    owner limits it to one service directory.
+    """
+    def run() -> dict[str, Any]:
+        try:
+            manifest = load_manifest(_project_path(project_path))
+            result = inspect_next_task(generation_directory(manifest, boundary_root=_workspace.root), owner)
+        except (ManifestError, WorkspaceBoundaryError) as error:
+            return _manifest_failure("next-task", error)
+        except BusinessTaskError as error:
+            return _failure("next-task", error.code, str(error), error.path)
+        except OSError as error:
+            return _failure("next-task", "SA_TASK_INSPECTION_FAILED", str(error), "$.spec")
+        payload = {"schemaVersion": "1.0", "operation": "next-task", "status": "success", **result, "diagnostics": []}
+        if result["task"]:
+            path = result["task"]["path"]
+            payload["nextSteps"] = [
+                "Implement this function and its tests, and tick the checklist items you completed.",
+                f'Answer the review questions: next_review_item(task="{path}") until none remain.',
+                f'Complete the task: run_verification("architecture-check", tasks=["{path}"]). Then call next_task again.',
+            ]
+        return payload
+    return await anyio.to_thread.run_sync(run)
 
 
 def _review_command(project_path: str, action: str, payload: dict[str, Any]) -> dict[str, Any]:

@@ -25,7 +25,7 @@ Neither operation performs code generation or contacts the generation backend.
 ## From the model to a working service
 
 After reviewing and applying the architecture, use `preview_generation` and
-`apply_generation`, then `inspect_business_tasks` to locate the generated
+`apply_generation`, then `next_task` for one task at a time, or `inspect_business_tasks` to locate the generated
 business-function files. Implement those contracts using ordinary source-file
 tools. Read the actual runtime interfaces used by a stub instead of guessing
 method names from DSL terminology; for example, Go `runtime.Collect[T]` exposes
