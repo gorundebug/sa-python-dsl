@@ -1,3 +1,20 @@
+# Plugin 0.1.69 / SDK v0.2.218 release
+
+Go CallGroup, ordered shutdown and task review improvements. All six SDKs, the
+generator, canonical examples and workspace pins are released at v0.2.218.
+Claude/Codex 0.1.69 pin runtime `77bcf2f3014064f8748dc1db73ce090355f5c837`.
+JetBrains 0.1.66 and VS Code 0.1.58 bundle managed CLI 0.1.47 and Designer
+0.1.44. All five artifacts are public with verified SHA-256 digests and 82
+matching runtime files. Designer MR !378 is merged into beta and master, and
+both websites serve verified assets, browser wheel and canonical example.
+
+108 focused DSL tests and 15 subtests, 56 analyzer tests and 25 Designer tests
+passed. Go CallGroup, configuration and shutdown checks passed, including four
+real PostgreSQL transaction cases. The installed MCP handshake passed (30 tools,
+11 resources). AWS beta and production passed generation, status, ZIP download
+and public capabilities checks using identical immutable images. Full independent
+conformance was not repeated for this release.
+
 # Plugin 0.1.68 / SDK v0.2.217 release
 
 All six SDKs, the generator, canonical examples and workspace pins are released
