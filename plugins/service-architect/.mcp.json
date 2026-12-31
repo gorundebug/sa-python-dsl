@@ -7,7 +7,7 @@
       },
       "args": [
         "--from",
-        "git+https://github.com/gorundebug/sa-python-dsl.git@77bcf2f3014064f8748dc1db73ce090355f5c837",
+        "git+https://github.com/gorundebug/sa-python-dsl.git@4205cb8e9bea77176c5cf4470f481a925c4c0b70",
         "sa-dsl-mcp",
         "--workspace",
         "."
