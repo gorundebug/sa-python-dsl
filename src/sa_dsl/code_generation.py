@@ -34,7 +34,7 @@ _ENUM_VALUES = {
         "Process": 6, "FlatMap": 7, "FlatMapIterable": 8, "KeyBy": 9,
         "Merge": 10, "Split": 11, "Case": 12, "Sink": 13, "CycleLink": 14,
         "Error": 15, "Delay": 16, "When": 17, "SubStream": 18, "Query": 19, "Convert": 20,
-        "Transaction": 21, "Statement": 22,
+        "Transaction": 21, "Statement": 22, "CallGroup": 23,
     },
     "callSemantics": {
         "Inherited": 1, "FunctionCall": 2, "TaskPool": 3,
@@ -396,6 +396,8 @@ def to_api_document(document: Mapping[str, Any]) -> dict[str, Any]:
                 stream["idSources"] = [stream_ids.get(item, 0) for item in value]
             elif key == "calls":
                 stream["idCalls"] = called(value)
+            elif key == "requests":
+                stream["idRequests"] = called(value)
             elif key == "endpoint":
                 stream["idEndpoint"] = endpoint_ids.get(value, 0)
             elif key == "errorStream":

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "languages": [
     "golang",
     "cppCoro",
@@ -935,7 +935,7 @@
       "title": "Wire and verify declared SubStream and Transaction calls",
       "check": "declared-calls",
       "severity": "review",
-      "requirement": "A node or endpoint that declares calls carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.",
+      "requirement": "A node or endpoint that declares calls, except a CallGroup, which makes them itself, carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.",
       "remediation": "Add the missing field, fill it and register the call in the maker, or remove the declaration. Test the calling function with the real entry.",
       "verificationMode": "review",
       "coverage": "Requires code and runtime review.",

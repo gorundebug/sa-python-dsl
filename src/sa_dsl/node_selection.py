@@ -27,7 +27,7 @@ NODE_SELECTION: Mapping[str, Any] = {
     },
     "structure": {
         "note": "Enforced. A violation is a diagnostic, not a style preference.",
-        "requiresFunction": ["Map", "Filter", "Process", "FlatMap", "KeyBy", "Join", "MultiJoin", "Case", "Delay", "Statement"],
+        "requiresFunction": ["Map", "Filter", "Process", "FlatMap", "KeyBy", "Join", "MultiJoin", "Case", "Delay", "Statement", "CallGroup"],
         "functionRejected": [
             "Input", "SubStream", "Convert", "FlatMapIterable", "Merge", "Split",
             "When", "CycleLink", "Sink", "Query", "Error", "Transaction",
@@ -44,6 +44,10 @@ NODE_SELECTION: Mapping[str, Any] = {
             "valueType": "the types that declare their own output type",
             "keyType": "KeyBy",
             "queryOperation": "Statement, and it is required there; for Query and Transaction it belongs to the endpoint",
+            "callMode, timeout": "CallGroup, and both are required there",
+            "stopEarly": "CallGroup, optional",
+            "calls": "CallGroup requires it; on other nodes with a business function it declares possible calls",
+            "requests": "CallGroup",
             "duration": "Delay, and it is required there",
             "joinType": "Join, and it is required there",
             "joinStorage, joinStorageConfig, ttl, renewTTL": "Join and MultiJoin; joinStorage and ttl are required there",
@@ -53,7 +57,7 @@ NODE_SELECTION: Mapping[str, Any] = {
         },
         "declaresOwnOutputType": [
             "Input", "SubStream", "Map", "Convert", "Join", "MultiJoin", "Process",
-            "FlatMap", "FlatMapIterable", "KeyBy", "Sink", "Query", "Error", "When", "Transaction", "Statement",
+            "FlatMap", "FlatMapIterable", "KeyBy", "Sink", "Query", "Error", "When", "Transaction", "Statement", "CallGroup",
         ],
         "transactions": "A Transaction declares its result with source, as a SubStream. A Statement has no endpoint; it uses the connection of the transaction it runs in. " + availability(),
         "passesInputTypeThrough": ["Filter", "Merge", "Split", "Case", "CycleLink", "Delay"],
@@ -118,6 +122,13 @@ NODE_SELECTION: Mapping[str, Any] = {
             "chooseTransaction": "Yes. The operations are Statements in the body of one Transaction, and the caller decides to commit or roll back.",
             "trap": "Two Query nodes in a row are two commits: a failure of the second leaves the first one written.",
             "recipe": "servicegen://patterns/storage-transaction",
+        },
+        "Process vs CallGroup": {
+            "question": "Does the stage only gather the results of several SubStreams for one message?",
+            "chooseCallGroup": "Yes. The node calls a fixed list of SubStreams with one timeout and gives all results to the function. GoLang only.",
+            "chooseProcess": "The calls depend on earlier decisions, repeat, include a Transaction, or the stage needs an error output.",
+            "trap": "A Process that starts goroutines and joins results repeats what the node does and hides the calls from the graph.",
+            "recipe": "servicegen://patterns/call-group",
         },
         "Split vs FlatMapIterable": {
             "question": "Are the outputs the same message, or elements of a collection?",

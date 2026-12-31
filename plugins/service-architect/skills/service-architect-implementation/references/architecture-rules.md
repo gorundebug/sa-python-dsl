@@ -1,6 +1,6 @@
 # Service Architect architecture rules
 
-Catalog version `1.7.0`.
+Catalog version `1.8.0`.
 
 Generated from the shared servicegen rule catalog. Rule status comes from the generated architecture checker.
 A passing static check establishes only the checked condition. `review_required` and `unverified` require further review or runtime evidence.
@@ -449,7 +449,7 @@ Review endpoint, transport and deployment configuration.
 
 Check: `declared-calls`. Severity: `review`.
 
-A node or endpoint that declares calls carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.
+A node or endpoint that declares calls, except a CallGroup, which makes them itself, carries one Dependencies field per entry, named after it, its maker fills the field from the typed service accessor and registers the call on the environment it received, and the function uses it. A declared or statically resolved call is not proof of an actual invocation or of business success.
 
 Verification: `review`. Requires code and runtime review.
 

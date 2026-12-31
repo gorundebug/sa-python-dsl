@@ -8,6 +8,7 @@ from typing import Any, Iterable
 from urllib.parse import urlsplit
 
 from .call_validation import call_warnings, validate_calls
+from .call_group_validation import call_group_signature, validate_call_group
 from .transaction_validation import (
     CALLABLE_TYPES, ENDPOINT_TYPES, validate_statement, validate_transaction_endpoint,
 )
@@ -74,6 +75,7 @@ STREAM_TYPES = {
     "Query",
     "Transaction",
     "Statement",
+    "CallGroup",
     "CycleLink",
     "Error",
     "Delay",
@@ -144,6 +146,7 @@ OUTPUT_TYPES = {
     "SubStream",
     "Transaction",
     "Statement",
+    "CallGroup",
     "Map",
     "Convert",
     "Join",
@@ -168,6 +171,7 @@ FUNCTION_TYPES = {
     "MultiJoin",
     "Case",
     "Statement",
+    "CallGroup",
 }
 ERROR_OUTPUT_TYPES = {"Input", "Process", "Sink", "Query", "Statement"}
 JOIN_STREAM_TYPES = {"Join", "MultiJoin"}
@@ -192,6 +196,9 @@ STREAM_FIELD_TYPES: dict[str, set[str]] = {
     "valueType": OUTPUT_TYPES,
     "keyType": {"KeyBy"},
     "queryOperation": {"Statement"},
+    "callMode": {"CallGroup"},
+    "timeout": {"CallGroup"},
+    "stopEarly": {"CallGroup"},
     "duration": {"Delay"},
     "joinType": {"Join"},
     "joinStorage": JOIN_STREAM_TYPES,
@@ -1532,6 +1539,8 @@ class Validator:
                 validate_transaction_endpoint(self, stream, path)
             elif stream.type == "Statement":
                 validate_statement(self, stream, path)
+            elif stream.type == "CallGroup":
+                validate_call_group(self, stream, path)
             self.validate_connection_types(stream, path)
 
     def validate_substreams(self) -> None:
@@ -2134,6 +2143,8 @@ class Validator:
                 + ("@" + "@".join(map(str, source_wire)) if source_wire and stream.type != "Transaction" else "")
             )
             signature += "@operator=" + stream.type + "@error=" + self.function_error_contract(stream)
+            if stream.type == "CallGroup":
+                signature += call_group_signature(self, stream)
             # Input and Sink endpoint handlers are different generated functions.
             role_scope = scope + ":" + stream.type if stream.endpoint else scope
             declaration = (role_scope, package, name)

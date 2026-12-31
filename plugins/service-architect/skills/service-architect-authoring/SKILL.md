@@ -139,6 +139,12 @@ Transaction with one Statement per operation: read `transactions` in
 Lead every path of the body, error outputs included, to its result, and declare
 the caller with `calls`.
 
+When a stage needs the results of several SubStreams for one message, use a
+CallGroup instead of a Process that starts goroutines and joins results. The node
+makes the calls, in parallel or in order, with one timeout: read `callGroup` in
+`servicegen://semantics/substreams` and `servicegen://patterns/call-group`. It is
+supported for Go only.
+
 Model request/result/error types and the visible request producer. Query can
 emit zero or many results; EndRequest receives the result collector and may emit
 an application-defined completion. Do not create a completion port or assume an

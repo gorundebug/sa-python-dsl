@@ -160,6 +160,7 @@ class StreamType(str, Enum):
     QUERY = "Query"
     TRANSACTION = "Transaction"
     STATEMENT = "Statement"
+    CALL_GROUP = "CallGroup"
     CYCLE_LINK = "CycleLink"
     ERROR = "Error"
     DELAY = "Delay"
@@ -370,10 +371,10 @@ def _properties(values: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _declare_calls(declared: list[Stream], entries: tuple[Stream, ...]) -> None:
+def _declare_calls(declared: list[Stream], entries: tuple[Stream, ...], method: str = "calls") -> None:
     for entry in entries:
         if not isinstance(entry, Stream):
-            raise DslValidationError("calls() accepts SubStream and Transaction nodes of this project")
+            raise DslValidationError(f"{method}() accepts SubStream and Transaction nodes of this project")
         declared.append(entry)
 
 
@@ -916,6 +917,38 @@ class Pipeline:
             source=source,
             appearance=appearance,
             query_operation=query_operation,
+        )
+
+    def call_group(
+        self,
+        name: str,
+        *,
+        call_mode: str,
+        timeout: int,
+        function: Function,
+        value_type: TypeDefinition,
+        source: Stream | None = None,
+        stop_early: bool = False,
+        appearance: Appearance | None = None,
+    ) -> Stream:
+        """Call several SubStreams and pass all their results to one function.
+
+        List the entries with ``group.calls(first, second)``: the operator calls
+        them itself. ``call_mode`` is ``"Parallel"`` or ``"Sequential"``.
+        ``timeout`` limits the whole group, in milliseconds. With ``stop_early``
+        the function gets a method ``Done`` that is asked after every finished
+        call and may end the group; the condition is business code.
+        """
+        return self._stream(
+            name,
+            StreamType.CALL_GROUP,
+            function=function,
+            value_type=value_type,
+            source=source,
+            appearance=appearance,
+            call_mode=call_mode,
+            timeout=timeout,
+            stop_early=stop_early or None,
         )
 
     def map(
@@ -1644,6 +1677,7 @@ class Stream:
     appearance: Appearance = field(default_factory=Appearance)
     properties: dict[str, Any] = field(default_factory=dict)
     declared_calls: list[Stream] = field(default_factory=list)
+    declared_requests: list[Stream] = field(default_factory=list)
 
     def __rshift__(self, target: Stream) -> Stream:
         if not isinstance(target, Stream):
@@ -1692,6 +1726,15 @@ class Stream:
         entry, to the function's Dependencies and lets validation follow the call.
         """
         _declare_calls(self.declared_calls, entries)
+        return self
+
+    def requests(self, *entries: Stream) -> Stream:
+        """Let the function of a CallGroup build the argument of these calls.
+
+        A call whose argument type differs from the input of the group always has
+        such a method. Name here only the calls of the same type that need one.
+        """
+        _declare_calls(self.declared_requests, entries, "requests")
         return self
 
     def function_call(
@@ -1762,6 +1805,7 @@ class Stream:
                 "endpoint": self.endpoint.key if self.endpoint else None,
                 "errorStream": self.error_stream.key if self.error_stream else None,
                 "calls": [entry.key for entry in self.declared_calls] or None,
+                "requests": [entry.key for entry in self.declared_requests] or None,
                 **self.properties,
             }
         )

@@ -106,6 +106,13 @@ model, not generic `graph`/`recovery`. Apply the same explicit typed contract to
 every backend using its nullable pointer/optional representation; preserve
 borrowed dependency lifetimes through asynchronous construction and service use.
 
+A CallGroup is the exception: its operator calls the SubStreams and registers the
+calls itself. Its function has no dependency fields for them and its maker
+registers nothing. Implement only the interface in `<function>.generated.go`:
+`Results`, which receives the value or the error of every call exactly once, and
+the `<Entry>Request` methods, which build arguments. Handle calls without a result
+there; do not start goroutines or set another deadline.
+
 Every node or endpoint use has its own maker override and default instance, even
 when several nodes use the same function implementation. Configure the maker by
 node, not by implementation name. Share state only through explicit Dependencies;
@@ -473,6 +480,7 @@ and keep the functional plan current.
 
 Use the current review queue before completion. SubStream call links in the
 diagram and IDE come only from `calls` declared in the model, not from code. When
-a function starts or stops invoking a SubStream, change its declaration too.
+a function starts or stops invoking a SubStream, change its declaration too. The
+calls of a CallGroup change only in the model: regenerate after changing them.
 
 For optional String/Bool/Int/Duration properties, use the default form when appropriate: Go `IntOr(name, fallback)`, Rust `int_or`, or the Python/TypeScript/C++ reader with its second argument. Defaults apply only to absent keys; do not catch invalid values or null and silently substitute a fallback. Duration defaults have the native reader result units, not numeric-input milliseconds.

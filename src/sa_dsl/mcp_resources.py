@@ -68,7 +68,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "operators": [
                 "Input", "SubStream", "Map", "Convert", "Filter", "FlatMap", "FlatMapIterable", "KeyBy",
                 "Join", "MultiJoin", "Merge", "Split", "Case", "When", "Process",
-                "Delay", "CycleLink", "Sink", "Query", "Error", "Transaction", "Statement",
+                "Delay", "CycleLink", "Sink", "Query", "Error", "Transaction", "Statement", "CallGroup",
             ],
             "keyed": {
                 "KeyBy": "produces a keyed value",
@@ -163,6 +163,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
                 "A substream belongs to one service. It is not a connector, a visual component, or a copy of the graph per call.",
                 "Expose named typed service accessors; business functions can declare their own narrow dependency interfaces next to custom makers.",
                 "Declare the call on the caller: caller.calls(entry) on a node with a business function, or endpoint.calls(entry) for an endpoint handler. It is a dependency, not dataflow, so do not use >> for it.",
+                "A CallGroup is an exception: its operator makes and registers the calls declared with group.calls(...), so its function gets no dependency fields and its maker registers nothing. See callGroup below.",
                 "The declaration adds a typed field to the caller's Dependencies in a newly generated function file; the field has the entry's name. An existing function file is yours and is not changed: add the field there yourself. Fill the field in your maker closure from the typed service accessor.",
                 "In that maker also register the call on the environment it received: env.RegisterSubStreamCall(s.Lookup()) in Go, registerSubStreamCall in TypeScript and C++, register_substream_call in Python and Rust. The status graph of the running service shows registered calls, and startup rejects a duplicate, a SubStream that is not in the graph and a cycle. Registrations are not compared with calls in the model.",
                 "Makers run before the streams of the graph exist. Capture and register the accessor there, but do not invoke it until the service processes messages. The order in which streams are created does not matter for a call.",
@@ -179,6 +180,21 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
                 "Business error branches stay inside the declared graph contract; do not treat every handled error as an invocation failure.",
                 "Do not extract every helper into a substream: preserve meaningful business-stage boundaries.",
             ],
+            "callGroup": {
+                "use": "One message needs the results of several SubStreams. The CallGroup node makes the calls, so the function has no goroutines, no collectors and no maker registration.",
+                "languages": ["GoLang"],
+                "api": "group = pipeline.call_group(name, source=..., value_type=result_type, call_mode='Parallel' or 'Sequential', timeout=milliseconds, function=Function(...), stop_early=False); group.calls(first, second)",
+                "arguments": "An entry with the argument type of the group's input receives the input itself. For another type the function has a <Entry>Request method that builds the argument; group.requests(entry) asks for such a method when the types are equal.",
+                "sequential": "Calls run in the order of calls(). A Request method also receives the results of the calls already made.",
+                "stopEarly": "Optional. With stop_early=True the function has a method Done(ctx, in, results) bool, asked after every finished call; true cancels the running calls and drops the ones not yet made, then Results runs as usual. Use it when one refusal decides the answer, or some of the results are enough. The condition is business code: the model has no kinds of stopping. Check OK() before reading a value, because the other calls may not have finished. A cancelled call may already have had an effect.",
+                "configuration": "callMode and timeout can be changed in the service configuration without generation. A Sequential group with a Request method refuses Parallel there: change the model and generate. stopEarly can be switched off there, and on only when the function was generated with Done.",
+                "function": "The generated file <function>.generated.go declares <Function>Results and the interface. Results runs exactly once for a message, with the value or the error of every call.",
+                "errors": "Err of a call means there is no result: context.DeadlineExceeded, context.Canceled, runtime.ErrCallNotStarted when the time ended before the call, runtime.ErrCallGroupStopped after Done returned true, or the error of its Request method. A business failure of a SubStream is part of its result value. A failed call does not stop the others by itself.",
+                "insideTransaction": "A CallGroup may run in the body of a Transaction: its SubStreams use the open connection. Statements still run one after another on it, so Parallel does not speed up SQL; choose Sequential for a fixed order of writes and locks. Done is safe between Sequential calls, but a timeout or Done that cancels a running Statement makes the commit impossible (runtime.ErrTxAborted) and everything is rolled back. Done undoes nothing: lead a refusal to a result for which the caller returns Rollback. External calls in the group keep the transaction open meanwhile.",
+                "transactionAsCall": "A Transaction cannot be a member, because its caller must decide to commit. Call it from a Process inside a SubStream and put that SubStream into the group. Such transactions are separate: one may commit while another rolls back.",
+                "example": "servicegen://patterns/call-group",
+                "limits": ["Only SubStreams of the same service, not Transactions.", "The first result of a SubStream completes its call.", "The timeout covers the whole group and does not cancel work already started downstream; that work sees the cancelled context.", "Not allowed in a Temporal Workflow."],
+            },
         },
         "transports": {
             "selectionResource": "servicegen://semantics/connector-selection",
@@ -391,6 +407,7 @@ RESOURCE_CATALOG: Mapping[str, Mapping[str, dict[str, Any]]] = {
             "Error": "Consume the error output of an Input, Process, Sink, Query or Statement. No function.",
             "Transaction": "A callable entry, as SubStream, whose body runs inside one transaction of its endpoint; the caller decides to commit or roll back. " + availability(),
             "Statement": "One operation on the connection of the current transaction; no endpoint; owns an error output. " + availability(),
+            "CallGroup": "Calls several SubStreams in parallel or in order and passes all results to one function; one common timeout; no error output. GoLang only. See callGroup in servicegen://semantics/substreams.",
         },
         "process-visual-style": {
             "contract": "An optional, authored hint on a Process node that records what the author intended the node to do. It is a reading aid for humans and agents that later modify the model. It provides no guarantee or evidence of behavior and does not influence code generation or runtime execution. The value is persisted for graph and status-page presentation. A judge may cross-check it against declared dependencies and topology and report contradictions; the field itself proves nothing.",

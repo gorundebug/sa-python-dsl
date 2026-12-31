@@ -28,8 +28,10 @@ def test_review_adapter_sends_payload_over_stdin(tmp_path, monkeypatch):
         return SimpleNamespace(returncode=0, stdout='{"verdict":"finding"}', stderr="")
 
     monkeypatch.setattr(review_queue, "run_bounded_process", runner)
+    monkeypatch.setenv("DEPENDENCY_PROXY_DIR", "/cache")
     payload = {"subject": "stage", "rule": "SA-MAKER-003", "note": "literal $(touch anything) `quoted`"}
     assert review_queue.run_review_command(tmp_path, "answer", payload) == {"verdict": "finding"}
     assert captured["command"] == ["make", "architecture-check", "ARCHITECTURE_CHECK_ARGS=--review-answer - --format json"]
     assert json.loads(captured["input"]) == payload
     assert captured["cwd"] == tmp_path
+    assert captured["env"]["DEPENDENCY_PROXY_DIR"] == "/cache"

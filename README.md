@@ -593,6 +593,42 @@ Also register the call in the maker, on the environment that maker received:
 registered calls in its status graph and does not start when they form a cycle.
 Registrations are not compared with `calls`.
 
+### Call several SubStreams at once
+
+A CallGroup calls a fixed list of SubStreams for each message, waits for all of
+them or for one common timeout, and passes the results to its function:
+
+```python
+ask = pipeline.call_group("Ask shops", source=request, value_type=offer,
+                          call_mode="Parallel", timeout=1500,
+                          function=Function("AskShops"))
+ask.calls(shop_a, shop_b, shop_c)
+ask.requests(shop_b)
+```
+
+`call_mode` is `"Parallel"` or `"Sequential"`, and `timeout` is in milliseconds.
+Both can also be changed in the service configuration, except that a sequential group
+with a `Request` method refuses `Parallel` there: change it in the model.
+A SubStream whose argument has the type of the input receives the input itself.
+For another type the function has a method that builds the argument; `requests`
+asks for such a method when the types are equal. In a sequential group that method
+also sees the results of the earlier calls.
+
+With `stop_early=True` the function also has a method `Done`. It is asked after
+every finished call; when it returns true, running calls are cancelled and the
+others are not made. The condition is your code: the first refusal, two answers of
+three, a price that is low enough. Without it the group waits for every call.
+
+The function receives the value or the error of every call exactly once. The node
+makes and registers the calls, so the maker needs no dependencies for them. A
+Transaction cannot be a member, and a Temporal Workflow cannot run the node.
+
+A CallGroup may run in the body of a Transaction. Its SubStreams then share one
+connection: SQL runs one statement at a time even in a parallel group. Cancelling a
+running statement, by the timeout or by `Done`, makes the commit impossible and
+rolls everything back; between the calls of a sequential group `Done` is safe.
+CallGroup is supported for Go only.
+
 ## Transactions
 
 A Transaction is called like a SubStream, but its body runs in one database

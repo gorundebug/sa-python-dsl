@@ -101,6 +101,7 @@ _STREAM_METHODS = {
     "Query": "query",
     "Transaction": "transaction",
     "Statement": "statement",
+    "CallGroup": "call_group",
     "CycleLink": "cycle_link",
     "Error": "error",
     "When": "when",
@@ -958,7 +959,7 @@ def yaml_to_python_files(
 
         cross_connections = []
         error_connections = []
-        declared_calls: list[tuple[str, list[str]]] = []
+        declared_calls: list[tuple[str, str, list[str]]] = []
         pipeline_files = []
         service_imports = [project_import]
         for pipeline_key, stream_items in pipelines.items():
@@ -977,7 +978,8 @@ def yaml_to_python_files(
                 stream_type = values.pop("type")
                 source = values.pop("source", None)
                 sources = values.pop("sources", None) or []
-                declared_calls.append((stream_key, values.pop("calls", None) or []))
+                for method in ("calls", "requests"):
+                    declared_calls.append((method, stream_key, values.pop(method, None) or []))
                 endpoint = values.pop("endpoint", None)
                 error_stream = values.pop("errorStream", None)
                 function = _function(values, writer, pipeline_imports)
@@ -1123,7 +1125,7 @@ def yaml_to_python_files(
             service_body.append(f"{source_variable} | {error_variable}")
 
         # Calls go last: caller and entry usually live in different pipelines.
-        for caller, entries in declared_calls:
+        for method, caller, entries in declared_calls:
             variables = []
             for reference in entries:
                 if reference not in stream_refs:
@@ -1136,7 +1138,7 @@ def yaml_to_python_files(
                     if imported not in cross_imports:
                         service_body.append(imported)
                         cross_imports.add(imported)
-                service_body.append(f"{stream_refs[caller][2]}.calls({', '.join(variables)})")
+                service_body.append(f"{stream_refs[caller][2]}.{method}({', '.join(variables)})")
         for endpoint_key, entries in endpoint_calls.items():
             variables = []
             for reference in entries:

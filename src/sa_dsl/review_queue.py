@@ -28,7 +28,7 @@ def run_review_command(workspace: Path, action: str, payload: dict[str, Any], *,
         "next-task": "--next-task --format json" + (f" --owner {owner}" if owner else ""),
         "file": f"--task-file {file} --format json",
     }
-    environment = {key: os.environ[key] for key in ("HOME", "LANG", "LC_ALL", "PATH", "TMPDIR") if key in os.environ}
+    environment = {key: os.environ[key] for key in ("HOME", "LANG", "LC_ALL", "PATH", "TMPDIR", "DEPENDENCY_PROXY_DIR") if key in os.environ}
     try:
         completed = run_bounded_process(
             ["make", "architecture-check", f"ARCHITECTURE_CHECK_ARGS={arguments[action]}"],

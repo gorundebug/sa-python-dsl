@@ -138,6 +138,36 @@ body.merge("Order Outcome", sources=outcomes) >> tx
 save.calls(tx)
 '''),
     },
+    "call-group": {
+        "useWhen": ["One message needs the results of several SubStreams of the same service."],
+        "avoidWhen": ["One SubStream is enough.", "The set of calls depends on the message, or a call opens a Transaction.", "The service is not written in Go, or the stage runs in a Temporal Workflow."],
+        "contracts": {
+            "types": "Each called SubStream has its own argument and result types. A SubStream whose argument has the type of the group's input receives the input; otherwise the function builds the argument in <Entry>Request.",
+            "cardinality": "Results runs exactly once per message. The first result of a SubStream completes its call; later ones are discarded.",
+            "execution": "Parallel starts all calls at once. Sequential makes them in the order of calls(), and a Request method sees the earlier results. The operator makes and registers the calls: the maker does neither.",
+            "correlation": "The calls run with the context of the message. The operator matches each result with its call.",
+            "completion": "The group ends when every call has ended or the timeout is over. The context of Results does not have that deadline. With stop_early=True the function also ends it by returning true from Done, for example after a refusal or when enough results have arrived.",
+            "failure": "A call without a result has Err: timeout, cancellation, not started, or an error of its Request method. The other calls go on unless Done ends the group. ChoosePrice must decide what to emit then. A business failure is part of the result value.",
+        },
+        "example": _example('''
+entry = pipeline.substream("Best Price", value_type=value)
+ask = pipeline.call_group("Ask Shops", source=entry, value_type=value, call_mode="Parallel", timeout=1500,
+                          function=Function("ChoosePrice", module=LOCAL_MODULE))
+ask >> entry
+
+
+def shop(name):
+    body = service.pipeline(name)
+    called = body.substream(name, value_type=value)
+    price = body.map(name + " Price", source=called, value_type=value,
+                     function=Function(name.replace(" ", "") + "Price", module=LOCAL_MODULE))
+    price >> called
+    return called
+
+
+ask.calls(shop("Shop A"), shop("Shop B"))
+'''),
+    },
     "failure-compensation": {
         "useWhen": ["A failure changes the business outcome or requires an explicit compensating action."],
         "avoidWhen": ["The error is handled entirely within a stage.", "A durable multi-step compensation is being mistaken for local rollback."],
@@ -432,6 +462,7 @@ _OBJECTS = {
     "iterable-worker-aggregation": ("substream", "flat-map-iterable", "map", "process"),
     "conditional-routing": ("case", "when", "merge"),
     "storage-transaction": ("transaction", "statement", "error", "merge"),
+    "call-group": ("call-group", "substream", "map"),
     "failure-compensation": ("process", "error", "map", "merge"),
     "bounded-feedback": ("merge", "case", "when", "cycle-link"),
     "temporal-sequential": ("temporal-endpoint", "input", "sink"),

@@ -217,7 +217,7 @@ def run_verification(
         command = (*command[:2], "ARCHITECTURE_CHECK_ARGS=--format json --diagnostic-limit 20 --verify-task " + " ".join(tasks))
     environment = {
         key: os.environ[key]
-        for key in ("HOME", "LANG", "LC_ALL", "PATH", "TMPDIR")
+        for key in ("HOME", "LANG", "LC_ALL", "PATH", "TMPDIR", "DEPENDENCY_PROXY_DIR")
         if key in os.environ
     }
     started = monotonic()

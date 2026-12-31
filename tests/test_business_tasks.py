@@ -1,7 +1,9 @@
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from sa_dsl.business_tasks import (
     BusinessTaskError,
@@ -193,10 +195,12 @@ class BusinessTasksTest(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, "passed\n", "")
 
             ticks = iter((10.0, 10.25))
-            result = run_verification(
-                workspace, "test", runner=runner, monotonic=lambda: next(ticks)
-            )
+            with mock.patch.dict(os.environ, {"DEPENDENCY_PROXY_DIR": "/cache"}):
+                result = run_verification(
+                    workspace, "test", runner=runner, monotonic=lambda: next(ticks)
+                )
 
+            self.assertEqual("/cache", captured["kwargs"]["env"]["DEPENDENCY_PROXY_DIR"])
             self.assertEqual(["make", "test"], captured["command"])
             self.assertEqual(250, result["durationMs"])
             self.assertEqual("success", result["status"])
