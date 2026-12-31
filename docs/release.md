@@ -1,3 +1,22 @@
+# Plugin 0.1.70 / SDK v0.2.219 release
+
+Task review listing and automatic discovery of the provisioned local dependency
+proxy. All six SDKs, the generator, canonical examples and workspace pins are
+released at v0.2.219. All 22 workspace repository tags and DSL v0.1.70 were
+verified in the local Git mirror. Claude/Codex 0.1.70 pin runtime
+`4205cb8e9bea77176c5cf4470f481a925c4c0b70`. JetBrains 0.1.67 and VS Code 0.1.59
+bundle managed CLI 0.1.48 and Designer 0.1.44. All five artifacts are public with
+verified SHA-256 digests and 82 matching runtime files. Designer MR !381 is
+merged into beta and master, and both websites serve the verified browser wheel
+and canonical example.
+
+108 focused DSL tests and 15 subtests, 57 analyzer tests and 67 release runner
+tests passed. The installed MCP handshake passed (30 tools, 11 resources). AWS
+beta and production passed generation, status, ZIP download and public
+capabilities checks using identical immutable images. Production publication
+resumed successfully after a transient CloudFormation connectivity failure.
+Full independent conformance was not repeated for this release.
+
 # Plugin 0.1.69 / SDK v0.2.218 release
 
 Go CallGroup, ordered shutdown and task review improvements. All six SDKs, the
