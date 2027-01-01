@@ -80,6 +80,7 @@ async def verify_mcp(source: str) -> None:
         "init_project",
         "inspect_business_tasks",
         "inspect_graph",
+        "inspect_pipeline",
         "inspect_project",
         "inspect_python_authoring",
         "preview_architecture_diff",
