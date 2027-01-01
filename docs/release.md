@@ -1,3 +1,26 @@
+# Plugin 0.1.71 / SDK v0.2.221 release
+
+CallGroup is supported by all six SDKs. Designer 0.1.46 adds a graph display
+settings menu and direct filtered pipeline SVG views. The MCP server adds
+`inspect_pipeline` for deterministic, model-based pipeline inspection and
+extends `designer_view` with pipeline selection and display options.
+
+All 22 workspace repository tags and DSL v0.1.71 were published and verified in
+the local Git mirror. Claude/Codex 0.1.71 pin runtime
+`68e1a2e099f4d398c4616a6d034b20aa75a6e126`. JetBrains 0.1.68 and VS Code 0.1.60
+bundle managed CLI 0.1.49 and Designer 0.1.46. All five release assets are public
+with verified SHA-256 digests. Designer MRs !384 and !387 are merged into beta
+and master. Both websites serve identical immutable Designer assets, matching
+the IDE plugin packages.
+
+The 13 focused MCP tests and targeted Designer component, unit and Chromium
+checks passed. The published MCP handshake exposed 31 tools and 11 resources.
+An installed MCP pipeline inspection and filtered SVG request successfully opened
+the production SVG viewer. The canonical runtime examples and architecture rules
+match the released SDKs. AWS beta and production passed generation, status, ZIP
+download and public capabilities checks using the same immutable images. Full
+independent conformance was not repeated.
+
 # Plugin 0.1.70 / SDK v0.2.219 release
 
 Task review listing and automatic discovery of the provisioned local dependency
