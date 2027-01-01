@@ -8,11 +8,11 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGNER = ROOT.parent / "service_architect" / "service_architect_vue3"
-VERSION = "0.1.45"
+VERSION = "0.1.46"
 SOURCE = DESIGNER / "public" / "mcp-ui" / VERSION
 ASSET_DIGESTS = {
-    "designer.js": "d0a5821341464272e845f148be1e435c82304ef5184f30832d03ae5627c32dca",
-    "designer.css": "bc0dcc406ef3da3854755e877671ca71d5d21df9c3619fe1e5948756d02adccc",
+    "designer.js": "21e3f3772ef9749104aaf7c0b89e3ada7052fd96e255df3cbcdeb8878b435cdc",
+    "designer.css": "5733408a86b3a185f73eae2361ab562b2ac6aeac5aacbecab63dcee1b3a8710e",
 }
 DESTINATIONS = (
     (ROOT / "service-architect-vscode", Path("media")),
