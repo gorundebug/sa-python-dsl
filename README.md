@@ -144,6 +144,9 @@ project code or inspecting implementation files. `designer_view` accepts the sam
 selectors and the four graph display options. Set `svg_viewer=True` and open its
 local fallback URL to render the selected graph and open the SVG viewer. The SVG
 is transferred in the browser's URL fragment; oversized files can still be exported.
+`activity_diagram(pipeline="intake", service="orders")` opens an activity diagram
+with vertical service lanes, UML-style actions, guards, decisions and merge/split/join
+symbols, with optional error paths and declared calls. Open its `ui.fallbackUrl`.
 
 Before selecting a runtime adapter, Codex can call `refresh_capabilities` to cache the
 public ServiceGen capability matrix at `.service-architect/capabilities.json`. The

@@ -74,7 +74,7 @@ class ProjectResources:
             "notice": f"This is an overview, not the whole document: the full {kind} is {size} characters.",
             "fullResource": self.references(project)[kind] + "-full",
             "details": ("inspect_business_tasks lists tasks and returns one in full through task" if kind == "tasks"
-                        else "inspect_graph returns any service, pipeline, node or connector in full; inspect_pipeline explains a pipeline's declared execution flow"),
+                        else "inspect_graph returns any service, pipeline, node or connector in full; inspect_pipeline explains a pipeline's declared execution flow; activity_diagram opens its activity diagram"),
             **content,
         })
 

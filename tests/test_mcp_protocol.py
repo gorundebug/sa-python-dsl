@@ -80,6 +80,7 @@ class McpProtocolTest(unittest.IsolatedAsyncioTestCase):
                             "inspect_business_tasks",
                             "inspect_graph",
                             "inspect_pipeline",
+                            "activity_diagram",
                             "next_task",
                             "next_review_item",
                             "answer_review_item",

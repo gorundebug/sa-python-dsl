@@ -20,6 +20,8 @@ For questions about what a pipeline does, use inspect_pipeline first. It returns
 the declared execution flow, business function descriptions and contracts without
 reading implementation code. Use designer_view with the same pipeline selector and
 display options to show it visually; svg_viewer opens an SVG viewer from the local URL.
+Use activity_diagram for a UML-style activity view with service swimlanes, guards,
+merge/split/join and optional error or declared-call associations. Open its ui.fallbackUrl.
 Before a change read the choice topic named by the task or the relevant action
 gate in servicegen://authoring/change-gates. Implement generated functions one at
 a time: call next_task, write the function and its tests, complete the task, then

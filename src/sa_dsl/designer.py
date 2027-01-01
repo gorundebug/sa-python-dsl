@@ -42,6 +42,7 @@ class DesignerSnapshot(TypedDict):
     generationOutputDirectory: NotRequired[str]
     sourceLocations: NotRequired[dict[str, Any]]
     view: NotRequired[DesignerView]
+    activityDiagram: NotRequired[dict[str, Any]]
 
 
 def validate_asset_base(value: str) -> str:

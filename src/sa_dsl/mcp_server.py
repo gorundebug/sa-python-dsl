@@ -19,6 +19,7 @@ from mcp.types import ToolAnnotations
 from .auth import load_env
 from .review_queue import ReviewCitation, add_open_questions, compact_review_summary, inspect_next_task, run_review_command
 from .business_tasks import BusinessTaskError, compact_task, inspect_business_tasks as inspect_tasks, tasks_by_owner, tasks_for_file, run_verification as execute_verification
+from .activity_diagram import build_activity_diagram
 from .designer import DEFAULT_ASSET_BASE, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
 from .doctor import diagnose_project
 from .execution import execute_project, write_canonical_yaml
@@ -1116,18 +1117,41 @@ def designer_view(project_path: str = ".", service: str | None = None, pipeline:
     The local fallback URL keeps the architecture snapshot on the user's computer.
     """
 
+    return _open_designer_view(project_path, service, pipeline, hide_error_paths, hide_declared_calls,
+                               when_on_edges, errors_on_edges, svg_viewer)
+
+
+@mcp.tool(title="Open an activity diagram for a pipeline",
+          annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+          meta={"ui": {"resourceUri": UI_RESOURCE_URI}, "openai/outputTemplate": UI_RESOURCE_URI})
+def activity_diagram(pipeline: str, project_path: str = ".", service: str | None = None,
+                     hide_error_paths: bool = False, hide_declared_calls: bool = False) -> dict[str, Any]:
+    """Open a UML-style activity diagram of the declared pipeline in SVG Viewer.
+
+    Activities, guards, decisions, merge/split/join and explicit returns describe the
+    model. Service lanes include referenced endpoint handlers; declared calls are
+    dashed associations, with no inferred code execution order. Open ui.fallbackUrl.
+    """
+    return _open_designer_view(project_path, service, pipeline, hide_error_paths, hide_declared_calls,
+                               True, True, True, activity=True)
+
+
+def _open_designer_view(project_path: str, service: str | None, pipeline: str | None,
+                        hide_error_paths: bool, hide_declared_calls: bool, when_on_edges: bool,
+                        errors_on_edges: bool, svg_viewer: bool, *, activity: bool = False) -> dict[str, Any]:
+    operation = "activity-diagram" if activity else "designer-view"
     try:
         manifest = load_manifest(_project_path(project_path))
     except (ManifestError, WorkspaceBoundaryError) as error:
-        return _manifest_failure("designer-view", error)
+        return _manifest_failure(operation, error)
     result = execute_project(manifest, "export")
     if not result.succeeded:
         payload = result.to_payload()
-        payload["operation"] = "designer-view"
+        payload["operation"] = operation
         return payload
     if result.rendered_yaml is None:
         return _failure(
-            "designer-view",
+            operation,
             "SA_EXECUTION_PROTOCOL_ERROR",
             "Python authoring succeeded without returning canonical YAML",
             "$.authoring.entrypoint",
@@ -1139,11 +1163,14 @@ def designer_view(project_path: str = ".", service: str | None = None, pipeline:
             try:
                 graph = CanonicalGraph(yaml.safe_load(result.rendered_yaml))
                 view = graph.pipeline(pipeline, service) if pipeline is not None else graph.service(service)
+                if activity and pipeline is not None:
+                    snapshot["activityDiagram"] = build_activity_diagram(graph, pipeline, service,
+                        hide_error_paths=hide_error_paths, hide_declared_calls=hide_declared_calls)
                 selection = {"service": view["service"]}
                 if pipeline is not None:
                     selection["pipeline"] = view["pipeline"]
             except GraphViewError as error:
-                failure = _failure("designer-view", "SA_GRAPH_SELECTION_INVALID", str(error), error.path)
+                failure = _failure(operation, "SA_GRAPH_SELECTION_INVALID", str(error), error.path)
                 failure["diagnostics"][0]["closest"] = error.choices
                 return failure
         snapshot["view"] = {**selection, "hideErrorPaths": hide_error_paths,
@@ -1153,11 +1180,11 @@ def designer_view(project_path: str = ".", service: str | None = None, pipeline:
         fallback_url = _designer_server().publish(snapshot)
     except (OSError, ValueError) as error:
         return _failure(
-            "designer-view", "SA_DESIGNER_VIEW_FAILED", str(error), "$.designer"
+            operation, "SA_DESIGNER_VIEW_FAILED", str(error), "$.designer"
         )
     return {
         "schemaVersion": "1.0",
-        "operation": "designer-view",
+        "operation": operation,
         "status": "success",
         "project": {"name": manifest.name},
         "snapshot": snapshot,

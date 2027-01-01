@@ -250,3 +250,7 @@ contracts in dataflow order. Open business code only when the question requires
 the implementation itself. Use `designer_view` with the same selectors and
 `hide_error_paths`, `hide_declared_calls`, `when_on_edges`, `errors_on_edges` for
 a visual view. Set `svg_viewer=True` and open its `ui.fallbackUrl` for an SVG viewer link.
+Use `activity_diagram(pipeline=..., service=...)` for a UML-style activity diagram
+with service swimlanes. It accepts `hide_error_paths` and `hide_declared_calls`;
+open `ui.fallbackUrl` to display the SVG. Declared call associations do not assert
+actual business-code execution order.

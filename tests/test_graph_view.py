@@ -4,7 +4,8 @@ import pytest
 import yaml
 
 from sa_dsl import mcp_server
-from sa_dsl.graph_view import GraphViewError, view_graph
+from sa_dsl.graph_view import CanonicalGraph, GraphViewError, view_graph
+from sa_dsl.activity_diagram import build_activity_diagram
 
 DOCUMENT = {
     "settings": {"name": "Shop"},
@@ -156,6 +157,59 @@ def test_designer_snapshot_carries_the_resolved_pipeline_and_display_options(pro
         "hideDeclaredCalls": False, "whenOnEdges": True, "errorsOnEdges": False, "svgViewer": True,
     }
     assert mcp_server.designer_view(pipeline="unknown")["status"] == "failed"
+
+
+def test_activity_diagram_preserves_return_and_endpoint_receiver():
+    graph = CanonicalGraph(DOCUMENT)
+    activity = build_activity_diagram(graph, "checkout", "web")
+    assert activity["lanes"] == [{"id": "web", "name": "Web"}, {"id": "orders", "name": "Orders"}]
+    nodes = {node["id"]: node for node in activity["nodes"]}
+    assert nodes["start:begin"]["kind"] == "initial"
+    assert nodes["return:begin"]["kind"] == "final"
+    assert nodes["endpoint:send:orders:receive"]["kind"] == "reference"
+    assert {"source": "stream:send", "target": "return:begin", "kind": "flow", "label": ""} in activity["edges"]
+    assert all(edge["source"] in nodes and edge["target"] in nodes for edge in activity["edges"])
+    assert activity == build_activity_diagram(graph, "checkout", "web")
+
+
+def test_activity_diagram_filters_errors_and_declared_calls_without_removing_shared_merge():
+    document = {"services": {"svc": {"name": "Service", "pipelines": {"main": {
+        "entry": {"type": "SubStream", "source": "merge", "name": "Entry"},
+        "choice": {"type": "Case", "source": "entry", "name": "Choose"},
+        "when": {"type": "When", "source": "choice", "name": "Allowed"},
+        "action": {"type": "Process", "source": "when", "name": "Work", "calls": ["entry"]},
+        "err": {"type": "Error", "source": "action", "name": "Failure"},
+        "reject": {"type": "Map", "source": "err", "name": "Reject"},
+        "merge": {"type": "Merge", "sources": ["action", "reject"], "name": "Result"},
+    }}}}}
+    graph = CanonicalGraph(document)
+    full = build_activity_diagram(graph, "main")
+    assert any(edge["kind"] == "condition" and edge["label"] == "Allowed" for edge in full["edges"])
+    assert any(edge["kind"] == "error" for edge in full["edges"])
+    assert {"source": "stream:reject", "target": "stream:merge", "kind": "error", "label": ""} in full["edges"]
+    assert {"source": "stream:merge", "target": "return:entry", "kind": "flow", "label": ""} in full["edges"]
+    assert any(edge["kind"] == "call" for edge in full["edges"])
+    compact = build_activity_diagram(graph, "main", hide_error_paths=True, hide_declared_calls=True)
+    keys = {node["id"] for node in compact["nodes"]}
+    assert "stream:merge" in keys and "stream:reject" not in keys
+    assert not any(edge["kind"] in {"error", "call"} for edge in compact["edges"])
+
+
+def test_activity_diagram_mcp_selects_pipeline_and_uses_svg_viewer(project, monkeypatch):
+    from sa_dsl.execution import ExecutionResult
+
+    class Server:
+        def publish(self, snapshot):
+            return "http://127.0.0.1:12345/designer/example"
+
+    monkeypatch.setattr(mcp_server, "execute_project", lambda *_: ExecutionResult(
+        operation="export", status="success", project_name="Shop", rendered_yaml=yaml.safe_dump(DOCUMENT)))
+    monkeypatch.setattr(mcp_server, "_designer_server", lambda: Server())
+    response = mcp_server.activity_diagram("checkout", service="web", hide_error_paths=True)
+    assert response["status"] == "success" and response["operation"] == "activity-diagram"
+    assert response["snapshot"]["view"]["svgViewer"] is True
+    assert response["snapshot"]["activityDiagram"]["title"] == "Web · checkout"
+    assert mcp_server.activity_diagram("unknown")["status"] == "failed"
 
 
 def test_small_documents_are_returned_whole_and_large_ones_point_to_the_full_resource(project):
