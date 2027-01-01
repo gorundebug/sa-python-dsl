@@ -1,3 +1,21 @@
+# Plugin 0.1.72 / Designer 0.1.47 release
+
+Designer 0.1.47 retains the actual service and pipeline membership when laying
+out isolated graph views and avoids applying preview offsets twice when a
+filtered layout completes. The VideoProcess `technicalrecording` pipeline was
+exported with the full and compact display options. Both exports contain seven
+service/pipeline frames with zero unintended overlaps. Seven focused component
+and layout tests and four Chromium tests passed.
+
+JetBrains 0.1.69 and VS Code 0.1.61 include the matching Designer assets. The
+Codex and Claude 0.1.72 manifests use Designer 0.1.47 and retain the runtime pin
+`68e1a2e099f4d398c4616a6d034b20aa75a6e126`. All five release assets are public
+with verified SHA-256 digests, and the DSL tag is in the local Git mirror.
+Designer MR !390 is merged into beta and master, and both asset URLs returned
+HTTP 200. Full hosted-asset downloads timed out on the external network. The
+installed MCP handshake passed with 31 tools and 11 resources. SDK and generator
+remain v0.2.221, and the managed CLI remains 0.1.49. Full conformance was not repeated.
+
 # Plugin 0.1.71 / SDK v0.2.221 release
 
 CallGroup is supported by all six SDKs. Designer 0.1.46 adds a graph display
