@@ -26,7 +26,7 @@ from .generation import generate_project_archive
 from .generation_access import BrowserSignIn, SignInError, sign_in_api_url, verify_access
 from .code_generation import credential_source, credential_values
 from .generation_transaction import PREVIEWS_RELATIVE_PATH, apply_generation_transaction, preview_generation_transaction
-from .graph_view import GraphViewError, view_graph
+from .graph_view import CanonicalGraph, GraphViewError, view_graph
 from .generation_report import compact_merge, implementation_steps
 from .generation_workspace import generation_directory
 from .manifest import ManifestError, ProjectManifest, load_manifest
@@ -746,14 +746,17 @@ def _summarize_merge(result: dict[str, Any], manifest: ProjectManifest, section:
     annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
 )
 def inspect_graph(project_path: str = ".", service: str | None = None, pipeline: str | None = None,
-                  node: str | None = None, connector: str | None = None) -> dict[str, Any]:
+                  node: str | None = None, connector: str | None = None,
+                  detail: Literal["full", "flow"] = "full") -> dict[str, Any]:
     """Read the architecture without loading the whole graph.
 
     Without a selector: every service, pipeline, connector and endpoint, and which
     service calls which. Use it for project-wide questions, such as who uses a
     storage or whether connectors repeat. Then select service for its pipelines,
     pipeline for complete nodes and links, node for one node with its neighbours,
-    endpoint and types, or connector for its endpoints and every user. Names and
+    endpoint and types, or connector for its endpoints and every user. For a
+    pipeline, detail="flow" returns its execution stages, declared business
+    behavior, branch and return edges, calls and endpoint contracts in one call. Names and
     keys both work; add service when a name repeats. Nothing is cut silently: the
     result lists what it omits. Reads the last exported YAML, so call
     export_project first after editing Python. Never executes project code.
@@ -768,7 +771,12 @@ def inspect_graph(project_path: str = ".", service: str | None = None, pipeline:
         document = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(document, dict):
             raise ValueError("canonical YAML must contain an object")
-        view = view_graph(document, service=service, pipeline=pipeline, node=node, connector=connector)
+        if detail == "flow":
+            if pipeline is None or node is not None or connector is not None:
+                raise GraphViewError("flow detail requires a pipeline and optional service", path="$.pipeline")
+            view = CanonicalGraph(document).pipeline_flow(pipeline, service)
+        else:
+            view = view_graph(document, service=service, pipeline=pipeline, node=node, connector=connector)
     except (ManifestError, WorkspaceBoundaryError) as error:
         return _manifest_failure("inspect-graph", error)
     except GraphViewError as error:
@@ -783,6 +791,18 @@ def inspect_graph(project_path: str = ".", service: str | None = None, pipeline:
         "fullResource": _project_resources.references(project_path)["graph"] + "-full",
         **view, "diagnostics": [],
     }
+
+
+@mcp.tool(title="Describe a pipeline's declared execution flow",
+          annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+def inspect_pipeline(pipeline: str, project_path: str = ".", service: str | None = None) -> dict[str, Any]:
+    """Explain what a pipeline does from its model, without reading implementation code.
+
+    Returns typed stages in dataflow order, business descriptions, conditions,
+    error paths, SubStream calls, external endpoints and return references.
+    Export the model first after editing Python. Specify service when names repeat.
+    """
+    return inspect_graph(project_path, service=service, pipeline=pipeline, detail="flow")
 
 
 @mcp.tool(
@@ -1086,8 +1106,15 @@ def preview_architecture_diff(
         "openai/outputTemplate": UI_RESOURCE_URI,
     },
 )
-def designer_view(project_path: str = ".") -> dict[str, Any]:
-    """Return an immutable canonical snapshot and local read-only Designer URL."""
+def designer_view(project_path: str = ".", service: str | None = None, pipeline: str | None = None,
+                  hide_error_paths: bool = False, hide_declared_calls: bool = False,
+                  when_on_edges: bool = False, errors_on_edges: bool = False,
+                  svg_viewer: bool = False) -> dict[str, Any]:
+    """Open a read-only graph or one pipeline, with the supplied display options.
+
+    Set svg_viewer to open the existing SVG viewer after laying out the selected graph.
+    The local fallback URL keeps the architecture snapshot on the user's computer.
+    """
 
     try:
         manifest = load_manifest(_project_path(project_path))
@@ -1106,6 +1133,22 @@ def designer_view(project_path: str = ".") -> dict[str, Any]:
             "$.authoring.entrypoint",
         )
     snapshot = make_snapshot(manifest.name, result.rendered_yaml)
+    if service is not None or pipeline is not None or any((hide_error_paths, hide_declared_calls, when_on_edges, errors_on_edges, svg_viewer)):
+        selection: dict[str, str] = {}
+        if pipeline is not None or service is not None:
+            try:
+                graph = CanonicalGraph(yaml.safe_load(result.rendered_yaml))
+                view = graph.pipeline(pipeline, service) if pipeline is not None else graph.service(service)
+                selection = {"service": view["service"]}
+                if pipeline is not None:
+                    selection["pipeline"] = view["pipeline"]
+            except GraphViewError as error:
+                failure = _failure("designer-view", "SA_GRAPH_SELECTION_INVALID", str(error), error.path)
+                failure["diagnostics"][0]["closest"] = error.choices
+                return failure
+        snapshot["view"] = {**selection, "hideErrorPaths": hide_error_paths,
+                            "hideDeclaredCalls": hide_declared_calls, "whenOnEdges": when_on_edges,
+                            "errorsOnEdges": errors_on_edges, "svgViewer": svg_viewer}
     try:
         fallback_url = _designer_server().publish(snapshot)
     except (OSError, ValueError) as error:

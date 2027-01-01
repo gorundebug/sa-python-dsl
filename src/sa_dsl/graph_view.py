@@ -8,6 +8,7 @@ returns its objects whole. No view cuts a list: what it leaves out is named in
 from __future__ import annotations
 
 import difflib
+import heapq
 from collections import Counter
 from typing import Any, Iterable, Mapping
 
@@ -124,6 +125,100 @@ class CanonicalGraph:
             "complete": ["nodes", "links", "edges to other pipelines", "endpoints used here"],
             "omitted": {"type definitions": "request node"},
         }
+
+    def pipeline_flow(self, name: str, service: str | None = None) -> dict[str, Any]:
+        """Describe the declared execution flow without reading business code."""
+        view = self.pipeline(name, service)
+        owner, pipeline = view["service"], view["pipeline"]
+        streams = view["nodes"]
+        entries = {"Input", "SubStream", "Transaction"}
+        edges: list[dict[str, Any]] = []
+        incoming = {key: [] for key in streams}
+        outgoing = {key: [] for key in streams}
+        links = {(link.get("from"), link.get("to")): link for link in view["links"].values()}
+        edge_kinds = {"Input": "response", "SubStream": "return", "Transaction": "return",
+                      "CycleLink": "feedback", "When": "when", "Error": "error"}
+        for key, node in streams.items():
+            for source in _sources(node):
+                kind = edge_kinds.get(node.get("type"), "data")
+                edge = {"from": source, "to": key, "kind": kind}
+                if (source, key) in links:
+                    edge.update({field: value for field, value in links[source, key].items()
+                                 if field not in {"from", "to"}})
+                edges.append(edge)
+                if kind not in {"response", "return", "feedback"}:
+                    incoming[key].append(source)
+                    if source in streams:
+                        outgoing[source].append(key)
+        # Include outgoing dataflow crossing this pipeline's boundary.
+        for crossing in view["otherPipelines"]:
+            if crossing["direction"] != "to":
+                continue
+            target = crossing["other"]
+            other = self.nodes[owner, target][1]
+            source = crossing["node"]
+            edge = {"from": source, "to": target, "kind": edge_kinds.get(other.get("type"), "data"),
+                    "pipeline": crossing["pipeline"]}
+            if (source, target) in links:
+                edge.update({field: value for field, value in links[source, target].items()
+                             if field not in {"from", "to"}})
+            edges.append(edge)
+            if other.get("type") not in entries | {"CycleLink"}:
+                outgoing[source].append(target)
+
+        # A callable's source is its return producer, and a CycleLink is a
+        # feedback boundary. Neither is a prerequisite for its entry to run.
+        remaining = {key: sum(source in streams for source in sources) for key, sources in incoming.items()}
+        ready = [key for key, count in remaining.items() if count == 0]
+        roots = sorted(ready)
+        heapq.heapify(ready)
+        steps = []
+        while ready:
+            key = heapq.heappop(ready)
+            steps.append(key)
+            for target in outgoing[key]:
+                if target not in remaining:
+                    continue
+                remaining[target] -= 1
+                if remaining[target] == 0:
+                    heapq.heappush(ready, target)
+        unresolved = sorted(set(streams) - set(steps))
+        steps.extend(unresolved)
+
+        types = self.document.get("types") or {}
+        used_types: set[str] = set()
+        stage_details = []
+        for key in steps:
+            node = streams[key]
+            stage = {"node": key, "operator": node.get("type"), "name": node.get("name", key)}
+            for field in ("functionName", "functionPackage", "functionDescription", "valueType", "keyType",
+                          "joinType", "joinStorage", "ttl", "renewTTL", "duration", "callMode", "timeout", "stopEarly",
+                          "queryOperation", "requests", "endpoint"):
+                if node.get(field) is not None and node.get(field) != "":
+                    stage[field] = node[field]
+                    if field in {"valueType", "keyType"} and node[field] in types:
+                        used_types.add(node[field])
+            stage.update(_present("from", incoming[key]))
+            stage.update(_present("to", outgoing[key]))
+            if node.get("type") in entries and node.get("source"):
+                stage["resultFrom"] = node["source"]
+            if node.get("type") == "CycleLink":
+                stage["feedbackFrom"] = node.get("source")
+            calls = []
+            for target in node.get("calls") or []:
+                target_pipeline, target_node = self.nodes.get((owner, target), (None, {}))
+                calls.append({"node": target, "pipeline": target_pipeline,
+                              "name": target_node.get("name", target), "operator": target_node.get("type"),
+                              "valueType": target_node.get("valueType"), "resultFrom": target_node.get("source")})
+            stage.update(_present("calls", calls))
+            stage_details.append(stage)
+        return {"view": "pipeline-flow", "service": owner, "pipeline": pipeline,
+                "language": self.services[owner].get("programmingLanguage"),
+                "entryNodes": roots,
+                "stages": stage_details, "edges": edges, "otherPipelines": view["otherPipelines"],
+                "endpoints": view["endpoints"], "types": {key: types[key] for key in sorted(used_types)},
+                **_present("unresolvedOrder", unresolved),
+                "notice": "Declared architecture and business-function descriptions. Independent branches have no implied execution order; implementation details are not inferred from code."}
 
     def node(self, name: str, service: str | None = None, pipeline: str | None = None) -> dict[str, Any]:
         owner = self._find(self.services, service, "service") if service else None

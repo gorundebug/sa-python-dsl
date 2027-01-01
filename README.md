@@ -137,6 +137,14 @@ revision as a read-only graph, either as an MCP Apps embedded resource or throug
 short-lived loopback URL when the host does not support embedded UI. The hosted frontend
 assets are versioned; project YAML remains local and is supplied by the MCP response.
 
+`inspect_pipeline(pipeline="intake", service="orders")` returns the declared
+execution flow, business function descriptions, branches, error paths, SubStream
+calls and endpoint contracts. It reads the exported architecture without executing
+project code or inspecting implementation files. `designer_view` accepts the same
+selectors and the four graph display options. Set `svg_viewer=True` and open its
+local fallback URL to render the selected graph and open the SVG viewer. The SVG
+is transferred in the browser's URL fragment; oversized files can still be exported.
+
 Before selecting a runtime adapter, Codex can call `refresh_capabilities` to cache the
 public ServiceGen capability matrix at `.service-architect/capabilities.json`. The
 cache contains no credentials. Passive MCP resources expose the complete matrix or one

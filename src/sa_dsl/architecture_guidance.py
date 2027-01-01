@@ -16,6 +16,10 @@ SERVER_INSTRUCTIONS = """Service Architect uses typed Python as the editable arc
 canonical YAML is generated interchange. Inspect business tasks for the project.
 Read the existing architecture with inspect_graph: its overview covers the whole
 project; select a service, pipeline, node or connector for complete definitions.
+For questions about what a pipeline does, use inspect_pipeline first. It returns
+the declared execution flow, business function descriptions and contracts without
+reading implementation code. Use designer_view with the same pipeline selector and
+display options to show it visually; svg_viewer opens an SVG viewer from the local URL.
 Before a change read the choice topic named by the task or the relevant action
 gate in servicegen://authoring/change-gates. Implement generated functions one at
 a time: call next_task, write the function and its tests, complete the task, then

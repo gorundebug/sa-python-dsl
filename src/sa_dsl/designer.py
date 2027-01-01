@@ -22,6 +22,16 @@ class DesignerProject(TypedDict):
     name: str
 
 
+class DesignerView(TypedDict, total=False):
+    service: str
+    pipeline: str
+    hideErrorPaths: bool
+    hideDeclaredCalls: bool
+    whenOnEdges: bool
+    errorsOnEdges: bool
+    svgViewer: bool
+
+
 class DesignerSnapshot(TypedDict):
     schemaVersion: Literal["1.0"]
     revision: str
@@ -31,6 +41,7 @@ class DesignerSnapshot(TypedDict):
     implementations: NotRequired[dict[str, dict[str, list[dict[str, Any]]]]]
     generationOutputDirectory: NotRequired[str]
     sourceLocations: NotRequired[dict[str, Any]]
+    view: NotRequired[DesignerView]
 
 
 def validate_asset_base(value: str) -> str:

@@ -242,3 +242,11 @@ every service, pipeline, connector and endpoint; use it for project-wide questio
 Then select what the change concerns to get complete definitions. On a large project
 the `graph`, `dsl` and `tasks` resources also answer with an overview and name the
 `fullResource` holding the whole document.
+
+For questions about what a particular pipeline does, start with `inspect_pipeline`
+using its pipeline key and, when needed, service. It returns the declared stages,
+business descriptions, branches, error paths, result references, calls and endpoint
+contracts in dataflow order. Open business code only when the question requires
+the implementation itself. Use `designer_view` with the same selectors and
+`hide_error_paths`, `hide_declared_calls`, `when_on_edges`, `errors_on_edges` for
+a visual view. Set `svg_viewer=True` and open its `ui.fallbackUrl` for an SVG viewer link.

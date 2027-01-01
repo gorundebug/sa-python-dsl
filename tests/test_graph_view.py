@@ -58,6 +58,36 @@ def test_pipeline_returns_nodes_whole_with_edges_leaving_it():
     assert {item["service"] for item in view["endpoints"]["placeOrder"]["usedBy"]} == {"web", "orders"}
 
 
+def test_pipeline_flow_keeps_response_reference_and_cross_pipeline_dataflow_separate():
+    view = mcp_server.CanonicalGraph(DOCUMENT).pipeline_flow("intake")
+    assert view["entryNodes"] == ["receive"]
+    assert [stage["node"] for stage in view["stages"]] == ["receive", "price"]
+    assert view["stages"][0]["resultFrom"] == "answer"
+    assert view["stages"][1]["functionDescription"] == "Whole description."
+    assert view["stages"][1]["to"] == ["answer"]
+    assert {edge["kind"] for edge in view["edges"]} == {"response", "data"}
+    assert set(view["types"]) == {"order", "reply"}
+
+
+def test_pipeline_flow_preserves_branches_feedback_and_declared_calls():
+    doc = {"services": {"worker": {"pipelines": {"run": {
+        "answer": {"type": "Map", "source": "branch", "calls": ["lookup"]},
+        "branch": {"type": "When", "source": "route"},
+        "error": {"type": "Error", "source": "route"},
+        "route": {"type": "Case", "source": "input", "functionDescription": "Route by outcome."},
+        "input": {"type": "SubStream", "source": "answer"},
+        "loop": {"type": "CycleLink", "source": "answer"},
+    }, "lookup": {"lookup": {"type": "SubStream", "source": "result"},
+                    "result": {"type": "Map", "source": "lookup"}}}}}}
+    view = mcp_server.CanonicalGraph(doc).pipeline_flow("run")
+    stages = {stage["node"]: stage for stage in view["stages"]}
+    assert stages["answer"]["calls"][0]["pipeline"] == "lookup"
+    assert stages["input"]["resultFrom"] == "answer"
+    assert stages["loop"]["feedbackFrom"] == "answer"
+    assert {edge["kind"] for edge in view["edges"]} == {"data", "when", "error", "feedback", "return"}
+    assert "unresolvedOrder" not in view
+
+
 def test_node_returns_neighbours_endpoint_and_types():
     view = view_graph(DOCUMENT, node="Price Order")
     assert view["node"] == {"price": DOCUMENT["services"]["orders"]["pipelines"]["intake"]["price"]}
@@ -103,8 +133,29 @@ def test_tool_reads_the_export_and_asks_for_one_when_missing(project):
     assert "export_project" in missing["diagnostics"][0]["message"]
     _export(project, DOCUMENT)
     assert mcp_server.inspect_graph()["view"] == "overview"
+    assert mcp_server.inspect_pipeline("intake")["view"] == "pipeline-flow"
     failed = mcp_server.inspect_graph(service="ordrs")
     assert failed["status"] == "failed" and failed["diagnostics"][0]["closest"] == ["orders"]
+
+
+def test_designer_snapshot_carries_the_resolved_pipeline_and_display_options(project, monkeypatch):
+    from sa_dsl.execution import ExecutionResult
+
+    class Server:
+        def publish(self, snapshot):
+            return "http://127.0.0.1:12345/designer/example"
+
+    monkeypatch.setattr(mcp_server, "execute_project", lambda *_: ExecutionResult(
+        operation="export", status="success", project_name="Shop", rendered_yaml=yaml.safe_dump(DOCUMENT)))
+    monkeypatch.setattr(mcp_server, "_designer_server", lambda: Server())
+    result = mcp_server.designer_view(service="Orders", pipeline="intake", hide_error_paths=True,
+                                      when_on_edges=True, svg_viewer=True)
+    assert result["status"] == "success"
+    assert result["snapshot"]["view"] == {
+        "service": "orders", "pipeline": "intake", "hideErrorPaths": True,
+        "hideDeclaredCalls": False, "whenOnEdges": True, "errorsOnEdges": False, "svgViewer": True,
+    }
+    assert mcp_server.designer_view(pipeline="unknown")["status"] == "failed"
 
 
 def test_small_documents_are_returned_whole_and_large_ones_point_to_the_full_resource(project):

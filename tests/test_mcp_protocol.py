@@ -49,6 +49,7 @@ class McpProtocolTest(unittest.IsolatedAsyncioTestCase):
                 command=sys.executable,
                 args=["-m", "sa_dsl.mcp_server", "--workspace", str(workspace)],
                 cwd=workspace,
+                env={"PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")},
             )
 
             async with stdio_client(server) as (reader, writer):
@@ -78,6 +79,7 @@ class McpProtocolTest(unittest.IsolatedAsyncioTestCase):
                             "apply_generation",
                             "inspect_business_tasks",
                             "inspect_graph",
+                            "inspect_pipeline",
                             "next_task",
                             "next_review_item",
                             "answer_review_item",
