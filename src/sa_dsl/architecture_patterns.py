@@ -45,10 +45,10 @@ PATTERN_CATALOG: Mapping[str, dict[str, Any]] = {
     },
     "call-group": {
         "intent": "Gather the results of several SubStreams for one message.",
-        "prerequisites": ["a Go service", "one SubStream per called capability"],
+        "prerequisites": ["a service in any supported language", "one SubStream per called capability"],
         "topology": ["request producer", "CallGroup", "result continuation", "each called SubStream in its own pipeline"],
         "decisions": ["Parallel or Sequential", "timeout of the whole group", "whether the function may end the group early", "which arguments the function builds", "the answer when some calls have no result"],
-        "antiPatterns": ["a Process that starts goroutines and joins results", "registering the calls in the maker", "a call to a Transaction", "ignoring the error of a call", "a CallGroup inside a Temporal Workflow"],
+        "antiPatterns": ["a Process that manually coordinates concurrent SubStream calls", "registering the calls in the maker", "a call to a Transaction", "ignoring the error of a call", "a CallGroup inside a Temporal Workflow"],
         "semanticsResource": "servicegen://semantics/substreams",
     },
     "kafka-processing": {

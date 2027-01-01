@@ -125,7 +125,7 @@ NODE_SELECTION: Mapping[str, Any] = {
         },
         "Process vs CallGroup": {
             "question": "Does the stage only gather the results of several SubStreams for one message?",
-            "chooseCallGroup": "Yes. The node calls a fixed list of SubStreams with one timeout and gives all results to the function. GoLang only.",
+            "chooseCallGroup": "Yes. The node calls a fixed list of SubStreams with one timeout and gives all results to the function. Supported in all six SDKs.",
             "chooseProcess": "The calls depend on earlier decisions, repeat, include a Transaction, or the stage needs an error output.",
             "trap": "A Process that starts goroutines and joins results repeats what the node does and hides the calls from the graph.",
             "recipe": "servicegen://patterns/call-group",

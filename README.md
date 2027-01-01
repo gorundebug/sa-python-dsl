@@ -614,8 +614,8 @@ For another type the function has a method that builds the argument; `requests`
 asks for such a method when the types are equal. In a sequential group that method
 also sees the results of the earlier calls.
 
-With `stop_early=True` the function also has a method `Done`. It is asked after
-every finished call; when it returns true, running calls are cancelled and the
+With `stop_early=True` the function also has a synchronous completion predicate
+(`Done` in Go, `done` elsewhere). It is asked serially after every finished call; when it returns true, running calls are cancelled and the
 others are not made. The condition is your code: the first refusal, two answers of
 three, a price that is low enough. Without it the group waits for every call.
 
@@ -624,10 +624,8 @@ makes and registers the calls, so the maker needs no dependencies for them. A
 Transaction cannot be a member, and a Temporal Workflow cannot run the node.
 
 A CallGroup may run in the body of a Transaction. Its SubStreams then share one
-connection: SQL runs one statement at a time even in a parallel group. Cancelling a
-running statement, by the timeout or by `Done`, makes the commit impossible and
-rolls everything back; between the calls of a sequential group `Done` is safe.
-CallGroup is supported for Go only.
+connection: SQL runs one statement at a time even in a parallel group. Cancellation of a running statement can abort the transaction. Between calls of a sequential group, early stopping does not cancel a running statement. The transaction caller decides whether to commit or roll back.
+CallGroup is supported by Go, Python, TypeScript, Rust, C++/userver and C++/Coro.
 
 ## Transactions
 

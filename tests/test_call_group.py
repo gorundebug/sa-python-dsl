@@ -3,7 +3,7 @@ import unittest
 
 import yaml
 
-from sa_dsl import Function, Golang, Project, Python, ServiceModule
+from sa_dsl import CppCoro, CppUserver, Function, Golang, Project, Python, Rust, ServiceModule, TypeScript
 from sa_dsl.browser import python_files_to_yaml
 from sa_dsl.code_generation import to_api_document
 from sa_dsl.importer import yaml_to_python_files
@@ -89,8 +89,10 @@ class CallGroupTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(expected, self.errors(change))
 
-    def test_other_languages_are_refused(self):
-        self.assertIn(("SG_CAPABILITY_UNSUPPORTED_FEATURE", "type"), self.errors(lambda *_: None, Python()))
+    def test_all_languages_are_supported(self):
+        for language in (Golang(), Python(), TypeScript(), Rust(), CppUserver(), CppCoro()):
+            with self.subTest(language=language):
+                self.assertEqual([], self.errors(lambda *_: None, language))
 
 
 if __name__ == "__main__":

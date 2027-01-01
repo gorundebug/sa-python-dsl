@@ -89,7 +89,7 @@ OBJECT_GUIDES = {
         "The operation is not part of a transaction; use Query.",
         [("Pipeline", "statement")], semantics="query"),
     "call-group": _guide(
-        "Calls several SubStreams, in parallel or in order, waits for all results or a common timeout, and passes them to one function. Supported by GoLang only; validation rejects it for other languages.",
+        "Calls several SubStreams, in parallel or in order, waits for all results or a common timeout, and passes them to one function. Supported by all six SDKs.",
         "One message needs the answers of several SubStreams at once.",
         "One SubStream is enough, the set of calls is known only at run time, or the service runs a Temporal Workflow there.",
         [("Pipeline", "call_group"), ("Stream", "calls"), ("Stream", "requests")], semantics="substreams"),

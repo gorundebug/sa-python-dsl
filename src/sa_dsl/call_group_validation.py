@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from .validation import Validator
 
 CALL_MODES = ("Parallel", "Sequential")
-LANGUAGES = frozenset({"GoLang"})
+LANGUAGES = frozenset({"GoLang", "Python", "TypeScript", "Rust", "CppUserver", "CppCoro"})
 
 
 def validate_call_group(validator: Validator, stream: Stream, path: str) -> None:
@@ -32,9 +32,9 @@ def validate_call_group(validator: Validator, stream: Stream, path: str) -> None
     timeout = stream.properties.get("timeout")
     if timeout is None:
         required("timeout", "a timeout in milliseconds")
-    elif isinstance(timeout, bool) or not isinstance(timeout, int) or timeout < 1:
-        validator.add(RANGE, "schema", "timeout of a CallGroup must be a positive number of milliseconds",
-                      path + ".timeout", "stream", stream.name, field="timeout", minimum=1)
+    elif isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 9_223_372_036_854:
+        validator.add(RANGE, "schema", "timeout of a CallGroup must be between 1 and 9223372036854 milliseconds",
+                      path + ".timeout", "stream", stream.name, field="timeout", minimum=1, maximum=9_223_372_036_854)
     if not isinstance(stream.properties.get("stopEarly", False), (bool, type(None))):
         validator.add(TYPE_MISMATCH, "schema", "stopEarly of a CallGroup must be a boolean",
                       path + ".stopEarly", "stream", stream.name, field="stopEarly")
