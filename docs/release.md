@@ -1,3 +1,22 @@
+# Plugin 0.1.73 / Designer 0.1.48 release
+
+The new MCP `activity_diagram` tool opens a deterministic SVG activity diagram
+of a selected pipeline. Service swimlanes include declared endpoint boundaries;
+CASE/WHEN guards, split/join/merge, returns and error paths retain the model's
+semantics. The three obsolete SVG viewer presets and files were removed.
+
+Designer MR !393 was merged into beta and master. Both versioned asset URLs
+returned HTTP 200; complete hosted-asset downloads timed out on the external network.
+Claude/Codex 0.1.73 pin runtime
+`37eb54e561583615641c66aa9a6442d02efec3e3`. JetBrains 0.1.70 and VS Code 0.1.62
+bundle Designer 0.1.48 and managed CLI 0.1.50. All five public release artifacts
+were verified by SHA-256. SDK and generator remain v0.2.221.
+
+16 focused MCP tests, 26 Designer component tests and four Chromium tests passed.
+The real VideoProcess `technicalrecording` pipeline was rendered with 20 error
+segments in the complete diagram and none in the compact diagram. The installed
+MCP handshake exposed 32 tools and 11 resources. Full conformance was not repeated.
+
 # Plugin 0.1.72 / Designer 0.1.47 release
 
 Designer 0.1.47 retains the actual service and pipeline membership when laying
