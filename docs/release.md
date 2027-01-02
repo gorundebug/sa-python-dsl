@@ -1,3 +1,26 @@
+# Plugin 0.1.76 / SDK v0.2.224 release
+
+All six SDKs, the generator, canonical and native examples, conformance,
+benchmarks and profiling were published together at v0.2.224 across 22 workspace
+repositories. The release preserves CallGroup termination diagnostics, improves
+Rust parallel calls, and reduces duplicated MCP task and graph payloads.
+Designer receives the full graph snapshot through UI-only MCP metadata.
+
+Designer 0.1.50 was published through MR !402 and the beta-to-master merge.
+Both sites serve the same verified JS and CSS, browser DSL wheel, and canonical
+example at v0.2.224. Claude/Codex 0.1.76 pin runtime
+`dfba347bf6648f465e375a20c5b1f207bb747195`; VS Code 0.1.65 and JetBrains
+0.1.73 bundle Designer 0.1.50 and managed CLI 0.1.53. The public GitHub digests
+match all five local release artifacts. Installed MCP handshake: 34 tools and
+11 resources. AWS beta and production passed generation, status, ZIP download
+and public capabilities using identical immutable images; concurrency restored.
+
+Focused verification: 39 DSL tests and 48 subtests, 12 Python CallGroup tests,
+10 TypeScript CallGroup tests, nine Designer unit tests and two Chromium MCP
+bridge tests, and 27 VS Code tests passed. JetBrains was packaged using the
+previously checksum-verified Linux GoLand installation. No full conformance,
+C++/Rust runtime test builds or JetBrains unit suite were repeated for this release.
+
 # Plugin 0.1.75 / SDK v0.2.223 release
 
 All six SDKs, the generator, canonical examples and workspace pins are released
