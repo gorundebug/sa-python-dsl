@@ -1,3 +1,19 @@
+# Plugin 0.1.74 / SDK v0.2.222 release
+
+All six SDKs, the generator, canonical examples and workspace pins are released
+at v0.2.222. MR !396 targets beta; Designer 0.1.49 is deployed on both domains
+with matching JS and CSS digests. The canonical catalogue covers 521 tested
+implementation/contract cells and 48 graph-only cells, with 31 unsupported cells.
+
+Claude/Codex 0.1.74 pin runtime `1c124f211b5bcce81cef260978e3e83cb662369e`.
+JetBrains 0.1.71 and VS Code 0.1.63 bundle Designer 0.1.49 and managed CLI 0.1.51.
+All five release artifacts are public with matching SHA-256 digests. The installed
+MCP handshake passed (34 tools, 11 resources). AWS beta and production both passed
+generation, status, ZIP download and public capabilities checks. JetBrains was
+packaged against the checksum-verified Linux GoLand 2026.3.0.1 distribution;
+its unit-test run was omitted after the offline JUnit dependency was unavailable.
+The full independent conformance run is a separate post-release goal.
+
 # Plugin 0.1.73 / Designer 0.1.48 release
 
 The new MCP `activity_diagram` tool opens a deterministic SVG activity diagram
