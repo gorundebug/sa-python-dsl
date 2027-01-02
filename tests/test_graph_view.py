@@ -139,6 +139,16 @@ def test_tool_reads_the_export_and_asks_for_one_when_missing(project):
     assert failed["status"] == "failed" and failed["diagnostics"][0]["closest"] == ["orders"]
 
 
+def _viewer_snapshot(result):
+    """The whole model is for the viewer only; the agent must not receive it."""
+    snapshot = result.meta["service-architect/snapshot"]
+    assert snapshot["canonicalYaml"] == yaml.safe_dump(DOCUMENT)
+    assert "canonicalYaml" not in result.structured_content["snapshot"]
+    assert "canonicalYaml" not in result.content[0].text
+    assert json.loads(result.content[0].text) == result.structured_content
+    return snapshot
+
+
 def test_designer_snapshot_carries_the_resolved_pipeline_and_display_options(project, monkeypatch):
     from sa_dsl.execution import ExecutionResult
 
@@ -151,12 +161,15 @@ def test_designer_snapshot_carries_the_resolved_pipeline_and_display_options(pro
     monkeypatch.setattr(mcp_server, "_designer_server", lambda: Server())
     result = mcp_server.designer_view(service="Orders", pipeline="intake", hide_error_paths=True,
                                       when_on_edges=True, svg_viewer=True)
+    full = _viewer_snapshot(result)
+    result = result.structured_content
     assert result["status"] == "success"
+    assert full["view"] == result["snapshot"]["view"]
     assert result["snapshot"]["view"] == {
         "service": "orders", "pipeline": "intake", "hideErrorPaths": True,
         "hideDeclaredCalls": False, "whenOnEdges": True, "errorsOnEdges": False, "svgViewer": True,
     }
-    assert mcp_server.designer_view(pipeline="unknown")["status"] == "failed"
+    assert mcp_server.designer_view(pipeline="unknown").structured_content["status"] == "failed"
 
 
 def test_activity_diagram_preserves_return_and_endpoint_receiver():
@@ -206,10 +219,13 @@ def test_activity_diagram_mcp_selects_pipeline_and_uses_svg_viewer(project, monk
         operation="export", status="success", project_name="Shop", rendered_yaml=yaml.safe_dump(DOCUMENT)))
     monkeypatch.setattr(mcp_server, "_designer_server", lambda: Server())
     response = mcp_server.activity_diagram("checkout", service="web", hide_error_paths=True)
+    full = _viewer_snapshot(response)
+    response = response.structured_content
+    assert full["activityDiagram"] == response["snapshot"]["activityDiagram"]
     assert response["status"] == "success" and response["operation"] == "activity-diagram"
     assert response["snapshot"]["view"]["svgViewer"] is True
     assert response["snapshot"]["activityDiagram"]["title"] == "Web · checkout"
-    assert mcp_server.activity_diagram("unknown")["status"] == "failed"
+    assert mcp_server.activity_diagram("unknown").structured_content["status"] == "failed"
 
 
 def test_small_documents_are_returned_whole_and_large_ones_point_to_the_full_resource(project):

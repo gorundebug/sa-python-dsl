@@ -16,6 +16,8 @@ from urllib.parse import urlparse
 DEFAULT_ASSET_BASE = "https://beta.gorundebug.com/mcp-ui/0.1.49"
 DEFAULT_SNAPSHOT_TTL_SECONDS = 15 * 60
 MAX_SNAPSHOTS = 32
+# Key of the complete snapshot in the _meta of a tool result; the embedded UI reads it.
+SNAPSHOT_META_KEY = "service-architect/snapshot"
 
 
 class DesignerProject(TypedDict):

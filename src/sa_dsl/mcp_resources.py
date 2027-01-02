@@ -643,6 +643,18 @@ RESOURCE_CATALOG["examples"]["http-grpc"] = {
 }
 
 
+def rule_resource(rule_id: str) -> str:
+    """Return the complete text of one architecture rule."""
+    resource = f"servicegen://rules/{rule_id}"
+    rule = next((rule for rule in ARCHITECTURE_RULES["rules"] if rule["id"] == rule_id), None)
+    if rule is None:
+        return json_resource({"schemaVersion": "1.0", "resource": resource, "status": "not_found",
+                              "message": f"Unknown architecture rule {rule_id!r}.",
+                              "indexResource": GUIDANCE_RESOURCES["rules"]})
+    return json_resource({"schemaVersion": "1.0", "resource": resource,
+                          "catalogVersion": ARCHITECTURE_RULES["version"], "rule": rule})
+
+
 def catalog_resource(category: str, topic: str) -> str:
     if category == "authoring" and topic.startswith("object-"):
         value = architecture_object_index() if topic == "object-index" else describe_architecture_object(topic[7:])

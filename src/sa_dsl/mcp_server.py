@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import argparse
 import difflib
 from urllib.parse import quote, unquote
@@ -8,13 +9,13 @@ from .project_resources import ProjectResources
 import os
 import time
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import anyio
 import yaml
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from .auth import load_env
 from .review_queue import ReviewCitation, add_open_questions, compact_review_summary, inspect_next_task, run_review_command
@@ -22,7 +23,7 @@ from .canonical_examples import find_examples
 from .task_context import build_task_context, generated_task_graph
 from .business_tasks import BusinessTaskError, compact_task, inspect_business_tasks as inspect_tasks, tasks_by_owner, tasks_for_file, run_verification as execute_verification
 from .activity_diagram import build_activity_diagram
-from .designer import DEFAULT_ASSET_BASE, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
+from .designer import DEFAULT_ASSET_BASE, SNAPSHOT_META_KEY, DesignerSnapshot, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
 from .doctor import diagnose_project
 from .execution import execute_project, write_canonical_yaml
 from .generation import generate_project_archive
@@ -35,7 +36,7 @@ from .generation_workspace import generation_directory
 from .manifest import ManifestError, ProjectManifest, load_manifest
 from .migration import import_yaml_project as import_yaml_project_application
 from .mcp_workspace import WorkspaceBoundary, WorkspaceBoundaryError, project_hint
-from .mcp_resources import catalog_resource, json_resource
+from .mcp_resources import catalog_resource, json_resource, rule_resource
 from .architecture_guidance import GUIDANCE_RESOURCES, SERVER_INSTRUCTIONS
 from .architecture_objects import architecture_object_index, describe_architecture_object as describe_object
 from .project_init import initialize_project
@@ -165,6 +166,11 @@ def semantics_resource(topic: str) -> str:
 @mcp.resource("servicegen://authoring/{topic}")
 def authoring_resource(topic: str) -> str:
     return catalog_resource("authoring", topic)
+
+
+@mcp.resource("servicegen://rules/{rule_id}")
+def architecture_rule_resource(rule_id: str) -> str:
+    return rule_resource(rule_id)
 
 
 @mcp.resource("servicegen://schema/{topic}")
@@ -1165,7 +1171,7 @@ def preview_architecture_diff(
 def designer_view(project_path: str = ".", service: str | None = None, pipeline: str | None = None,
                   hide_error_paths: bool = False, hide_declared_calls: bool = False,
                   when_on_edges: bool = False, errors_on_edges: bool = False,
-                  svg_viewer: bool = False) -> dict[str, Any]:
+                  svg_viewer: bool = False) -> Annotated[CallToolResult, dict[str, Any]]:
     """Open a read-only graph or one pipeline, with the supplied display options.
 
     Set svg_viewer to open the existing SVG viewer after laying out the selected graph.
@@ -1180,7 +1186,7 @@ def designer_view(project_path: str = ".", service: str | None = None, pipeline:
           annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
           meta={"ui": {"resourceUri": UI_RESOURCE_URI}, "openai/outputTemplate": UI_RESOURCE_URI})
 def activity_diagram(pipeline: str, project_path: str = ".", service: str | None = None,
-                     hide_error_paths: bool = False, hide_declared_calls: bool = False) -> dict[str, Any]:
+                     hide_error_paths: bool = False, hide_declared_calls: bool = False) -> Annotated[CallToolResult, dict[str, Any]]:
     """Open a UML-style activity diagram of the declared pipeline in SVG Viewer.
 
     Activities, guards, decisions, merge/split/join and explicit returns describe the
@@ -1191,26 +1197,36 @@ def activity_diagram(pipeline: str, project_path: str = ".", service: str | None
                                True, True, True, activity=True)
 
 
+def _view_result(payload: dict[str, Any], snapshot: DesignerSnapshot | None = None) -> CallToolResult:
+    """Give the agent the payload and the embedded UI the snapshot with the whole model.
+
+    Hosts pass _meta to the UI and keep it out of the model context.
+    """
+    meta = {} if snapshot is None else {"_meta": {SNAPSHOT_META_KEY: snapshot}}
+    return CallToolResult(content=[TextContent(type="text", text=json.dumps(payload, ensure_ascii=False))],
+                          structured_content=payload, **meta)
+
+
 def _open_designer_view(project_path: str, service: str | None, pipeline: str | None,
                         hide_error_paths: bool, hide_declared_calls: bool, when_on_edges: bool,
-                        errors_on_edges: bool, svg_viewer: bool, *, activity: bool = False) -> dict[str, Any]:
+                        errors_on_edges: bool, svg_viewer: bool, *, activity: bool = False) -> CallToolResult:
     operation = "activity-diagram" if activity else "designer-view"
     try:
         manifest = load_manifest(_project_path(project_path))
     except (ManifestError, WorkspaceBoundaryError) as error:
-        return _manifest_failure(operation, error)
+        return _view_result(_manifest_failure(operation, error))
     result = execute_project(manifest, "export")
     if not result.succeeded:
         payload = result.to_payload()
         payload["operation"] = operation
-        return payload
+        return _view_result(payload)
     if result.rendered_yaml is None:
-        return _failure(
+        return _view_result(_failure(
             operation,
             "SA_EXECUTION_PROTOCOL_ERROR",
             "Python authoring succeeded without returning canonical YAML",
             "$.authoring.entrypoint",
-        )
+        ))
     snapshot = make_snapshot(manifest.name, result.rendered_yaml)
     if service is not None or pipeline is not None or any((hide_error_paths, hide_declared_calls, when_on_edges, errors_on_edges, svg_viewer)):
         selection: dict[str, str] = {}
@@ -1227,29 +1243,30 @@ def _open_designer_view(project_path: str, service: str | None, pipeline: str | 
             except GraphViewError as error:
                 failure = _failure(operation, "SA_GRAPH_SELECTION_INVALID", str(error), error.path)
                 failure["diagnostics"][0]["closest"] = error.choices
-                return failure
+                return _view_result(failure)
         snapshot["view"] = {**selection, "hideErrorPaths": hide_error_paths,
                             "hideDeclaredCalls": hide_declared_calls, "whenOnEdges": when_on_edges,
                             "errorsOnEdges": errors_on_edges, "svgViewer": svg_viewer}
     try:
         fallback_url = _designer_server().publish(snapshot)
     except (OSError, ValueError) as error:
-        return _failure(
+        return _view_result(_failure(
             operation, "SA_DESIGNER_VIEW_FAILED", str(error), "$.designer"
-        )
-    return {
+        ))
+    return _view_result({
         "schemaVersion": "1.0",
         "operation": operation,
         "status": "success",
         "project": {"name": manifest.name},
-        "snapshot": snapshot,
+        # The model itself is for the viewer: inspect_pipeline and inspect_graph read it in parts.
+        "snapshot": {key: value for key, value in snapshot.items() if key != "canonicalYaml"},
         "ui": {
             "resourceUri": UI_RESOURCE_URI,
             "fallbackUrl": fallback_url,
             "mode": "read-only",
         },
         "diagnostics": [],
-    }
+    }, snapshot)
 
 
 def _manifest_failure(operation: str, error: Exception) -> dict[str, Any]:

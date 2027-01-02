@@ -109,6 +109,29 @@ Transform text.
     return task_path, canonical, index
 
 
+def test_task_context_names_rules_without_repeating_their_text(tmp_path, monkeypatch):
+    task, _, _ = _workspace(tmp_path, monkeypatch)
+    (tmp_path / "generated/spec/rules.md").write_text("# Implementation Rules\n" + "Follow the model.\n" * 50)
+    rules = mcp_server.task_context(task, project_path="authoring")["rules"]
+    assert all(rule["title"] and "requirement" not in rule for rule in rules["applicable"])
+    assert all(isinstance(title, str) and title for title in rules["conditional"].values())
+    listed = [*(rule["id"] for rule in rules["applicable"]), *rules["conditional"]]
+    assert len(set(listed)) == len(listed) > 40
+    assert rules["projectRules"]["path"] == "spec/rules.md" and rules["projectRules"]["sha256"]
+    assert "content" not in rules["projectRules"]
+    for rule in listed:
+        assert json.loads(mcp_server.architecture_rule_resource(rule))["rule"]["requirement"], rule
+
+
+def test_task_context_defines_every_type_once(tmp_path, monkeypatch):
+    task, _, _ = _workspace(tmp_path, monkeypatch)
+    result = mcp_server.task_context(task, project_path="authoring")
+    node = result["bindings"][0]["node"]
+    assert node["typesInPipeline"] == ["text"] and node["types"] == {}
+    assert result["pipelines"][0]["types"]["text"]["name"] == "Text"
+    assert all("coverage" not in example for example in result["examples"])
+
+
 def test_task_context_reads_actual_task_and_generated_output(tmp_path, monkeypatch):
     task, _, _ = _workspace(tmp_path, monkeypatch)
     result = mcp_server.task_context(task, project_path="authoring")

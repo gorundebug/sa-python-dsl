@@ -56,6 +56,7 @@ were exercised.
 | URI template | Coverage / remaining checks |
 | --- | --- |
 | `servicegen://semantics/{topic}` | Every indexed resource read over stdio without running project Python in `test_mcp_metadata_protocol.py` |
+| `servicegen://rules/{rule_id}` | A known and an unknown rule over real stdio; every rule listed by `task_context` in `test_mcp_task_context.py` |
 | `servicegen://authoring/{topic}` | Reflected API, every indexed API topic and all object guides over real stdio |
 | `servicegen://schema/{topic}` | Both indexed descriptors read and version-checked over stdio in `test_mcp_metadata_protocol.py` |
 | `servicegen://examples/{topic}` | Existing example resources; do not equate readability with executable correctness |

@@ -151,6 +151,7 @@ symbols, with optional error paths and declared calls. Open its `ui.fallbackUrl`
 `task_context(task="spec/orderservice/order/task-order.ProcessOrderItems.md")`
 reads the actual generated task, current implementation/test/type files, every
 model binding, pipeline flow, rule obligations and relevant canonical examples.
+Rules are listed by ID and title; `servicegen://rules/SA-GRAPH-002` has the full text of one.
 `find_canonical_examples(language="go", operator="Query", connector="PostgreSQL", operation="Rows")`
 returns actual SDK examples, typed model, handler, tests and provenance. Call with
 only the language for available coverage. Select a streaming gRPC example with

@@ -69,7 +69,7 @@ class ArchitectureObjectsTest(unittest.TestCase):
                 with patch("sa_dsl.mcp_server.execute_project", return_value=ExecutionResult(
                     operation="export", status="success", project_name="Sample", rendered_yaml="settings:\n  name: Sample\n"
                 )), patch("sa_dsl.mcp_server._designer_server", side_effect=PermissionError("loopback unavailable")):
-                    result = designer_view()
+                    result = designer_view().structured_content
                 self.assertEqual("failed", result["status"])
                 self.assertEqual("SA_DESIGNER_VIEW_FAILED", result["diagnostics"][0]["code"])
                 self.assertIn("loopback unavailable", result["diagnostics"][0]["message"])

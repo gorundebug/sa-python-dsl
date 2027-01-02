@@ -156,6 +156,11 @@ class McpProtocolTest(unittest.IsolatedAsyncioTestCase):
                         response = await session.read_resource(uri)
                         document = json.loads(response.contents[0].text)
                         self.assertNotIn("status", document, uri)
+                    self.assertIn("servicegen://rules/{rule_id}", template_uris)
+                    rule = json.loads((await session.read_resource("servicegen://rules/SA-GRAPH-002")).contents[0].text)
+                    self.assertTrue(rule["rule"]["requirement"])
+                    unknown = await session.read_resource("servicegen://rules/SA-UNKNOWN-001")
+                    self.assertEqual("not_found", json.loads(unknown.contents[0].text)["status"])
                     missing = await session.read_resource("servicegen://semantics/missing")
                     self.assertEqual("not_found", json.loads(missing.contents[0].text)["status"])
                     language = await session.read_resource("servicegen://capabilities/go")
@@ -196,9 +201,13 @@ class McpProtocolTest(unittest.IsolatedAsyncioTestCase):
                         rejected["diagnostics"][0]["code"],
                     )
 
-                    view = tool_payload(await session.call_tool("designer_view", {"project_path": "."}))
+                    opened = await session.call_tool("designer_view", {"project_path": "."})
+                    view = tool_payload(opened)
                     self.assertEqual("success", view["status"])
                     self.assertEqual("read-only", view["snapshot"]["mode"])
+                    self.assertNotIn("canonicalYaml", view["snapshot"])
+                    self.assertEqual(view["snapshot"]["revision"], opened.meta["service-architect/snapshot"]["revision"])
+                    self.assertTrue(opened.meta["service-architect/snapshot"]["canonicalYaml"])
                     self.assertTrue(view["snapshot"]["revision"].startswith("sha256:"))
                     self.assertTrue(view["ui"]["fallbackUrl"].startswith("http://127.0.0.1:"))
 

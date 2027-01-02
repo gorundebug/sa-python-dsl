@@ -38,6 +38,10 @@ def _source(root: Path, relative: str) -> dict[str, Any]:
     return result
 
 
+def _rule_summary(rule: dict) -> dict:
+    return {field: rule[field] for field in ("id", "title", "verificationMode", "guidance") if field in rule}
+
+
 def _rules(nodes: list[dict], language: str | None, catalog: dict, source: str) -> dict:
     """Use catalog selectors where decidable; keep all other obligations visible."""
     applicable = []
@@ -67,12 +71,12 @@ def _rules(nodes: list[dict], language: str | None, catalog: dict, source: str) 
         if code or candidate.get("changed") or model.get("selector") or rule.get("gate"):
             conditional.append(rule["id"])
             continue
-        applicable.append({field: rule[field] for field in ("id", "title", "requirement", "verificationMode", "guidance") if field in rule})
+        applicable.append(_rule_summary(rule))
     return {"catalogVersion": catalog["version"], "catalog": source, "mcpCatalogVersion": ARCHITECTURE_RULES["version"],
-            "applicable": applicable, "conditionalRuleIds": conditional,
-            "conditional": [{field: rule[field] for field in ("id", "title", "requirement", "verificationMode", "guidance") if field in rule}
-                            for rule in catalog["rules"] if rule["id"] in conditional],
-            "notice": "Context guidance only. Run architecture-check and answer the review queue; no rule is considered verified by this selection."}
+            "applicable": applicable,
+            "conditional": {rule["id"]: rule["title"] for rule in catalog["rules"] if rule["id"] in conditional},
+            "fullText": "servicegen://rules/{rule_id}",
+            "notice": "Titles only. Read the full requirement of a rule you are unsure about from fullText, or from the catalog when its version differs from mcpCatalogVersion. Context guidance only. Run architecture-check and answer the review queue; no rule is considered verified by this selection."}
 
 
 def generated_task_graph(root: Path, authored: CanonicalGraph | None) -> tuple[CanonicalGraph, str | None]:
@@ -169,6 +173,11 @@ def build_task_context(root: Path, authoring: Path, graph: CanonicalGraph, selec
         related_nodes.update((service, neighbour) for neighbour in (*view["producers"], *view["consumers"], *(node.get("calls") or [])))
         if (service, pipeline) not in pipelines:
             pipelines[service, pipeline] = graph.pipeline_flow(pipeline, service)
+        described = pipelines[service, pipeline].get("types") or {}
+        if repeated := [key for key, value in (view.get("types") or {}).items() if described.get(key) == value]:
+            # The pipeline below already defines these types.
+            binding["node"] = {**view, "types": {key: value for key, value in view["types"].items() if key not in repeated},
+                               "typesInPipeline": repeated}
     if not bindings:
         raise BusinessTaskError("SA_TASK_CONTEXT_STALE", "The task has no generated graph bindings; regenerate and merge first.", "$.task")
     language = contract_language(receipt.get("target") or task.get("language") or "")
@@ -178,8 +187,10 @@ def build_task_context(root: Path, authoring: Path, graph: CanonicalGraph, selec
         selector_key = (node.get("type"), node.get("connectorType"), node.get("queryOperation"))
         if language and selector_key not in queried:
             queried.add(selector_key)
-            examples.append({"operator": selector_key[0], "connector": selector_key[1],
-                             **find_examples(language, selector_key[0], selector_key[1], limit=1, operation=selector_key[2])})
+            found = find_examples(language, selector_key[0], selector_key[1], limit=1, operation=selector_key[2])
+            # find_canonical_examples(language) lists the coverage; it does not depend on the task.
+            found.pop("coverage", None)
+            examples.append({"operator": selector_key[0], "connector": selector_key[1], **found})
     related_tasks = [{field: item[field] for field in ("id", "name", "file", "status") if field in item}
                      for item in inspected["tasks"] if item["id"] != task["id"]
                      and any((use.get("service"), use.get("stream")) in related_nodes for use in item.get("uses", []))]
@@ -193,7 +204,10 @@ def build_task_context(root: Path, authoring: Path, graph: CanonicalGraph, selec
         rules = _rules(nodes, language, rule_catalog, rules_path)
     else:
         rules = _rules(nodes, language, ARCHITECTURE_RULES, GUIDANCE_RESOURCES["rules"])
-    rules["projectRules"] = _source(root, "spec/rules.md")
+    # These rules are the same for every task, so name the file instead of repeating its text.
+    rules["projectRules"] = {key: value for key, value in _source(root, "spec/rules.md").items() if key not in ("content", "contentOmitted")}
+    if rules["projectRules"]["exists"]:
+        rules["projectRules"]["read"] = "Read this file once; it applies to every task. Read it again when sha256 changes."
     # The current on-disk task is authoritative for the checklist and acceptance notes.
     return {"task": task, "taskDocument": document, "generatedTask": {key: value for key, value in receipt.items() if key != "document"},
             "generatorVersion": index.get("generatorVersion"), "bindings": bindings, "pipelines": list(pipelines.values()),
