@@ -1,3 +1,26 @@
+# Plugin 0.1.77 / SDK v0.2.225 release
+
+All six SDKs, the generator, canonical and native examples, conformance,
+benchmarks and profiling were published together at v0.2.225 across 22 workspace
+repositories. This release adds SDK stream and HTTP/gRPC handler test helpers,
+regenerates test scaffolds, and updates MCP task context, validation and
+verification reports. The local dependency Git mirror was refreshed.
+
+Designer MR !405 was merged into beta and master. Both websites serve the
+updated browser wheel and canonical example at v0.2.225; the embedded graph
+assets remain Designer 0.1.50. Claude/Codex 0.1.77 pin MCP runtime
+`f5bd82b5a0f93ce4e17a8549923bb740747812ce` and Designer 0.1.50. VS Code 0.1.66
+and JetBrains 0.1.74 bundle managed CLI 0.1.54. All five public GitHub release
+artifacts were verified by SHA-256. AWS beta and production passed generation,
+status, ZIP download and public capability checks with concurrency restored.
+
+Focused verification: 100 DSL tests and 27 VS Code tests passed, the installed
+MCP handshake exposed 34 tools and 11 resources, and both IDE bundles matched
+the published Designer assets. JetBrains was packaged using the previously
+checksum-verified Linux GoLand installation; its unit suite was not repeated.
+The full independent conformance was not repeated for v0.2.225; the latest full
+acceptance recorded below is v0.2.223.
+
 # Plugin 0.1.76 / SDK v0.2.224 release
 
 All six SDKs, the generator, canonical and native examples, conformance,
