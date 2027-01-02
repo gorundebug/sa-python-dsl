@@ -2320,4 +2320,35 @@ def validate_project(project: Project) -> list[Diagnostic]:
 def project_warnings(project: Project) -> list[dict[str, Any]]:
     """Return advice about a valid project; it never blocks export or generation."""
     validator = Validator(project)
-    return [] if validator.validate() else call_warnings(validator)
+    return [] if validator.validate() else [*call_warnings(validator), *_port_warnings(project)]
+
+
+def _port_warnings(project: Project) -> list[dict[str, Any]]:
+    """Compose publishes both ports of every service on one machine, used or not.
+
+    Kubernetes gives each service its own address, so a shared port is only advice.
+    """
+    users: dict[int, list[tuple[Service, str]]] = defaultdict(list)
+    for service in project.services.values():
+        for name in ("httpPort", "grpcPort"):
+            if port := _prop(service, name):
+                users[port].append((service, name))
+    taken, result = set(users), []
+    for port, (first, *others) in sorted(users.items()):
+        for service, name in others:
+            free = next((item for item in range(port + 1, 65536) if item not in taken), None)
+            taken.add(free)
+            argument = "http_server=HttpServer" if name == "httpPort" else "grpc_server=GrpcServer"
+            example = f", for example {argument}(port={free})" if free else ""
+            protocol = {"httpPort": "HTTP", "grpcPort": "gRPC"}
+            result.append({
+                "code": "SA_SERVICE_PORT_SHARED", "severity": "warning", "stage": "semantic",
+                "path": f"$.services.{service.key}.{name}",
+                "message": f"{protocol[name]} port {port} of service {service.name!r} is also the {protocol[first[1]]} "
+                           f"port of service {first[0].name!r}; Docker Compose cannot start them together",
+                "remediation": f"Give service {service.name!r} another port{example}. The default ports are the same "
+                               "for every service, and Compose publishes both even if the service does not use one.",
+                "object_kind": "service", "object_name": service.name,
+                "details": {"port": port, "otherService": first[0].key, "suggestedPort": free},
+            })
+    return result

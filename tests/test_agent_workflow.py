@@ -19,7 +19,7 @@ from sa_dsl.authoring_errors import _model_suggestion
 from sa_dsl.auto_layout import COLUMN_WIDTH, automatic_positions
 from sa_dsl.business_tasks import run_verification
 from sa_dsl.generation_report import (
-    compact_merge, configuration_diagnostics, missing_configuration_values,
+    compact_merge, compare_configuration_values, configuration_diagnostics,
 )
 from sa_dsl.pattern_recipes import PATTERN_RECIPES
 from sa_dsl.runtime_contracts import CONTRACT_LANGUAGES, contract_language
@@ -92,22 +92,35 @@ def test_values_missing_from_the_preserved_file_are_named_with_the_model_value(t
     incoming, destination = tmp_path / "in", tmp_path / "out"
     _write(incoming, "a/config/config.yaml", CONFIG)
     _write(incoming, "a/config/overrides.yaml", VALUES)
-    _write(destination, "a/config/overrides.yaml", {"services": {"a": {"httpPort": 9000}}})
-    gaps = missing_configuration_values(incoming, destination, _report())
+    _write(destination, "a/config/overrides.yaml", {"services": {"a": {"httpPort": 8080}}})
+    gaps = compare_configuration_values(incoming, destination, _report())
     assert gaps == [{"valuesFile": "a/config/overrides.yaml", "configFile": "a/config/config.yaml", "missing": [
-        {"path": "streams.wait.duration", "placeholder": "$waitDuration", "modelValue": 300}]}]
+        {"path": "streams.wait.duration", "placeholder": "$waitDuration", "modelValue": 300}], "different": []}]
     diagnostic = configuration_diagnostics(gaps)[0]
     assert (diagnostic["severity"], diagnostic["file"]) == ("warning", "a/config/overrides.yaml")
 
 
-def test_new_service_and_empty_value_have_no_gap(tmp_path):
+def test_value_changed_in_the_model_but_not_in_the_preserved_file_is_named(tmp_path):
+    incoming, destination = tmp_path / "in", tmp_path / "out"
+    _write(incoming, "a/config/config.yaml", CONFIG)
+    _write(incoming, "a/config/overrides.yaml", VALUES)
+    _write(destination, "a/config/overrides.yaml", {**VALUES, "streams": {"wait": {"duration": 1000}}})
+    gaps = compare_configuration_values(incoming, destination, _report())
+    assert gaps == [{"valuesFile": "a/config/overrides.yaml", "configFile": "a/config/config.yaml", "missing": [],
+                     "different": [{"path": "streams.wait.duration", "placeholder": "$waitDuration", "modelValue": 300}]}]
+    diagnostics = configuration_diagnostics(gaps)
+    assert [item["code"] for item in diagnostics] == ["SA_CONFIG_VALUES_DIFFER"]
+    assert "1000" not in str(diagnostics)  # a preserved value can be a secret
+
+
+def test_new_service_has_no_gap_and_an_empty_value_is_not_missing(tmp_path):
     incoming, destination = tmp_path / "in", tmp_path / "out"
     _write(incoming, "a/config/config.yaml", CONFIG)
     _write(incoming, "a/config/overrides.yaml", VALUES)
     destination.mkdir()
-    assert missing_configuration_values(incoming, destination, _report("ADD")) == []
+    assert compare_configuration_values(incoming, destination, _report("ADD")) == []
     _write(destination, "a/config/overrides.yaml", {**VALUES, "streams": {"wait": {"duration": None}}})
-    assert missing_configuration_values(incoming, destination, _report()) == []
+    assert compare_configuration_values(incoming, destination, _report())[0]["missing"] == []
 
 
 def test_preserved_config_is_compared_instead_of_the_generated_one(tmp_path):
@@ -116,7 +129,7 @@ def test_preserved_config_is_compared_instead_of_the_generated_one(tmp_path):
     _write(incoming, "a/config/overrides.yaml", VALUES)
     _write(destination, "a/config/config.yaml", {"services": {"a": {"httpPort": 1}}})
     _write(destination, "a/config/overrides.yaml", {})
-    assert missing_configuration_values(incoming, destination, _report("SKP")) == []
+    assert compare_configuration_values(incoming, destination, _report("SKP")) == []
 
 
 def test_unreadable_values_do_not_break_the_merge_result(tmp_path):
@@ -124,7 +137,7 @@ def test_unreadable_values_do_not_break_the_merge_result(tmp_path):
     _write(incoming, "a/config/config.yaml", CONFIG)
     (destination / "a/config").mkdir(parents=True)
     (destination / "a/config/overrides.yaml").write_text("a: [", encoding="utf-8")
-    assert missing_configuration_values(incoming, destination, _report()) == []
+    assert compare_configuration_values(incoming, destination, _report()) == []
 
 
 def test_compact_merge_accounts_for_every_path():

@@ -262,6 +262,11 @@ def run_verification(
     return result
 
 
+def task_path(task: str | None) -> str | None:
+    """Accept a task file named from inside spec/, as implementation-order.md links it."""
+    return f"spec/{task}" if task and task.endswith(".md") and not task.startswith(("spec/", "/", ".")) else task
+
+
 def _only_review_questions(report: dict[str, Any]) -> bool:
     """Whether the checker verified the code and stopped only at open review questions.
 

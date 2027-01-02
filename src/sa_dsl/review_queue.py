@@ -6,7 +6,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from typing_extensions import TypedDict
 
@@ -18,6 +18,48 @@ class ReviewCitation(TypedDict):
     file: str
     line: int
     fragment: str
+
+
+ReviewVerdict = Literal["ok", "finding", "not_found", "blocked"]
+VERDICT_MEANINGS = {
+    "ok": "the code meets the requirement; cite the evidence",
+    "finding": "the code breaks the requirement; cite the place and explain it in note",
+    "not_found": "the required evidence does not exist; no citation",
+    "blocked": "the question cannot be answered yet; say why in note",
+}
+
+
+def with_answer_format(workspace: Path, response: dict[str, Any]) -> dict[str, Any]:
+    """Add what answer_review_item accepts, so the first answer is not rejected for its form."""
+    item = response.get("item")
+    if not isinstance(item, dict):
+        return response
+    anchors = [anchor for source in item.get("sources", []) if (anchor := _first_line(workspace, source))]
+    answer = {"verdicts": VERDICT_MEANINGS,
+              "cite": "The number of citations in evidence.cite, at least one of them inside sources. fragment is exact text from "
+                      "that line. subjectCitation only identifies the subject: read the code first and cite what you judged."}
+    if anchors:
+        answer["subjectCitation"] = anchors[0]
+    return {**response, "item": {**item, "answerFormat": answer}}
+
+
+def _first_line(workspace: Path, source: dict[str, Any]) -> dict[str, Any] | None:
+    try:
+        lines = (workspace / source["file"]).read_text(encoding="utf-8").splitlines()
+        for number in range(source["first"], min(source["last"], len(lines)) + 1):
+            if text := lines[number - 1].strip():
+                return {"file": source["file"], "line": number, "fragment": text}
+    except (OSError, UnicodeError, KeyError, TypeError):
+        pass
+    return None
+
+
+def _checker_error(output: str) -> str:
+    """The checker reports its own refusal as JSON; anything else is returned unchanged."""
+    try:
+        return str(json.loads(output)["error"])
+    except (ValueError, KeyError, TypeError):
+        return output
 
 
 def run_review_command(workspace: Path, action: str, payload: dict[str, Any], *, file: str = "", owner: str | None = None) -> dict[str, Any]:
@@ -39,7 +81,7 @@ def run_review_command(workspace: Path, action: str, payload: dict[str, Any], *,
     except subprocess.TimeoutExpired as error:
         raise BusinessTaskError("SA_REVIEW_TIMEOUT", "The generated review checker timed out") from error
     if completed.returncode:
-        raise BusinessTaskError("SA_REVIEW_FAILED", completed.stdout.strip() or completed.stderr.strip())
+        raise BusinessTaskError("SA_REVIEW_FAILED", _checker_error(completed.stdout.strip()) or completed.stderr.strip())
     try:
         result = json.loads(completed.stdout)
         if not isinstance(result, dict):

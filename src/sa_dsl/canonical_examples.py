@@ -36,6 +36,33 @@ def catalogue() -> dict[str, Any]:
     return json.loads(files("sa_dsl").joinpath("canonical_examples.generated.json").read_text(encoding="utf-8"))
 
 
+def select_examples(language: str, operator: str | None = None, connector: str | None = None,
+                    feature: str | None = None, limit: int = 2, operation: str | None = None, *,
+                    example: str | None = None, detail: str = "summary") -> dict[str, Any]:
+    """One example in full and the names of the others, unless every match is wanted."""
+    if example is not None:
+        found = find_examples(language)
+        item = next((item for item in catalogue()["entries"]
+                     if item["id"] == example and item["language"] == found["language"]), None)
+        if item is None:
+            raise ValueError(f"Unknown {found['language']} example {example!r}; use an id from otherExamples")
+        return {"version": found["version"], "language": found["language"], "total": 1, "examples": [_complete(item)]}
+    result = find_examples(language, operator, connector, feature, limit, operation)
+    if detail == "full" or not result["examples"]:
+        return result
+    others = find_examples(language, operator, connector, feature, 5, operation)["examples"][1:]
+    # The coverage lists every value of every filter; it helps only when nothing matched.
+    return {**{key: value for key, value in result.items() if key != "coverage"},
+            "detail": "summary", "examples": result["examples"][:1], "remaining": result["total"] - 1,
+            "otherExamples": [{key: item[key] for key in ("id", "project", "operator", "features")} for item in others],
+            "more": "If this example is not enough, read one of otherExamples with example=<id>."}
+
+
+def _complete(item: dict[str, Any]) -> dict[str, Any]:
+    path = item.get("pythonModelPath")
+    return {**item, **({"pythonModel": catalogue()["pythonModels"][path]} if path else {})}
+
+
 def find_examples(language: str, operator: str | None = None, connector: str | None = None,
                   feature: str | None = None, limit: int = 2, operation: str | None = None) -> dict[str, Any]:
     lang = contract_language(language)
@@ -61,8 +88,7 @@ def find_examples(language: str, operator: str | None = None, connector: str | N
                and (not operation or normalized(item.get("queryOperation", "")) == normalized(operation))]
     matches.sort(key=lambda item: (not bool(item.get("implementation")), not bool(item.get("tests")),
                                   item["project"], item["name"], item["id"]))
-    examples = [{**item, **({"pythonModel": data["pythonModels"][item["pythonModelPath"]]} if item.get("pythonModelPath") else {})}
-                for item in matches[:limit]]
+    examples = [_complete(item) for item in matches[:limit]]
     return {"version": data["version"], "language": lang, "total": len(matches), "examples": examples,
             "remaining": max(0, len(matches) - limit), "coverage": coverage,
             "notice": "Examples are source excerpts from the named canonical project. Feature tags identify concrete code/model evidence, not proof of correctness. A missing match does not establish that the SDK lacks the feature."}

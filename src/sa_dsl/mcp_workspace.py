@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .manifest import ManifestNotFoundError, find_projects
+from .manifest import MANIFEST_RELATIVE_PATH, ManifestNotFoundError, find_projects
 
 
 class WorkspaceBoundaryError(ValueError):
@@ -34,11 +34,20 @@ class WorkspaceBoundary:
             )
         return resolved
 
+    def resolve_project(self, relative: str | Path = ".") -> Path:
+        """The named directory, or the only project when the call named none."""
+        path = self.resolve(relative)
+        if path == self.root and not (path / MANIFEST_RELATIVE_PATH).is_file():
+            projects = find_projects(self.root)
+            if len(projects) == 1:
+                return self.resolve(projects[0])
+        return path
+
 
 def project_hint(error: Exception, root: Path, parameter: str = "project_path") -> dict[str, Any]:
     """Name the projects this workspace does hold when a call pointed elsewhere.
 
-    The caller still chooses: nothing is selected on its behalf.
+    The caller chooses between several projects, and a wrong path is never replaced.
     """
     if not isinstance(error, ManifestNotFoundError):
         return {}

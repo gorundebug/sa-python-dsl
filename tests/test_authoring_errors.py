@@ -121,13 +121,25 @@ def _project(root):
     (root / ".service-architect/project.yaml").write_text("version: 1\n")
 
 
-def test_missing_manifest_names_the_nested_project(workspace):
+def test_only_project_is_used_when_the_call_names_none(workspace):
     _project(workspace / "shop-architecture")
     _project(workspace / "node_modules/ignored")
     _project(workspace / ".hidden/ignored")
-    diagnostic = mcp_server.inspect_project()["diagnostics"][0]
+    assert mcp_server._project_path(".") == (workspace / "shop-architecture").resolve()
+    assert "projects" not in mcp_server.inspect_project()["diagnostics"][0]
+
+
+def test_wrong_path_names_the_only_project_and_does_not_use_it(workspace):
+    _project(workspace / "shop-architecture")
+    diagnostic = mcp_server.inspect_project("absent")["diagnostics"][0]
     assert diagnostic["projects"] == ["shop-architecture"]
     assert 'project_path="shop-architecture"' in diagnostic["suggestion"]
+
+
+def test_several_projects_are_not_chosen_for_an_omitted_path(workspace):
+    for name in ("one", "two"):
+        _project(workspace / name)
+    assert mcp_server.inspect_project()["diagnostics"][0]["projects"] == ["one", "two"]
 
 
 def test_missing_manifest_lists_several_projects_without_choosing(workspace):

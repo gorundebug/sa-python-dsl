@@ -147,7 +147,7 @@ save.calls(tx)
             "execution": "Parallel starts all calls at once. Sequential makes them in the order of calls(), and a Request method sees the earlier results. The operator makes and registers the calls: the maker does neither.",
             "correlation": "The calls run with the context of the message. The operator matches each result with its call.",
             "completion": "The group ends when every call has ended or the timeout is over. The context of Results does not have that deadline. With stop_early=True the function also ends it by returning true from Done, for example after a refusal or when enough results have arrived.",
-            "failure": "A call without a result has Err: timeout, cancellation, not started, or an error of its Request method. The other calls go on unless Done ends the group. ChoosePrice must decide what to emit then. A business failure is part of the result value.",
+            "failure": "A call without a result has Err: timeout, cancellation, not started, or an error of its Request method. The other calls go on unless Done ends the group. ChoosePrice must decide what to emit then. When no call has a result, nobody answered: emit a result that says so, and do not report it as an empty answer such as \"not found\". An HTTP caller needs 503 for the first and 404 for the second. A business failure is part of the result value.",
         },
         "example": _example('''
 entry = pipeline.substream("Best Price", value_type=value)

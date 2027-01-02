@@ -29,7 +29,7 @@ from .code_generation import (
 from .execution import execute_project
 from .destination_lock import DestinationBusyError, lock_generation_destination
 from .manifest import ProjectManifest
-from .generation_report import configuration_diagnostics, missing_configuration_values
+from .generation_report import compare_configuration_values, configuration_diagnostics
 from .generation_workspace import generation_directory, protect_authoring
 from .mcp_workspace import WorkspaceBoundaryError
 from .process_execution import run_bounded_process
@@ -160,7 +160,7 @@ def preview_generation_transaction(
                     "merge preview changed the workspace; inspect local merge hooks",
                 )
 
-            gaps = missing_configuration_values(merge_script.parent.parent, destination, report)
+            gaps = compare_configuration_values(merge_script.parent.parent, destination, report)
             metadata: dict[str, Any] = {
                 "schemaVersion": "1.0",
                 "previewId": preview_id,
@@ -314,7 +314,7 @@ def _apply_generation_transaction_locked(
                 dry_run=False,
                 remove_stale=bool(metadata.get("removeStale")),
             )
-            gaps = missing_configuration_values(merge_script.parent.parent, destination, report)
+            gaps = compare_configuration_values(merge_script.parent.parent, destination, report)
         applied = {
             "schemaVersion": "1.0",
             "previewId": preview_id,

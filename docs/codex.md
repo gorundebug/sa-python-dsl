@@ -86,7 +86,7 @@ The `sa-dsl-mcp` command starts the local stdio server. It exposes:
 | `inspect_graph` | Reads the exported canonical YAML | Overview of the whole architecture, or one complete service, pipeline, node or connector. |
 | `inspect_business_tasks` | Reads generated task files | List tasks compactly; return one (`task`) or all (`detail="full"`) with types and uses. Pass `file` for the task of a source file, its review record and open review questions. |
 | `task_context` | Reads the generated graph, its exported authoring correspondence and current task/source files | One task by path, ID, function or source file. Returns the current checklist, graph bindings, pipeline flow, files, related tasks, rule obligations and matching examples. |
-| `find_canonical_examples` | Packaged, release-aligned catalogue | Select actual SDK examples by language, operator, connector, feature and optional query operation. Language alone returns available coverage. |
+| `find_canonical_examples` | Packaged, release-aligned catalogue | Select actual SDK examples by language, operator, connector, feature and optional query operation. Language alone returns available coverage. Returns one example in full and names the others. |
 | `next_task` | Runs the generated checker in Docker | Get the one task to work on now, with its description and checklist; begun work comes first. |
 | `run_verification` | Runs one allow-listed Make target | Execute `build`, `test`, `lint`, `integration-test`, `merge-validate`, or `architecture-check`. |
 | `init_project` | Creates a new project directory | Start an empty architecture project in a workspace that has none. |
@@ -134,8 +134,21 @@ hooks come from the generated ServiceGen merge engine's versioned JSON report.
 Both tools list overwritten and stale files by path and count routine ones per
 directory; `fullReport` names the file with every path, and `detail="full"` returns
 them in the answer. `configurationValues` lists settings that the merged
-`config/config.yaml` expects and the preserved `config/overrides.yaml` lacks. The merge
-never edits that file, so add the values before starting the service.
+`config/config.yaml` expects and the preserved `config/overrides.yaml` lacks (`missing`)
+or has with another value than the model (`different`). The merge never edits that file
+and the service uses its values. Before starting the service, add the missing values and
+update those you changed in the model; keep values set on purpose for the environment.
+
+`run_verification` and `find_canonical_examples` answer briefly by default, like
+`preview_generation`. A verification returns its diagnostics, the rules that are not
+settled and the end of the output; `fullReport` names the file with the rest, under
+`.service-architect/build/verification/`. An example search returns the best match and
+names the others, which `example="<id>"` reads one at a time. Use `detail="full"` only
+when the short answer is not enough.
+
+When the workspace has exactly one Service Architect project, `project_path` can be
+omitted. With several projects the tools list them and do not choose. Task paths work
+with and without the leading `spec/`.
 
 `run_verification` for `architecture-check` returns `review_pending` when the code
 passed and only review questions are unanswered. The tasks are not complete until they

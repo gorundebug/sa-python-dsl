@@ -15,7 +15,7 @@ from .mcp_workspace import WorkspaceBoundary, project_hint
 def register_authoring_tools(mcp: Any, workspace_root: Callable[[], Path]) -> None:
     async def call(name: str, project: str, **arguments: Any) -> dict[str, Any]:
         try:
-            path = WorkspaceBoundary(workspace_root()).resolve(project)
+            path = WorkspaceBoundary(workspace_root()).resolve_project(project)
             return await asyncio.to_thread(getattr(python_authoring, name), path, **arguments)
         except (ValueError, OSError) as error:
             return {"status": "failed", "operation": name, "diagnostics": [{

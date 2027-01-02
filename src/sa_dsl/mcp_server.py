@@ -18,10 +18,10 @@ from mcp.server.mcpserver import Context
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from .auth import load_env
-from .review_queue import ReviewCitation, add_open_questions, compact_review_summary, inspect_next_task, run_review_command
-from .canonical_examples import find_examples
+from .review_queue import ReviewCitation, ReviewVerdict, add_open_questions, compact_review_summary, inspect_next_task, run_review_command, with_answer_format
+from .canonical_examples import find_examples, select_examples
 from .task_context import build_task_context, generated_task_graph
-from .business_tasks import BusinessTaskError, compact_task, inspect_business_tasks as inspect_tasks, tasks_by_owner, tasks_for_file, run_verification as execute_verification
+from .business_tasks import BusinessTaskError, compact_task, task_path, inspect_business_tasks as inspect_tasks, tasks_by_owner, tasks_for_file, run_verification as execute_verification
 from .activity_diagram import build_activity_diagram
 from .designer import DEFAULT_ASSET_BASE, SNAPSHOT_META_KEY, DesignerSnapshot, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
 from .doctor import diagnose_project
@@ -33,6 +33,7 @@ from .generation_transaction import PREVIEWS_RELATIVE_PATH, apply_generation_tra
 from .graph_view import CanonicalGraph, GraphViewError, view_graph
 from .generation_report import compact_merge, implementation_steps
 from .generation_workspace import generation_directory
+from .verification_report import compact_verification, store_verification
 from .manifest import ManifestError, ProjectManifest, load_manifest
 from .migration import import_yaml_project as import_yaml_project_application
 from .mcp_workspace import WorkspaceBoundary, WorkspaceBoundaryError, project_hint
@@ -76,7 +77,7 @@ def configure_workspace(path: str | Path) -> None:
 
 
 def _project_path(path: str) -> Path:
-    return _workspace.resolve(path)
+    return _workspace.resolve_project(path)
 
 
 def _metadata_base_url(workspace: Path, base_url: str | None, env_file: str) -> str | None:
@@ -669,7 +670,8 @@ async def preview_generation(
 
     merge lists overwritten and stale files by path and counts routine ones; its
     fullReport file holds every path, and detail="full" returns them here.
-    configurationValues names the settings your preserved overrides.yaml lacks.
+    configurationValues names the settings your preserved overrides.yaml
+    lacks or has with another value than the model.
     Needs the same Service Architect API key as generate_project and reports
     SA_AUTH_REQUIRED when it is missing.
     """
@@ -711,8 +713,9 @@ async def apply_generation(
 ) -> dict[str, Any]:
     """Apply only an unexpired preview whose workspace revision is unchanged.
 
-    The merge is reported as in preview_generation. Add the values named in
-    configurationValues to the listed files before starting the services.
+    The merge is reported as in preview_generation. Before starting
+    the services add the missing values named in configurationValues to the listed
+    files, and update the different ones you changed in the model.
     """
 
     try:
@@ -880,8 +883,13 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
 
 @mcp.tool(title="Find canonical implementation examples", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
 def find_canonical_examples(language: str, operator: str | None = None, connector: str | None = None,
-                            feature: str | None = None, limit: int = 2, operation: str | None = None) -> dict[str, Any]:
+                            feature: str | None = None, limit: int = 2, operation: str | None = None,
+                            example: str | None = None, detail: Literal["summary", "full"] = "summary") -> dict[str, Any]:
     """Find exact SDK examples by language and optional operator, connector, feature or query operation.
+
+    The answer holds the best match in full and names the other matches; read one
+    of them with example=<its id>. Always start with this short answer; use
+    detail="full", which returns up to limit examples, only when it was not enough.
 
     Call with just language to discover coverage. Examples contain the declared
     model, actual implementation, test excerpts and source references. Missing
@@ -889,7 +897,7 @@ def find_canonical_examples(language: str, operator: str | None = None, connecto
     examples at release; it never runs project code or searches the network.
     """
     try:
-        result = find_examples(language, operator, connector, feature, limit, operation)
+        result = select_examples(language, operator, connector, feature, limit, operation, example=example, detail=detail)
     except (OSError, ValueError) as error:
         return _failure("find-canonical-examples", "SA_EXAMPLE_SELECTION_INVALID", str(error), "$.language")
     return {"schemaVersion": "1.0", "operation": "find-canonical-examples", "status": "success", **result, "diagnostics": []}
@@ -967,7 +975,8 @@ def _review_command(project_path: str, action: str, payload: dict[str, Any]) -> 
     try:
         manifest = load_manifest(_project_path(project_path))
         destination = generation_directory(manifest, boundary_root=_workspace.root)
-        return run_review_command(destination, action, payload)
+        response = run_review_command(destination, action, payload)
+        return with_answer_format(destination, response) if action == "next" else response
     except (ManifestError, WorkspaceBoundaryError) as error:
         return _manifest_failure("review-queue", error)
     except BusinessTaskError as error:
@@ -978,15 +987,15 @@ def _review_command(project_path: str, action: str, payload: dict[str, Any]) -> 
 
 @mcp.tool(title="Get one current review item", annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 async def next_review_item(project_path: str = ".", owner: str | None = None, rule: str | None = None, task: str | None = None, subject: str | None = None) -> dict[str, Any]:
-    """Get one unanswered or stale review unit with source locations and both fingerprints. Valid moved citation anchors are refreshed in the review ledger. Use task for task-local review, or subject to revisit a specific finding or blocked item."""
-    return await anyio.to_thread.run_sync(lambda: _review_command(project_path, "next", {"owner": owner, "rule": rule, "task": task, "subject": subject}))
+    """Get one unanswered or stale review unit with source locations and both fingerprints. Valid moved citation anchors are refreshed in the review ledger. answerFormat shows the accepted verdicts and a citation of the subject. Use task for task-local review, or subject to revisit a specific finding or blocked item."""
+    return await anyio.to_thread.run_sync(lambda: _review_command(project_path, "next", {"owner": owner, "rule": rule, "task": task_path(task), "subject": subject}))
 
 
 @mcp.tool(title="Record review evidence", annotations=ToolAnnotations(open_world_hint=False, destructive_hint=False))
-async def answer_review_item(subject: str, rule: str, verdict: str, cite: list[ReviewCitation],
+async def answer_review_item(subject: str, rule: str, verdict: ReviewVerdict, cite: list[ReviewCitation],
                              subject_fingerprint: str, rule_fingerprint: str, note: str | None = None,
                              project_path: str = ".") -> dict[str, Any]:
-    """Return the issued fingerprints and exact citations (file, line, fragment). The checker validates and records the answer. A finding returns its guidance URI."""
+    """Return the issued fingerprints and exact citations (file, line, fragment). fragment is text from that line. At least one citation must be inside the sources of the issued item; cite the code you judged as well. The checker validates and records the answer. A finding returns its guidance URI."""
     payload = {"subject": subject, "rule": rule, "verdict": verdict, "cite": cite,
                "subject_fingerprint": subject_fingerprint, "rule_fingerprint": rule_fingerprint, "note": note or ""}
     return await anyio.to_thread.run_sync(lambda: _review_command(project_path, "answer", payload))
@@ -1011,8 +1020,15 @@ async def run_verification(
     verification: str,
     project_path: str = ".",
     tasks: list[str] | None = None,
+    detail: Literal["summary", "full"] = "summary",
 ) -> dict[str, Any]:
-    """Run an allow-listed generated verification. For architecture-check, optional generated spec task paths run and record their required checks. The architecture report includes every rule status.
+    """Run an allow-listed generated verification. For architecture-check, optional generated spec task paths run and record their required checks.
+
+    The answer holds the diagnostics, the rules that are not settled and the end of
+    the output. Always start with this short answer. If it does not explain the
+    failure, search fullReport, a file relative to the Python project with the
+    complete output and every rule; do not run the verification again for it.
+    detail="full" returns everything here and can be very long.
 
     status is review_pending when the code passed and only review questions are
     unanswered: nothing is broken, and the tasks are not complete either.
@@ -1022,9 +1038,10 @@ async def run_verification(
         manifest = load_manifest(_project_path(project_path))
         started = time.monotonic()
         destination = generation_directory(manifest, boundary_root=_workspace.root)
+        tasks = [task_path(task) for task in tasks or ()]
         await ctx.report_progress(0, 1, f"Running {verification}")
         result = await anyio.to_thread.run_sync(
-            lambda: execute_verification(destination, verification, tasks=tasks or ()) if tasks else execute_verification(destination, verification)
+            lambda: execute_verification(destination, verification, tasks=tasks) if tasks else execute_verification(destination, verification)
         )
     except (ManifestError, WorkspaceBoundaryError) as error:
         return _manifest_failure("run-verification", error)
@@ -1051,6 +1068,8 @@ async def run_verification(
     }
     if verification == "architecture-check" and "architectureReport" in result:
         payload["diagnostics"] = result["architectureReport"].get("diagnostics", [])
+    if detail == "summary" and (full_report := store_verification(manifest.workspace, verification, result)):
+        payload["result"] = compact_verification(result, full_report)
     if result["status"] == "review_pending":
         payload["nextSteps"] = [
             "The code checks passed. Only review questions are open, so the tasks are not complete yet.",
@@ -1082,7 +1101,7 @@ def import_yaml_project(
     """
 
     try:
-        workspace = _project_path(workspace_path)
+        workspace = _workspace.resolve(workspace_path)
     except WorkspaceBoundaryError as error:
         return _manifest_failure("import", error)
     return import_yaml_project_application(workspace, source, output).to_payload()

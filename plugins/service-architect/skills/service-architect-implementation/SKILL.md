@@ -15,8 +15,10 @@ the `language` of the service. `runtimeContract` has the call rules, what differ
 that runtime, and a tested example. Read it first; search the SDK sources only for
 what it does not answer.
 
-After `apply_generation`, add every value named in `configurationValues` to the
-listed `overrides.yaml` before starting a service: the merge keeps that file.
+After `apply_generation`, read `configurationValues` before starting a service: the
+merge keeps the listed `overrides.yaml`, and the service uses its values. Add every
+`missing` value. Under `different`, update a setting you changed in the model and leave
+a value set on purpose for the environment.
 
 ## Where initialization goes, and what the project already provides
 

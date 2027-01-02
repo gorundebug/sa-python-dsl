@@ -54,14 +54,16 @@ def _group(path: str) -> str:
     return path.split("/", 1)[0] + "/" if "/" in path else "./"
 
 
-def missing_configuration_values(
+def compare_configuration_values(
     incoming: Path, destination: Path, report: Mapping[str, Any],
 ) -> list[dict[str, Any]]:
-    """Placeholders the merged config.yaml uses but the preserved values file lacks.
+    """Settings whose value in the preserved file is missing or is not the model's.
 
     The merge replaces config.yaml and keeps overrides.yaml, because the values
     belong to the project. A new configurable setting therefore reaches the first
     file only, and the service receives the placeholder text instead of a value.
+    For the same reason a value changed in the model does not reach the service.
+    The preserved value is not reported: it can be a secret.
     """
     actions = {item["path"]: item["action"] for item in report["files"]}
     gaps = []
@@ -75,20 +77,24 @@ def missing_configuration_values(
         current = _mapping(own_values) if own_values.is_file() else suggested
         if config is None or current is None:
             continue
-        missing = []
+        missing, different = [], []
         for path, placeholder in _placeholders(config):
+            entry = {"path": ".".join(path), "placeholder": placeholder}
+            in_model = suggested is not None and _has(suggested, path)
+            if in_model:
+                entry["modelValue"] = _get(suggested, path)
             if not _has(current, path):
-                entry = {"path": ".".join(path), "placeholder": placeholder}
-                if suggested is not None and _has(suggested, path):
-                    entry["modelValue"] = _get(suggested, path)
                 missing.append(entry)
-        if missing:
-            gaps.append({"valuesFile": values.as_posix(), "configFile": relative.as_posix(), "missing": missing})
+            elif in_model and _get(current, path) != entry["modelValue"]:
+                different.append(entry)
+        if missing or different:
+            gaps.append({"valuesFile": values.as_posix(), "configFile": relative.as_posix(),
+                         "missing": missing, "different": different})
     return gaps
 
 
 def configuration_diagnostics(gaps: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{
+    missing = [{
         "code": "SA_CONFIG_VALUES_MISSING", "severity": "warning", "path": "$.configurationValues",
         "file": gap["valuesFile"],
         "message": f"{gap['valuesFile']} has no value for " + ", ".join(item["path"] for item in gap["missing"]),
@@ -96,7 +102,18 @@ def configuration_diagnostics(gaps: list[dict[str, Any]]) -> list[dict[str, Any]
             f"Add these keys to {gap['valuesFile']} after applying and before starting the service. The merge keeps "
             "this file because its values are yours; without them the service reads the placeholder text and usually "
             "fails to start. modelValue is the value from the model."),
-    } for gap in gaps]
+    } for gap in gaps if gap["missing"]]
+    different = [{
+        "code": "SA_CONFIG_VALUES_DIFFER", "severity": "warning", "path": "$.configurationValues",
+        "file": gap["valuesFile"],
+        "message": f"{gap['valuesFile']} does not have the model's value for "
+                   + ", ".join(item["path"] for item in gap["different"]),
+        "remediation": (
+            f"The service uses {gap['valuesFile']}, not the model, and the merge keeps this file. If you changed one of "
+            "these settings in the model, set it to modelValue here too. Leave a value that was set on purpose for this "
+            "environment."),
+    } for gap in gaps if gap["different"]]
+    return [*missing, *different]
 
 
 def _mapping(path: Path) -> dict[str, Any] | None:
