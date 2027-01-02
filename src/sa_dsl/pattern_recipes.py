@@ -140,7 +140,7 @@ save.calls(tx)
     },
     "call-group": {
         "useWhen": ["One message needs the results of several SubStreams of the same service."],
-        "avoidWhen": ["One SubStream is enough.", "The set of calls depends on the message, or a call opens a Transaction.", "The service is not written in Go, or the stage runs in a Temporal Workflow."],
+        "avoidWhen": ["One SubStream is enough.", "The set of calls depends on the message, or a call opens a Transaction.", "The stage runs in a Temporal Workflow."],
         "contracts": {
             "types": "Each called SubStream has its own argument and result types. A SubStream whose argument has the type of the group's input receives the input; otherwise the function builds the argument in <Entry>Request.",
             "cardinality": "Results runs exactly once per message. The first result of a SubStream completes its call; later ones are discarded.",

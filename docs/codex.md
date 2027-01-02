@@ -85,6 +85,8 @@ The `sa-dsl-mcp` command starts the local stdio server. It exposes:
 | `apply_generation` | Applies one immutable preview | Merge only when preview, archive and workspace hashes still match. |
 | `inspect_graph` | Reads the exported canonical YAML | Overview of the whole architecture, or one complete service, pipeline, node or connector. |
 | `inspect_business_tasks` | Reads generated task files | List tasks compactly; return one (`task`) or all (`detail="full"`) with types and uses. Pass `file` for the task of a source file, its review record and open review questions. |
+| `task_context` | Reads the generated graph, its exported authoring correspondence and current task/source files | One task by path, ID, function or source file. Returns the current checklist, graph bindings, pipeline flow, files, related tasks, rule obligations and matching examples. |
+| `find_canonical_examples` | Packaged, release-aligned catalogue | Select actual SDK examples by language, operator, connector, feature and optional query operation. Language alone returns available coverage. |
 | `next_task` | Runs the generated checker in Docker | Get the one task to work on now, with its description and checklist; begun work comes first. |
 | `run_verification` | Runs one allow-listed Make target | Execute `build`, `test`, `lint`, `integration-test`, `merge-validate`, or `architecture-check`. |
 | `init_project` | Creates a new project directory | Start an empty architecture project in a workspace that has none. |
@@ -144,7 +146,7 @@ For `join`, `multi-join`, `delay`, `http-endpoint` and `grpc-endpoint`,
 function is called and what its result means. The rules hold for all six runtimes. With
 `language` the answer adds what differs in that runtime and an example copied from its
 published example project. The contracts name the SDK version they were checked against.
-After an SDK release, review them and run `python scripts/sync_runtime_examples.py`,
+After an SDK release, review them and run `python scripts/sync_runtime_examples.py` (also rebuilds the canonical example catalogue from the six tagged examples and checked-in connector fixtures),
 which refuses to run until the version in `runtime_contracts.py` has been changed.
 
 A node without coordinates is placed automatically, left to right along the data flow.

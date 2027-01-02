@@ -73,7 +73,7 @@ class ProjectResources:
             "schemaVersion": "1.0", "status": "success", "view": "overview", "requested": kind,
             "notice": f"This is an overview, not the whole document: the full {kind} is {size} characters.",
             "fullResource": self.references(project)[kind] + "-full",
-            "details": ("inspect_business_tasks lists tasks and returns one in full through task" if kind == "tasks"
+            "details": ("inspect_business_tasks lists tasks; task_context returns the task checklist, graph bindings, files, rules and matching canonical examples" if kind == "tasks"
                         else "inspect_graph returns any service, pipeline, node or connector in full; inspect_pipeline explains a pipeline's declared execution flow; activity_diagram opens its activity diagram"),
             **content,
         })

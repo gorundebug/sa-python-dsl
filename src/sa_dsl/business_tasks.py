@@ -26,7 +26,7 @@ DEFAULT_VERIFICATION_TIMEOUT_SECONDS = 15 * 60
 MAX_VERIFICATION_OUTPUT = MAX_CAPTURED_OUTPUT
 _TASK_TITLE = re.compile(r"^# Task(?: (\d+)/(\d+))?: `([^`]+)`$", re.MULTILINE)
 _TABLE_ROW = re.compile(r"^\|\s*([^|]+?)\s*\|\s*`?([^|`]+?)`?\s*\|$", re.MULTILINE)
-_TYPE_LINE = re.compile(r"^- (Input|Output|Key): `([^`]+)`(?:.*?`([^`]+)`)?.*$", re.MULTILINE)
+_TYPE_LINE = re.compile(r"^- (Input|Output|Key|Error|Emits into graph|Receives graph result): `([^`]+)`(?:.*?`([^`]+)`)?.*$", re.MULTILINE)
 _RUN_COMMAND = re.compile(r"^- \[[ xX]\] Run `([^`]+)`", re.MULTILINE)
 _COMPLETED = re.compile(
     r"^- \[x\] ([^\s]+/task(?:\d+|-[^\s/]+)\.md)[ \t]+[-\u2013\u2014][ \t]+"

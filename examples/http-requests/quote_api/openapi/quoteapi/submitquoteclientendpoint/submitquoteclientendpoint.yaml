@@ -1,0 +1,18 @@
+openapi: "3.0.3"
+info:
+  title: SubmitQuoteClientEndpoint
+  version: "0.0.1"
+components:
+  schemas:
+    SubmitQuoteClientEndpointRequest:
+      type: object
+      required: [id, text]
+      properties:
+        id: {type: string}
+        text: {type: string}
+    SubmitQuoteClientEndpointResponse:
+      type: object
+      required: [id, text]
+      properties:
+        id: {type: string}
+        text: {type: string}

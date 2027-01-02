@@ -18,6 +18,8 @@ from mcp.types import ToolAnnotations
 
 from .auth import load_env
 from .review_queue import ReviewCitation, add_open_questions, compact_review_summary, inspect_next_task, run_review_command
+from .canonical_examples import find_examples
+from .task_context import build_task_context, generated_task_graph
 from .business_tasks import BusinessTaskError, compact_task, inspect_business_tasks as inspect_tasks, tasks_by_owner, tasks_for_file, run_verification as execute_verification
 from .activity_diagram import build_activity_diagram
 from .designer import DEFAULT_ASSET_BASE, DesignerSnapshotServer, designer_document, make_snapshot, validate_asset_base
@@ -870,6 +872,58 @@ def inspect_business_tasks(project_path: str = ".", owner: str | None = None, li
     }
 
 
+@mcp.tool(title="Find canonical implementation examples", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+def find_canonical_examples(language: str, operator: str | None = None, connector: str | None = None,
+                            feature: str | None = None, limit: int = 2, operation: str | None = None) -> dict[str, Any]:
+    """Find exact SDK examples by language and optional operator, connector, feature or query operation.
+
+    Call with just language to discover coverage. Examples contain the declared
+    model, actual implementation, test excerpts and source references. Missing
+    matches are explicit. The packaged catalogue is refreshed from canonical
+    examples at release; it never runs project code or searches the network.
+    """
+    try:
+        result = find_examples(language, operator, connector, feature, limit, operation)
+    except (OSError, ValueError) as error:
+        return _failure("find-canonical-examples", "SA_EXAMPLE_SELECTION_INVALID", str(error), "$.language")
+    return {"schemaVersion": "1.0", "operation": "find-canonical-examples", "status": "success", **result, "diagnostics": []}
+
+
+@mcp.tool(title="Read complete implementation task context", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+def task_context(task: str, project_path: str = ".", owner: str | None = None) -> dict[str, Any]:
+    """Read one task by its exact path, stable ID, function name or implementation/test file.
+
+    Returns the actual checklist, generated maker contract, all graph bindings,
+    pipeline flows, source/test files, rules, verification obligations and matching
+    canonical examples in one request. Use before implementing a task; explicitly
+    select the owner when a function name is ambiguous. Reads only current files
+    and the generated graph plus its authoring correspondence; call export_project and regenerate when needed.
+    """
+    try:
+        manifest = load_manifest(_project_path(project_path))
+        destination = generation_directory(manifest, boundary_root=_workspace.root)
+        path = _canonical_path(manifest.workspace, manifest.canonical.output)
+        authored = None
+        if path.is_file():
+            document = yaml.safe_load(path.read_text(encoding="utf-8"))
+            if not isinstance(document, dict):
+                raise ValueError("canonical YAML must contain an object")
+            authored = CanonicalGraph(document)
+        graph, generated_graph_file = generated_task_graph(destination, authored)
+        result = build_task_context(destination, manifest.workspace, graph, task, owner, authored)
+    except (ManifestError, WorkspaceBoundaryError) as error:
+        return _manifest_failure("task-context", error)
+    except BusinessTaskError as error:
+        return _failure("task-context", error.code, str(error), error.path)
+    except (OSError, ValueError, KeyError, yaml.YAMLError) as error:
+        return _failure("task-context", "SA_TASK_CONTEXT_INVALID", str(error), "$.task")
+    return {"schemaVersion": "1.0", "operation": "task-context", "status": "success", "project": {"name": manifest.name},
+            "canonicalFile": manifest.canonical.output, "generatedGraphFile": generated_graph_file,
+            "graphOrigin": "generated" if generated_graph_file else "exported-authoring", "authoringDirectory": str(manifest.workspace.relative_to(_workspace.root)),
+            "generatedDirectory": str(destination.relative_to(_workspace.root)),
+            **result, "diagnostics": []}
+
+
 @mcp.tool(title="Get the next task to implement", annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
 async def next_task(project_path: str = ".", owner: str | None = None) -> dict[str, Any]:
     """Get the one task to work on now, in the implementation order, with its description and checklist.
@@ -894,6 +948,7 @@ async def next_task(project_path: str = ".", owner: str | None = None) -> dict[s
         if result["task"]:
             path = result["task"]["path"]
             payload["nextSteps"] = [
+                f'Read task_context(task="{path}") before implementing the function and its tests.',
                 "Implement this function and its tests, and tick the checklist items you completed.",
                 f'Answer the review questions: next_review_item(task="{path}") until none remain.',
                 f'Complete the task: run_verification("architecture-check", tasks=["{path}"]). Then call next_task again.',

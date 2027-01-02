@@ -1,0 +1,19 @@
+openapi: "3.0.3"
+info:
+  title: SubmitEventEndpoint
+  version: "0.0.1"
+components:
+  schemas:
+    SubmitEventEndpointRequest:
+      type: object
+      required: [id, value]
+      properties:
+        id: {type: string}
+        value: {type: string}
+    SubmitEventEndpointResponse:
+      type: object
+      required: [id, accepted, reason]
+      properties:
+        id: {type: string}
+        accepted: {type: boolean}
+        reason: {type: string}

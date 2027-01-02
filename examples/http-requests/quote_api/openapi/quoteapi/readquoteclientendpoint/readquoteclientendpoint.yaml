@@ -1,0 +1,15 @@
+openapi: "3.0.3"
+info:
+  title: ReadQuoteClientEndpoint
+  version: "0.0.1"
+components:
+  schemas:
+    ReadQuoteClientEndpointRequest:
+      type: string
+      pattern: "^[A-Za-z0-9]+$"
+    ReadQuoteClientEndpointResponse:
+      type: object
+      required: [id, text]
+      properties:
+        id: {type: string}
+        text: {type: string}

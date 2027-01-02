@@ -148,6 +148,23 @@ is transferred in the browser's URL fragment; oversized files can still be expor
 with vertical service lanes, UML-style actions, guards, decisions and merge/split/join
 symbols, with optional error paths and declared calls. Open its `ui.fallbackUrl`.
 
+`task_context(task="spec/orderservice/order/task-order.ProcessOrderItems.md")`
+reads the actual generated task, current implementation/test/type files, every
+model binding, pipeline flow, rule obligations and relevant canonical examples.
+`find_canonical_examples(language="go", operator="Query", connector="PostgreSQL", operation="Rows")`
+returns actual SDK examples, typed model, handler, tests and provenance. Call with
+only the language for available coverage. Select a streaming gRPC example with
+`find_canonical_examples(language="rust", operator="Sink", connector="gRPC", feature="grpc-bidirectional-streaming")`.
+
+The [canonical example coverage matrix](docs/canonical-example-coverage.md) records model, implementation and test-source coverage for every target.
+Export a target-specific typed fixture with `scripts/export_example_model.py`,
+for example `.venv/bin/python scripts/export_example_model.py grpc-streaming rust -o /tmp/measurement.yaml`.
+Generate the exported model with Service Architect and follow the fixture's README for its Docker acceptance.
+
+For offline model adaptation, `make training-dataset` exports chat-format JSONL
+from the same canonical catalogue. Both the implementation and typed Python DSL
+records are derived from existing source files. See [training dataset](docs/training-dataset.md).
+
 Before selecting a runtime adapter, Codex can call `refresh_capabilities` to cache the
 public ServiceGen capability matrix at `.service-architect/capabilities.json`. The
 cache contains no credentials. Passive MCP resources expose the complete matrix or one

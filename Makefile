@@ -35,3 +35,8 @@ package-check:
 .PHONY: test-transaction-example
 test-transaction-example:
 	examples/transactions/run-live.sh "$(LANGUAGE)" "$(GENERATED)"
+
+# Offline supervised fine-tuning dataset. No model training or network access.
+.PHONY: training-dataset
+training-dataset: architecture-rules-check
+	$(PYTHON) scripts/export_training_dataset.py $(TRAINING_DATASET_ARGS)

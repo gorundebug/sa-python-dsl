@@ -330,6 +330,8 @@ def to_api_document(document: Mapping[str, Any]) -> dict[str, Any]:
 
         for pipeline_name, pipeline in (service.get("pipelines") or {}).items():
             for stream_key, stream in pipeline.items():
+                if stream_key in stream_ids:
+                    raise ValueError(f"Stream key {stream_key!r} must be globally unique")
                 next_stream_id += 1
                 stream_ids[stream_key] = next_stream_id
                 position = (
@@ -367,6 +369,8 @@ def to_api_document(document: Mapping[str, Any]) -> dict[str, Any]:
             )
         data_connectors.append(connector_value)
         for endpoint_key, endpoint in (connector.get("endpoints") or {}).items():
+            if endpoint_key in endpoint_ids:
+                raise ValueError(f"Endpoint key {endpoint_key!r} must be globally unique")
             next_endpoint_id += 1
             endpoint_ids[endpoint_key] = next_endpoint_id
             endpoint_value = {

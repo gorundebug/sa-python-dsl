@@ -4,7 +4,8 @@
 > source-map-sink example is **unsupported**. Official JS AMQP 1.0 lacks released
 > native receive-credit and pause/drain control. Validation/generation now reject
 > its source, including mixed source/sink graphs. TypeScript RabbitMQ **sink-only**
-> generation remains supported. Go and Python whole-graph examples are unchanged.
+> generation remains supported. See the [TypeScript publication example](../rabbitmq-publisher/README.md)
+> for a complete supported graph. Go and Python whole-graph examples are unchanged.
 > Historical TypeScript native/image results below predate this restriction and
 > must not be used as current whole-graph acceptance. Retained overlays/images are
 > research evidence; do not bypass validation to regenerate them as supported apps.

@@ -24,7 +24,11 @@ Use activity_diagram for a UML-style activity view with service swimlanes, guard
 merge/split/join and optional error or declared-call associations. Open its ui.fallbackUrl.
 Before a change read the choice topic named by the task or the relevant action
 gate in servicegen://authoring/change-gates. Implement generated functions one at
-a time: call next_task, write the function and its tests, complete the task, then
+a time: call next_task, then task_context with the returned task path for its
+checklist, model bindings, pipeline, contracts, rules, files and canonical examples.
+Use find_canonical_examples(language, operator, connector, feature) for targeted
+SDK examples; language alone lists available coverage. Write the function and its
+tests, complete the task, then
 call next_task again. After implementing, use
 servicegen://authoring/review-queue and next_review_item for affected tasks;
 record exact evidence using answer_review_item. Read a finding's guidance URI
@@ -74,7 +78,7 @@ IMPLEMENTATION_GUIDE = {
     "architectureRulesResource": GUIDANCE_RESOURCES["rules"],
     "ruleGroups": ARCHITECTURE_RULES["groups"]["implementation"],
     "workflow": [
-        "Inspect generated business tasks via inspect_business_tasks before implementation. Identify affected tasks, update their checklists, then run the generated architecture-check and record verification evidence for the completed connected work. Consult every rule status; review_required and unverified are not acceptance.",
+        "Inspect generated business tasks via inspect_business_tasks and obtain the full context of each affected task via task_context before implementation. Use find_canonical_examples for matching SDK/operator/connector examples and feature discovery. Identify affected tasks, update their checklists, then run the generated architecture-check and record verification evidence for the completed connected work. Consult every rule status; review_required and unverified are not acceptance.",
         "For process-level changes: inspect typed Python and relevant SDK contracts, edit the model, validate and review the semantic diff, export, generate/merge, then implement the generated contracts. Do not retrofit the graph after building a different orchestration in code.",
         "Implementation-only changes preserving process contracts need not change the model or regenerate unrelated code.",
         "Complete one connected functional change before heavyweight acceptance. Prepare tests with the implementation; use cheap focused feedback as needed, then verify the affected generated paths together. Do not alternate full acceptance with edits to individual fields.",

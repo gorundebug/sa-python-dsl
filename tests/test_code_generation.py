@@ -156,3 +156,18 @@ class CodeGenerationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_flat_api_resolves_yaml_references_without_extra_identity_fields():
+    document = {"services": {"worker_explicit": {"name": "Worker API", "pipelines": {"flow": {
+        "nodeAPI": {"name": "Node API", "type": "Map", "source": "node_custom", "valueType": "type_custom"},
+        "node_custom": {"name": "Input name", "type": "Input", "endpoint": "endpoint_custom", "valueType": "type_custom"},
+    }}, "links": {"link_custom": {"from": "node_custom", "to": "nodeAPI"}}}},
+    "dataConnectors": {"connector_custom": {"name": "Connector name", "type": "Custom", "endpoints": {
+        "endpoint_custom": {"name": "Endpoint name"}}}}, "types": {"type_custom": {"name": "Text", "type": "string"}}}
+    flat = yaml_to_api_document(document)
+    assert flat["streams"][0]["idSource"] == flat["streams"][1]["id"]
+    assert flat["streams"][1]["idEndpoint"] == flat["endpoints"][0]["id"]
+    assert flat["links"][0]["from"] == flat["streams"][1]["id"]
+    for collection in ("services", "streams", "dataConnectors", "endpoints", "links", "types"):
+        assert all("graphKey" not in item for item in flat[collection])

@@ -1,0 +1,12 @@
+get_target_property(_live_sources account_snapshots_snapshot_worker SOURCES)
+list(REMOVE_ITEM _live_sources cmd/service/main.cpp)
+add_executable(snapshots_live live/snapshots_test.cpp ${_live_sources})
+target_compile_features(snapshots_live PRIVATE cxx_std_20)
+get_target_property(_live_includes account_snapshots_snapshot_worker INCLUDE_DIRECTORIES)
+target_include_directories(snapshots_live PRIVATE ${_live_includes})
+get_target_property(_live_libraries account_snapshots_snapshot_worker LINK_LIBRARIES)
+target_link_libraries(snapshots_live PRIVATE ${_live_libraries})
+
+add_test(NAME snapshots_live COMMAND snapshots_live)
+set_tests_properties(snapshots_live PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+set_tests_properties(snapshots_live PROPERTIES LABELS integration)

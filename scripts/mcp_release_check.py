@@ -79,6 +79,8 @@ async def verify_mcp(source: str) -> None:
         "import_yaml_project",
         "init_project",
         "inspect_business_tasks",
+        "task_context",
+        "find_canonical_examples",
         "inspect_graph",
         "inspect_pipeline",
         "activity_diagram",

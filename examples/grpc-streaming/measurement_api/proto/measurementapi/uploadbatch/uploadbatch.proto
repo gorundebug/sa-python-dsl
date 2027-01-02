@@ -1,0 +1,18 @@
+syntax = "proto3";
+package measurementapi.uploadbatch;
+
+option go_package = "example.com/measurementstreams/measurementapi/pkg/generated/proto/measurementapi/uploadbatch";
+
+message UploadBatchRequest {
+  string id = 1;
+  int32 count = 2;
+  int32 index = 3;
+  int32 value = 4;
+}
+
+message UploadBatchResponse {
+  string id = 1;
+  int32 count = 2;
+  int32 index = 3;
+  int32 value = 4;
+}

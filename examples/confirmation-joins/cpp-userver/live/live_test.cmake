@@ -1,0 +1,12 @@
+get_target_property(_live_sources confirmation_joins_reconciliation_worker SOURCES)
+list(REMOVE_ITEM _live_sources cmd/service/main.cpp)
+add_executable(confirmations_live live/confirmations_test.cpp ${_live_sources})
+target_compile_features(confirmations_live PRIVATE cxx_std_20)
+get_target_property(_live_includes confirmation_joins_reconciliation_worker INCLUDE_DIRECTORIES)
+target_include_directories(confirmations_live PRIVATE ${_live_includes})
+get_target_property(_live_libraries confirmation_joins_reconciliation_worker LINK_LIBRARIES)
+target_link_libraries(confirmations_live PRIVATE ${_live_libraries})
+
+add_test(NAME confirmations_live COMMAND confirmations_live)
+set_tests_properties(confirmations_live PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+set_tests_properties(confirmations_live PROPERTIES LABELS integration)

@@ -177,7 +177,9 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=DSL.parent, help="directory with the example repositories")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    missing = [name for name in REPOSITORIES.values() if not (args.root / name / ".git").exists()]
+    from sync_canonical_examples import PROPERTIES_TESTS, sync
+    required_repositories = [*REPOSITORIES.values(), *(repo for repo, _ in PROPERTIES_TESTS.values())]
+    missing = [name for name in required_repositories if not (args.root / name / ".git").exists()]
     if missing and args.check:
         print(f"Skipped: example repositories are unavailable: {', '.join(missing)}")
         return
@@ -196,6 +198,9 @@ def main() -> None:
             raise SystemExit(f"Stale runtime examples: {TARGET}")
     else:
         TARGET.write_text(content, encoding="utf-8")
+    sync(args.root, CONTRACT_VERSION, REPOSITORIES, args.check)
+    from example_coverage import sync_matrix
+    sync_matrix(args.check)
 
 
 if __name__ == "__main__":

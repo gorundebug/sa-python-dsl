@@ -1,0 +1,11 @@
+get_target_property(_live_sources supplier_quotes_quote_worker SOURCES)
+list(REMOVE_ITEM _live_sources cmd/service/main.cpp)
+add_executable(supplier_quotes_live live/supplier_quotes_test.cpp ${_live_sources})
+target_compile_features(supplier_quotes_live PRIVATE cxx_std_20)
+get_target_property(_live_includes supplier_quotes_quote_worker INCLUDE_DIRECTORIES)
+target_include_directories(supplier_quotes_live PRIVATE ${_live_includes})
+get_target_property(_live_libraries supplier_quotes_quote_worker LINK_LIBRARIES)
+target_link_libraries(supplier_quotes_live PRIVATE ${_live_libraries})
+
+add_test(NAME supplier_quotes_live COMMAND supplier_quotes_live)
+set_tests_properties(supplier_quotes_live PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
