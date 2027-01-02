@@ -39,7 +39,12 @@ was packaged using the previously checksum-verified Linux GoLand installation;
 its unit tests were not repeated. AWS beta and production both passed generation,
 status, ZIP download and public capability checks.
 
-The full independent conformance run is in progress on the published release.
+Full independent conformance passed 29/29 suites using the published v0.2.223
+SDKs, generator, examples and harness, with the function-call profile and the
+local dependency proxy. The scenarios suite was retried with the userver source
+pin from the published native example after a stale hard-coded harness pin
+caused a Conan recipe mismatch. The retry exercised all 12 framework/native
+implementations. The harness pin correction was committed as `0052fe7`.
 
 # Plugin 0.1.74 / SDK v0.2.222 release
 
