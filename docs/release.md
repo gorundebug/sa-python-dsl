@@ -1,3 +1,23 @@
+# Plugin 0.1.75 / SDK v0.2.223 release
+
+All six SDKs, the generator, canonical examples and workspace pins are released
+at v0.2.223. The release includes the Go live-graph connector deduplication,
+C++ CallGroup configuration and Coro public-path corrections, and the
+TypeScript pool deadline fix. The independent conformance harness is also
+published at v0.2.223.
+
+Designer MR !399 was merged into beta and master. Both websites serve the
+updated browser wheel and canonical example; the embedded graph assets retain
+version 0.1.49. Claude/Codex 0.1.75 pin runtime
+`52465d084c32a5fa0c83b2dfeec8593c80b9ea0e`. JetBrains 0.1.72 and VS Code 0.1.64
+bundle managed CLI 0.1.52. All five public release artifacts were verified by
+SHA-256. The MCP handshake passed with 34 tools and 11 resources. JetBrains
+was packaged using the previously checksum-verified Linux GoLand installation;
+its unit tests were not repeated. AWS beta and production both passed generation,
+status, ZIP download and public capability checks.
+
+The full independent conformance run is in progress on the published release.
+
 # Plugin 0.1.74 / SDK v0.2.222 release
 
 All six SDKs, the generator, canonical examples and workspace pins are released
